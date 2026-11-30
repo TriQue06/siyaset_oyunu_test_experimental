@@ -5873,3 +5873,96 @@ msgstr "%s / %s met"
 
 msgid "PAYIN"
 msgstr "YOUR SHARE"
+
+msgid "%d vekil · çoğunluk %d"
+msgstr "%d seats · majority %d"
+
+msgid "%d ÇOĞUNLUK"
+msgstr "%d MAJORITY"
+
+msgid "%d. DALGA"
+msgstr "WAVE %d"
+
+msgid "%d. sayım dalgası: %s %s ile önde, %s %s"
+msgstr "Count wave %d: %s leads with %s, %s %s"
+
+msgid "%s TEK BAŞINA ÇOĞUNLUKTA"
+msgstr "%s HOLDS A MAJORITY ALONE"
+
+msgid "%s barajın altına düştü!"
+msgstr "%s fell below the threshold!"
+
+msgid "%s barajın üstüne çıktı!"
+msgstr "%s cleared the threshold!"
+
+msgid "%s tek başına çoğunlukta!"
+msgstr "%s wins a majority alone!"
+
+msgid "%s · %s ikinci sıraya düştü"
+msgstr "%s · %s drops to second"
+
+msgid "%s · baraj %s"
+msgstr "%s · threshold %s"
+
+msgid "%s · sayım bitti: %s %d vekil kazandı"
+msgstr "%s · count complete: %s won %d seats"
+
+msgid "%s öne geçti!"
+msgstr "%s takes the lead!"
+
+msgid "AÇILAN SANDIK"
+msgstr "BALLOTS COUNTED"
+
+msgid "AÇILAN SANDIK %s"
+msgstr "BALLOTS COUNTED %s"
+
+msgid "BİTTİ · %s %d VEKİL"
+msgstr "DONE · %s %d SEATS"
+
+msgid "En büyük üç il"
+msgstr "Three largest provinces"
+
+msgid "En güçlü ikili: %s + %s · %d vekil"
+msgstr "Strongest pair: %s + %s · %d seats"
+
+msgid "FARK %s puan"
+msgstr "GAP %s pts"
+
+msgid "KIL PAYI · %s puan"
+msgstr "NECK AND NECK · %s pts"
+
+msgid "Milletvekili haritası"
+msgstr "Seat map"
+
+msgid "SAYIM SÜRÜYOR"
+msgstr "COUNT IN PROGRESS"
+
+msgid "SAYIM TAMAMLANDI"
+msgstr "COUNT COMPLETE"
+
+msgid "SAYIMI BİTEN İL %d/%d"
+msgstr "PROVINCES DONE %d/%d"
+
+msgid "Sandık yarışı"
+msgstr "Ballot race"
+
+msgid "TEK BAŞINA ÇOĞUNLUK YOK"
+msgstr "NO SINGLE-PARTY MAJORITY"
+
+msgid "Tüm sandıklar açıldı. Birinci parti %s: %s, %d vekil"
+msgstr "All ballots counted. First party %s: %s, %d seats"
+
+msgid "VERİ AKIŞI"
+msgstr "DATA FLOWING IN"
+
+msgid "Yurt genelinde sandıklar açılmaya başladı, sonuçlar kesin değildir"
+msgstr "Ballot boxes are opening nationwide, results are not final"
+
+msgid "il başına vekil"
+msgstr "seats per province"
+
+msgid "vekil sayısına göre"
+msgstr "by number of seats"
+
+msgid "ülke geneli oy oranı"
+msgstr "national vote share"

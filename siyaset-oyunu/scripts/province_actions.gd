@@ -22,6 +22,7 @@ signal toast_requested(text: String)
 const MENU_SIZE := Vector2(320, 430)
 const WIDTH := 320.0
 var panel_width := WIDTH
+const MITING_TIER_NAMES := ["KÜÇÜK", "BÜYÜK"]
 const TIER_NAMES := ["KÜÇÜK", "ORTA", "BÜYÜK"]
 
 # Konsept renkleri (:root).
@@ -56,7 +57,7 @@ const SEG := {
 
 var province_id := ""
 var tab := ""
-var _miting_tier := CardManager.DEFAULT_TIER
+var _miting_tier := CardManager.DEFAULT_MITING_TIER
 var _focus: Array = []
 ## Karalama kararı: -1 = sakla (karalama ayrı kart, bkz. 0.0.237).
 var _smear := -1
@@ -107,8 +108,9 @@ func set_panel_rect(rect: Rect2) -> void:
 
 func open(p_province: String) -> void:
 	var fresh := p_province != province_id or not visible
-	if p_province != province_id:
+	if fresh:
 		_reset_miting()
+	if p_province != province_id:
 		_invest_tier = CardManager.DEFAULT_TIER
 		_invest_share = -1.0
 	if fresh:
@@ -128,7 +130,7 @@ func open(p_province: String) -> void:
 		tw.tween_property(self, "modulate:a", 1.0, 0.12)
 
 func _reset_miting() -> void:
-	_miting_tier = CardManager.DEFAULT_TIER
+	_miting_tier = CardManager.DEFAULT_MITING_TIER
 	_focus = []
 	_smear = -1
 
@@ -460,7 +462,7 @@ func _org_block_reason(me: int, cost: float) -> String:
 func _segment(page: String, selected: int, costs: Array, on_pick: Callable) -> Control:
 	var palette: Dictionary = SEG[page]
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = costs.size()
 	grid.add_theme_constant_override("h_separation", 5)
 	for i in costs.size():
 		var on := i == selected
@@ -471,15 +473,15 @@ func _segment(page: String, selected: int, costs: Array, on_pick: Callable) -> C
 			_skin(button, palette["on"], palette["on_lip"], 11, 3)
 		else:
 			_skin(button, palette["off"], palette["off_lip"], 11, 3, false)
-		_two_lines(button, L.t(TIER_NAMES[i]), 14, Color.WHITE if on else palette["off_ink"], String(costs[i]), 11,
+		_two_lines(button, L.t(MITING_TIER_NAMES[i] if page == "miting" else TIER_NAMES[i]), 14, Color.WHITE if on else palette["off_ink"], String(costs[i]), 11,
 			palette["on_cost"] if on else palette["off_ink"], false)
 		button.pressed.connect(on_pick.bind(i))
 		grid.add_child(button)
 	return grid
 
 ## Konsept .gtok (4'lü ızgara): grup simgesi üstte, ildeki yüzde altta.
-## Seçili: grubun renginde dolu, beyaz simge, altın halka. Dolu: soluk.
-func _group_token(group: String, percent: int, selected: bool, full: bool) -> Button:
+## Seçili: grubun renginde dolu, beyaz simge, altın halka.
+func _group_token(group: String, percent: int, selected: bool) -> Button:
 	var g := VoterGroups.color(group)
 	var button := _button()
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -510,8 +512,6 @@ func _group_token(group: String, percent: int, selected: bool, full: bool) -> Bu
 	box.add_child(pct)
 	button.button_down.connect(func(): box.position.y = 2.0)
 	button.button_up.connect(func(): box.position.y = 0.0)
-	if full:
-		button.modulate.a = 0.45
 	return button
 
 # --- MİTİNG ------------------------------------------------------------------------
@@ -526,6 +526,10 @@ func _build_miting() -> void:
 		_miting_tier = t
 		refresh()))
 	var slots := CardManager.miting_focus_slots(me, province_id)
+	var profile := CardManager.province_profile(province_id)
+	var ranked := VoterGroups.groups_by_population(profile)
+	if _focus.is_empty():
+		_focus = ranked.slice(0, slots)
 	var counter := HBoxContainer.new()
 	counter.add_theme_constant_override("separation", 4)
 	counter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -541,20 +545,15 @@ func _build_miting() -> void:
 		grid.add_theme_constant_override("h_separation", 6)
 		grid.add_theme_constant_override("v_separation", 6)
 		_body.add_child(grid)
-		var profile := CardManager.province_profile(province_id)
-		# Karşıt gruplar üst üste (0.0.301).
-		for group in VoterGroups.stacked_order(4):
+		for group in ranked:
 			var selected := _focus.has(group)
-			var full := _focus.size() >= slots and not selected
-			var token := _group_token(group, int(roundf(VoterGroups.share(profile, group) * 100.0)), selected, full)
-			# HEDEF YARDIMCISI (0.0.334): hedef grup bu ilde %50'yi aşıyorsa yılan.
+			var percent := roundi(VoterGroups.share(profile, group) * 100.0)
+			var token := _group_token(group, percent, selected)
+			token.tooltip_text = "%s · %s" % [VoterGroups.title(group), L.thousands(VoterGroups.group_count(profile, group))]
 			if TargetHelper.strong_in(profile, group):
 				TargetHelper.attach_snake(token, group)
 			token.pressed.connect(func():
-				if _focus.has(group):
-					_focus.erase(group)
-				elif _focus.size() < slots:
-					_focus.append(group)
+				VoterGroups.select_focus(_focus, ranked, group, slots)
 				refresh())
 			grid.add_child(token)
 	_smear = -1  # 0.0.237: karalama yine ayrı kart (elden ile sürükle)

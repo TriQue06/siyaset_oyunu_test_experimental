@@ -29,6 +29,7 @@ const PROVINCE_NOISE := 0.07
 const NATIONAL_SWING := 0.04
 
 static var _voters_cache: Dictionary = {}
+static var _voters_cache_seats: Dictionary = {}
 static var _voters_cache_seed: int = -1
 
 ## Oyun kurulmamışken (menü, testler) kullanılan ÖRNEK il profilleri: o anki
@@ -38,11 +39,13 @@ static func load_province_voters() -> Dictionary:
 	var map = Engine.get_main_loop().root.get_node_or_null("GameMap") if Engine.get_main_loop() is SceneTree else null
 	if map == null:
 		return {}
-	if _voters_cache_seed == map.seed_value() and not _voters_cache.is_empty():
+	var seats: Dictionary = map.seat_counts()
+	if _voters_cache_seed == map.seed_value() and _voters_cache_seats == seats and not _voters_cache.is_empty():
 		return _voters_cache
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1950
-	_voters_cache = VoterGroups.generate_profiles(rng, map.province_ids())
+	_voters_cache = VoterGroups.generate_profiles(rng, map.province_ids(), seats)
+	_voters_cache_seats = seats
 	_voters_cache_seed = map.seed_value()
 	return _voters_cache
 
@@ -68,8 +71,9 @@ static func group_vote_shares(parties: Dictionary, profile: Dictionary, weights:
 		for k in 2:
 			var counts: Dictionary = profile.get("_counts", {})
 			var population := float(profile.get("_electorate", 0))
-			var fraction := float(counts.get(groups[k], 0)) / population if population > 0 else (first if k == 0 else 1.0 - first)
-			var size := fraction / float(VoterGroups.PAIR_IDS.size())
+			var size := (first if k == 0 else 1.0 - first) / VoterGroups.PAIR_IDS.size()
+			if population > 0 and counts.has(groups[k]):
+				size = float(counts[groups[k]]) / population
 			if size <= 0.0:
 				continue
 			var in_group := shares_in_group(parties, String(groups[k]), weights)

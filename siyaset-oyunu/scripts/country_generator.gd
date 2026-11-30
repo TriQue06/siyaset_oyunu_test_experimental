@@ -52,7 +52,7 @@ const SMOOTH_ITERATIONS := 2
 ## Sınır kıvrımlarının genliği (harita birimi): orta ölçek ve ince kırışıklık.
 const WIGGLE := 2.4
 const FINE_WIGGLE := 0.75
-const VOTERS_PER_SEAT := 100000
+const VOTERS_PER_SEAT := 10000
 
 static var _generation_mutex := Mutex.new()
 

@@ -118,7 +118,7 @@ static func do_action(bot: int) -> Dictionary:
 		"organization":
 			CardManager._apply_organization(bot, String(action["province"]))
 		"miting":
-			var tier := int(action.get("tier", CardManager.DEFAULT_TIER))
+			var tier := int(action.get("tier", CardManager.DEFAULT_MITING_TIER))
 			var smear := int(action.get("smear", -1))
 			CardManager._apply_miting_move(bot, String(action["province"]), 0.0,
 				action.get("focus", []), tier, smear)

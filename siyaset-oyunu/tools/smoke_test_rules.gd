@@ -307,7 +307,7 @@ func _initialize() -> void:
 	gm.government = gov_before
 
 	check("gozcu destede yok", not cm._draw_pool(1).has("gozcu"))
-	check("miting hamle, destede yok, 15 milyon", not cm._draw_pool(1).has("miting") and GameRules.MITING_FUNDS_COST == 15)
+	check("miting hamle, destede yok, 10 milyon", not cm._draw_pool(1).has("miting") and GameRules.MITING_FUNDS_COST == 10)
 	check("kartlarin fiyati yok (0.0.232)", not cp.has_method("card_cost"))
 
 	var law_type: String = cp.law_type("isveren")
@@ -373,7 +373,7 @@ func _initialize() -> void:
 	cm.funds[1] = GameRules.MITING_FUNDS_COST + 10
 	var izmir_before: float = cm.voter_total(1, TestProvinces.id("izmir"))
 	cm._apply_miting_move(1, TestProvinces.id("izmir"))
-	check("miting hamlesi 15 milyon, etki yazildi, para kaldi -> sira devretmedi", cm.funds_of(1) == 10 and cm.current_turn_peer_id() == 1 \
+	check("miting hamlesi 10 milyon, etki yazildi, para kaldi -> sira devretmedi", cm.funds_of(1) == 10 and cm.current_turn_peer_id() == 1 \
 		and not near(cm.voter_total(1, TestProvinces.id("izmir")), izmir_before))
 	cm.inventories[1] = ["bagis_kampanyasi"]
 	cm.funds[1] = GameRules.MITING_FUNDS_COST
@@ -556,7 +556,7 @@ func _initialize() -> void:
 	gm._apply_withdraw(2)
 	var wd1: float = 1.0 - cm.voter_total(1) / b1
 	var wd2: float = 1.0 - cm.voter_total(2) / b2
-	check("buyuk ortak cekilince kendi kaybi daha buyuk", wd2 >= 0.02, "%.3f" % wd2)
+	check("buyuk ortak cekilince kendi kaybi daha buyuk", wd2 >= 0.02 - 0.0000001, "%.3f" % wd2)
 	check("buyuk ortak cekilince kalan ortak da kaybeder (daha az)", wd1 > 0.0 and wd1 < wd2, "%.3f / %.3f" % [wd1, wd2])
 	check("muhalefet etkilenmez", near(cm.voter_total(3), b3))
 

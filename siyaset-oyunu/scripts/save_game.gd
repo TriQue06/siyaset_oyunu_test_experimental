@@ -15,7 +15,7 @@ extends RefCounted
 ## SÜRÜMLEME: FORMAT_VERSION kayıt biçiminin sürümüdür. Daha yeni biçimli kayıt
 ## açılmaz (anlaşılır hata); eski biçim gerekiyorsa _migrate'te yükseltilir.
 
-const FORMAT_VERSION := 1
+const FORMAT_VERSION := 2
 const SAVE_DIR := "user://saves"
 const AUTOSAVE_SLOT := "autosave"
 const MANUAL_SLOT := "kayit"
@@ -129,8 +129,27 @@ static func _read(slot: String) -> Dictionary:
 		return {"error": L.t("Bu kaydın harita biçimi artık desteklenmiyor. Yeni bir oyun başlatın.")}
 	return dict
 
-## Eski biçimleri bugünkü biçime yükseltir (şimdilik tek biçim var).
-static func _migrate(data: Dictionary, _from: int) -> Dictionary:
+## Eski kayıtta her grup çifti ilin tamamı üzerinden sayılıyordu.
+static func _migrate(data: Dictionary, from_version: int) -> Dictionary:
+	if from_version >= 2 or not data.get("cm") is Dictionary:
+		return data
+	var cm: Dictionary = data["cm"]
+	if not GameMap.supports_data(cm.get("map")):
+		return data
+	var profiles: Dictionary = cm.get("province_profiles", {})
+	for region in cm["map"]["regions"]:
+		var id := String(region["id"])
+		var electorate := int(region["seats"]) * CountryGenerator.VOTERS_PER_SEAT
+		region["electorate"] = electorate
+		if profiles.has(id) and VoterGroups.is_valid_profile(profiles[id]):
+			VoterGroups.set_population(profiles[id], electorate)
+	var base: Dictionary = cm.get("voter_base", {})
+	for party_id in base:
+		var voters := PackedFloat32Array(base[party_id])
+		for i in voters.size():
+			voters[i] /= 40.0  # Nüfus 1/10, her grup çiftinin payı 1/4.
+		base[party_id] = voters
+	data["format"] = 2
 	return data
 
 ## Kaydı yükler ve oyun ekranına geçer. Dönüş: "" başarı, değilse hata metni.

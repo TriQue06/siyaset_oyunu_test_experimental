@@ -276,9 +276,10 @@ const PARL_STAGES := ["censure", "law"]
 const INTRO_TIMEOUT := 15.0
 ## Kart açılış ve afet sahnesi animasyonları karar süresinden yemesin.
 const DRAW_GRACE_SECONDS := 4.0
-## MİTİNG BÜTÇESİ: küçük / orta (eski 15 milyon miting) / büyük. Küçük para
-## başına en verimli, büyük tek hamlede en güçlü.
-const MITING_TIERS := [{"cost": 10.0, "mult": 0.7}, {"cost": 15.0, "mult": 1.0}, {"cost": 25.0, "mult": 1.4}]
+## Küçük miting para başına daha verimli, büyük miting tek hamlede daha güçlü.
+const MITING_TIERS := [{"cost": GameRules.MITING_FUNDS_COST, "mult": 0.7}, {"cost": 25.0, "mult": 1.4}]
+const DEFAULT_MITING_TIER := 0
+const LARGE_MITING_TIER := 1
 ## YATIRIM BÜTÇESİ: 50 / 100 (eski yatırım) / 150 milyon; etki tutarla orantılı
 ## (il puanı tavanı büyük yatırımın getirisini sınırlar).
 const INVEST_TIERS := [{"cost": 50.0}, {"cost": 100.0}, {"cost": 150.0}]
@@ -1261,7 +1262,7 @@ func can_invest(peer_id: int, province_id: String = "", state: float = -1.0, tie
 	if not (can_choose_main_action(peer_id) and is_government_party(peer_id) and not is_party_member(peer_id)
 			and (province_id == "" or has_province(province_id))):
 		return false
-	if not valid_tier(tier):
+	if tier < 0 or tier >= INVEST_TIERS.size():
 		return false
 	return _funding_ok(funding_range(peer_id, "invest", invest_tier_cost(tier)), state)
 
@@ -1367,7 +1368,7 @@ func populism_rounds_left(peer_id: int) -> int:
 ## Miting hamlesi: seçilen ilde güç (provokasyon riskiyle).
 ## state: devlet payı; 0.0.238'den beri miting hep parti kasasından (yalnız
 ## 0 geçerli); -1 = ödenebilir mi.
-func can_miting(peer_id: int, province_id: String = "", state: float = -1.0, tier: int = DEFAULT_TIER, smear_target: int = -1) -> bool:
+func can_miting(peer_id: int, province_id: String = "", state: float = -1.0, tier: int = DEFAULT_MITING_TIER, smear_target: int = -1) -> bool:
 	if not can_choose_main_action(peer_id) or not valid_tier(tier):
 		return false
 	if smear_target != -1 and (province_id == "" or not can_smear(peer_id, smear_target, province_id)):
@@ -2192,7 +2193,7 @@ func censure() -> void:
 
 ## Miting hamlesi: seçilen ilde miting (MITING_FUNDS_COST). focus: odak gruplar
 ## (en çok ildeki teşkilat seviyesi kadar).
-func miting(province_id: String, state: float = 0.0, focus: Array = [], tier: int = DEFAULT_TIER, smear_target: int = -1) -> void:
+func miting(province_id: String, state: float = 0.0, focus: Array = [], tier: int = DEFAULT_MITING_TIER, smear_target: int = -1) -> void:
 	if not can_miting(multiplayer.get_unique_id(), province_id, state, tier, smear_target):
 		return
 	if _is_authority():
@@ -2345,7 +2346,7 @@ func _apply_censure_move(peer_id: int) -> void:
 ## parti (-1 = yok). Karalama ayrı hak tüketmez; kart ancak miting
 ## gerçekleşince düşer (kartların bedeli yok).
 func _apply_miting_move(peer_id: int, province_id: String, state: float = 0.0, focus: Array = [],
-		tier: int = DEFAULT_TIER, smear_target: int = -1) -> void:
+		tier: int = DEFAULT_MITING_TIER, smear_target: int = -1) -> void:
 	if not can_miting(peer_id, province_id, state, tier, smear_target):
 		return
 	# Arayüz hedef seçimini zorunlu tutar; eksik gelirse (eski istemci, test)
@@ -5310,7 +5311,7 @@ func _request_censure() -> void:
 	_apply_censure_move(multiplayer.get_remote_sender_id())
 
 @rpc("any_peer", "reliable")
-func _request_miting(province_id: String, state: float = 0.0, focus: Array = [], tier: int = DEFAULT_TIER, smear_target: int = -1) -> void:
+func _request_miting(province_id: String, state: float = 0.0, focus: Array = [], tier: int = DEFAULT_MITING_TIER, smear_target: int = -1) -> void:
 	if not MultiplayerManager.is_host:
 		return
 	_apply_miting_move(multiplayer.get_remote_sender_id(), province_id, state, focus, tier, smear_target)

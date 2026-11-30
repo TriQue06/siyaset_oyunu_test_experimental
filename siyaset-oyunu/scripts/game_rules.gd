@@ -137,7 +137,7 @@ const LAWS_PER_ROUND := 1
 ## Teşkilat anketinin sapması (her partinin oyu en fazla bu oranda sapar):
 ## 0.0.327: yalnız 2. seviye teşkilat anket verir, %90 doğruluk (±%10).
 const POLL_ERROR_HIGH := 0.10
-const MITING_FUNDS_COST := 15
+const MITING_FUNDS_COST := 10
 ## Yatırım (sadece hükümet partileri) ve gensoru (sadece muhalefet, hükümet
 ## azınlıktayken) hamleleri. Yatırımın asıl bedeli DEVLET HAZİNESİNDEN
 ## ödenir (Economy.INVEST_COST); ayrı bir hamle bedeli YOK: sınır devlet
@@ -198,8 +198,8 @@ const VOTE_TIMEOUT := 30.0
 ## ekranda kaldığı süre (bkz. election_results.gd); ardından seçim ekranında
 ## sonuç gazetesi (~2,8 sn, ELECTION_NIGHT_PAPER) oynar. Host, hükümet kurma
 ## süresine bunları ekler.
-const ELECTION_NIGHT_SECONDS := 19.5
-const ELECTION_NIGHT_HOLD := 2.5
+const ELECTION_NIGHT_SECONDS := 22.0
+const ELECTION_NIGHT_HOLD := 4.0
 const ELECTION_NIGHT_PAPER := 3.0
 
 ## Oyun ortasında oyuncular ayrılıp bu sayının altına düşülürse oyun biter.

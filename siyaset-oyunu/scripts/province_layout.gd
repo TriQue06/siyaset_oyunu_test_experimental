@@ -4,7 +4,7 @@ extends RefCounted
 
 const PROVINCE_SEATS := 300
 const MIN_SEATS := 3
-const VOTERS_PER_SEAT := 100000
+const VOTERS_PER_SEAT := CountryGenerator.VOTERS_PER_SEAT
 
 const ADJECTIVES := ["Taşlı", "Yeşil", "Kızıl", "Ak", "Kara", "Gök", "Sarı", "Ulu", "Derin", "Eski",
 	"Yeni", "Kuru", "Serin", "Uzun", "Yüce", "Çamlı", "Kayalı", "Güneşli", "Rüzgârlı", "Sisli", "Karlı",

@@ -314,14 +314,12 @@ static func choose_aid(bot: int) -> Dictionary:
 		return {}
 	return aid
 
-## MİTİNG BÜTÇESİ: kasa darsa küçük, seçim yakın ve kasa bolsa büyük, yoksa orta.
+## Seçim yakınsa ve kasa bolsa büyük, diğer durumlarda küçük miting.
 static func miting_tier(bot: int) -> int:
-	var funds := CardManager.funds_of(bot)
-	if funds < CardManager.miting_tier_cost(1) * 2.0:
-		return 0
-	if _election_soon() and funds > CardManager.miting_tier_cost(2) * 3.0:
-		return 2
-	return CardManager.DEFAULT_TIER
+	var large := CardManager.LARGE_MITING_TIER
+	if _election_soon() and CardManager.funds_of(bot) > CardManager.miting_tier_cost(large) * 3.0:
+		return large
+	return CardManager.DEFAULT_MITING_TIER
 
 ## Mitingte karalanacak parti (-1 = kart yok ya da değmez): en büyük rakibin
 ## bu ildeki gücünü kıracak hedef (eski karalama değerlendirmesiyle aynı ölçek).

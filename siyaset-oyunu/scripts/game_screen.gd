@@ -3042,6 +3042,9 @@ func _open_focus_panel(province_id: String) -> void:
 		_focus_box.custom_minimum_size = Vector2(404, 0)
 		_focus_panel.add_child(_focus_box)
 		add_child(_focus_panel)
+	var slots := CardManager.miting_focus_slots(multiplayer.get_unique_id(), province_id)
+	if province_id != _focus_province or _miting_focus.size() != slots:
+		_miting_focus = VoterGroups.groups_by_population(CardManager.province_profile(province_id)).slice(0, slots)
 	_focus_province = province_id
 	_fill_focus_panel()
 	_focus_panel.show()
@@ -3064,13 +3067,14 @@ func _fill_focus_panel() -> void:
 	_focus_box.add_child(PopupKit.note(L.t("%d seçmen grubu seç (zorunlu; büyük illerde 2, küçük illerde 1). Hedef gruplarda kazanç %s kat.") % [
 		slots, _one_decimal(PublicOpinion.MITING_FOCUS_MULT)], UiTheme.TEXT_MUTED, 380))
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	_focus_box.add_child(grid)
 	var profile := CardManager.province_profile(province_id)
-	for group in VoterGroups.stacked_order(2):
-		grid.add_child(_focus_group_button(group, VoterGroups.share(profile, group), slots))
+	var ranked := VoterGroups.groups_by_population(profile)
+	for group in ranked:
+		grid.add_child(_focus_group_button(group, profile, slots, ranked))
 	_focus_box.add_child(PopupKit.note(L.t("Beklenen hitap:%s") % _miting_group_preview(me, province_id, _miting_focus).trim_prefix(L.t(" · hitap:")), UiTheme.GREEN, 380))
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 6)
@@ -3093,15 +3097,13 @@ func _fill_focus_panel() -> void:
 
 ## Odak paneli düğmesi: simge + tam ad + ildeki pay; seçiliyse altın yazı ve
 ## parlak zemin. Odak dolduysa seçili olmayanlar sönük.
-func _focus_group_button(group: String, share: float, slots: int) -> Control:
+func _focus_group_button(group: String, profile: Dictionary, slots: int, ranked: Array) -> Control:
 	var selected := _miting_focus.has(group)
-	var full := _miting_focus.size() >= slots and not selected
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(196, 30)
+	button.custom_minimum_size = Vector2(96, 30)
 	var tint := VoterGroups.color(group)
 	UiSkin.skin_color_button(button, tint.darkened(0.15) if selected else tint.darkened(0.45))
-	button.modulate.a = 0.45 if full else 1.0
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 4
@@ -3123,7 +3125,7 @@ func _focus_group_button(group: String, share: float, slots: int) -> Control:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(label)
 	var pct := Label.new()
-	pct.text = "%" + str(int(roundf(share * 100.0)))
+	pct.text = "%" + str(int(roundf(VoterGroups.share(profile, group) * 100.0)))
 	pct.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pct.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pct.add_theme_font_size_override("font_size", 9)
@@ -3131,10 +3133,7 @@ func _focus_group_button(group: String, share: float, slots: int) -> Control:
 	pct.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(pct)
 	button.pressed.connect(func():
-		if _miting_focus.has(group):
-			_miting_focus.erase(group)
-		elif _miting_focus.size() < slots:
-			_miting_focus.append(group)
+		VoterGroups.select_focus(_miting_focus, ranked, group, slots)
 		_fill_focus_panel()
 		_place_focus_panel.call_deferred())
 	return button

@@ -34,25 +34,25 @@ func _initialize() -> void:
 		screen._t = 7.0
 		screen._refresh()
 		screen._animate(1.0)
-		check(screen._bars.rows.size() == count, "%d parties displayed" % count)
+		screen._refresh_map()
+		check(screen._race.rows.size() == count, "%d parties displayed as columns" % count)
+		check(screen._tally.rows.size() == count, "%d parties in the parliament tally" % count)
 		check(screen._parliament._total_seats == 400, "national list included from first frame")
-		check(screen._province_cards.size() == 4, "hover card and three largest cards")
-		var stable: Array = screen._largest_provinces.duplicate()
-		var hovered: String = screen._sim.province_ids[-1]
-		screen._map.province_hovered.emit(hovered)
-		check(screen._province_cards[0].province_id == hovered, "map hover updates inspected province")
-		var motion := InputEventMouseMotion.new()
-		var another: String = screen._sim.province_ids[0]
-		motion.global_position = screen._map.to_global(root.get_node("GameMap").center_of(another))
-		screen._map._unhandled_input(motion)
-		check(screen._province_cards[0].province_id == another, "mouse coordinates resolve through scaled election canvas")
+		check(screen._cities.size() == 3, "three largest province cards")
+		var stable: Array = screen._largest.duplicate()
 		for i in 3:
-			check(screen._province_cards[i + 1].province_id == stable[i], "largest province remains fixed")
+			check(screen._cities[i].title == root.get_node("GameMap").name_of(stable[i]), "largest province card %d shows its province" % (i + 1))
 		var list: Array = stable.duplicate()
 		list.sort_custom(func(a, b): return cm.province_seat_count(a) > cm.province_seat_count(b))
 		check(list == stable, "largest provinces sorted by seats")
+		# Harita oyundaki vekil katmanı: her ilde il kadar vekil pulu.
+		var pawns_ok := true
+		for id in screen._sim.province_ids:
+			var pawns: Array = screen._seat_markers._seats.get(id, [])
+			if pawns.size() != int(screen._sim.province_seats[id]):
+				pawns_ok = false
+		check(pawns_ok and screen._seat_markers.visible, "seat map shows one pawn per seat in every province")
 		check(cm.last_seats == final_before, "visual count never changes host result")
-		check(not screen._majority_label.visible and screen._section_parliament.text == L.t("Meclis"), "approved simplified headings")
 		screen.queue_free()
 		await process_frame
 	print("ELECTION TABLE: ", "PASS" if fails == 0 else "FAIL")

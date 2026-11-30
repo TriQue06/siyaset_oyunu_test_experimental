@@ -119,5 +119,5 @@ func _country_province_at(point: Vector2) -> String:
 func electorate_counts() -> Dictionary:
 	var result := {}
 	for region in data.get("regions", []):
-		result[String(region["id"])] = int(region.get("electorate", int(region["seats"]) * 100000))
+		result[String(region["id"])] = int(region["seats"]) * CountryGenerator.VOTERS_PER_SEAT
 	return result

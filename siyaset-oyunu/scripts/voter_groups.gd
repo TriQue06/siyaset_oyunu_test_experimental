@@ -326,29 +326,55 @@ static func generate_profiles(rng: RandomNumberGenerator, province_ids: Array, s
 			v = signf(v) * pow(absf(v), 0.55)
 			var n := int(seats.get(province_id, 0))
 			if populations.has(province_id):
-				n = int(float(populations[province_id]) / 100000.0)
+				n = int(float(populations[province_id]) / float(CountryGenerator.VOTERS_PER_SEAT))
 			if n > 0:
 				var t := clampf(float(n - HOMOGENEOUS_SEATS_FROM) / float(HOMOGENEOUS_SEATS_TO - HOMOGENEOUS_SEATS_FROM), 0.0, 1.0)
 				v *= lerpf(1.0, HOMOGENEOUS_MIN_FACTOR, t)
 			result[province_id][pair] = clampi(int(round(center + PROFILE_SPREAD * v)), PROFILE_MIN, PROFILE_MAX)
 	for province_id in ids:
-		var electorate := int(populations.get(province_id, maxi(1, int(seats.get(province_id, 1))) * 100000))
-		var counts := {}
-		for pair in PAIR_IDS:
-			var groups: Array = PAIRS[pair]
-			var first := int(round(float(electorate) * float(result[province_id][pair]) / 100.0))
-			counts[groups[0]] = first
-			counts[groups[1]] = electorate - first
-		result[province_id]["_electorate"] = electorate
-		result[province_id]["_counts"] = counts
+		var electorate := int(populations.get(province_id, int(seats.get(province_id, 1)) * CountryGenerator.VOTERS_PER_SEAT))
+		set_population(result[province_id], electorate)
 	return result
 
-## Bir ildeki grubun seçmen sayısı (sayılar yoksa pay × il nüfusu).
+static func set_population(profile: Dictionary, electorate: int) -> void:
+	var counts := {}
+	var pair_size := float(electorate) / PAIR_IDS.size()
+	for pair in PAIR_IDS:
+		var groups: Array = PAIRS[pair]
+		var first := roundi(pair_size * share(profile, groups[0]))
+		counts[groups[0]] = first
+		counts[groups[1]] = roundi(pair_size) - first
+	profile["_electorate"] = electorate
+	profile["_counts"] = counts
+
+static func groups_by_population(profile: Dictionary) -> Array:
+	var ranked := GROUP_IDS.duplicate()
+	ranked.sort_custom(func(a, b):
+		var a_count := group_count(profile, a)
+		var b_count := group_count(profile, b)
+		if a_count == b_count:
+			return GROUP_IDS.find(a) < GROUP_IDS.find(b)
+		return a_count > b_count)
+	return ranked
+
+static func select_focus(focus: Array, ranked: Array, group: String, slots: int) -> void:
+	if focus.has(group):
+		if focus.size() > 1:
+			focus.erase(group)
+		return
+	if focus.size() >= slots:
+		for i in range(ranked.size() - 1, -1, -1):
+			if focus.has(ranked[i]):
+				focus.erase(ranked[i])
+				break
+	focus.append(group)
+
+## Bir ildeki grubun seçmen sayısı (sayılar yoksa çift içindeki pay × çift nüfusu).
 static func group_count(profile: Dictionary, group: String) -> float:
 	var counts: Dictionary = profile.get("_counts", {})
 	if counts.has(group):
 		return float(counts[group])
-	return share(profile, group) * float(profile.get("_electorate", 100000))
+	return share(profile, group) * float(profile.get("_electorate", CountryGenerator.VOTERS_PER_SEAT)) / PAIR_IDS.size()
 
 ## Ülke genelinde her grubun seçmen sayısı (il nüfuslarının toplamı).
 static func national_counts(profiles: Dictionary) -> Dictionary:

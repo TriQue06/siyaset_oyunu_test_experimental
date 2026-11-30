@@ -255,7 +255,7 @@ func _draw() -> void:
 				_draw_pawn(inv, scale, center_px, outline_half_px, color, alpha)
 				idx += 1
 
-## VEKİL PULU (0.0.274, konsept "krem kenarlı"): içi parti renginde dolu, krem halkalı;
+## VEKİL PULU (0.0.340: siyah konturlu; 0.0.274 konsept "krem kenarlı"): içi parti renginde dolu;
 ## (0.0.266: krem pul, parti renginin koyusunda kenar,
 ## altında ahşap rengi sert gölge ve hafif yumuşak gölge. 0.0.267: dört
 ## yumuşatılmış daire yerine pul başına TEK dörtgen; katmanları PAWN_SHADER
@@ -271,11 +271,11 @@ void fragment() {
 	// UV -> pul yarıçapı birimi; merkez (0,0), dörtgen alta gölge kadar uzun.
 	vec2 p = vec2(UV.x * 2.0 - 1.0, UV.y * (2.0 + 1.6 * %f) - 1.0);
 	float aa = max(fwidth(p.x), 0.0001);
-	// 0.0.274 KREM KENARLI DOLU PUL: altta parti renginin koyusu kalınlık,
-	// krem halka, içi partinin renginde dolu.
+	// 0.0.340 SİYAH KONTURLU DOLU PUL: altta parti renginin koyusu kalınlık,
+	// siyah halka (eskiden krem), içi partinin renginde dolu.
 	vec4 col = vec4(0.0, 0.0, 0.0, 0.16 * disc(p, vec2(0.0, 1.6 * %f), aa));
 	col = mix(col, vec4(COLOR.rgb * 0.5, 1.0), disc(p, vec2(0.0, %f), aa));
-	col = mix(col, vec4(1.0, 0.98, 0.941, 1.0), disc(p, vec2(0.0), aa));
+	col = mix(col, vec4(0.11, 0.12, 0.13, 1.0), disc(p, vec2(0.0), aa));
 	col = mix(col, vec4(COLOR.rgb, 1.0), disc(p / 0.82, vec2(0.0), aa / 0.82));
 	COLOR = vec4(col.rgb, col.a * COLOR.a);
 }

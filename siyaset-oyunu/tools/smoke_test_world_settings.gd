@@ -33,11 +33,23 @@ func run() -> void:
 	print("mean province counts: ", totals[0]/10.0, " / ", totals[1]/10.0, " / ", totals[2]/10.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 123
-	var profiles: Dictionary = groups.generate_profiles(rng, ["small", "metro"], {"small": 3, "metro": 40}, {"small": 300000, "metro": 4000000})
+	var profiles: Dictionary = groups.generate_profiles(rng, ["small", "metro"], {"small": 3, "metro": 40}, {"small": 30000, "metro": 400000})
 	for id in profiles:
 		for pair in groups.PAIR_IDS:
 			var pair_groups: Array = groups.PAIRS[pair]
-			check(int(profiles[id]["_counts"][pair_groups[0]]) + int(profiles[id]["_counts"][pair_groups[1]]) == int(profiles[id]["_electorate"]), "numeric cohort conservation " + id + ":" + pair)
+			check((int(profiles[id]["_counts"][pair_groups[0]]) + int(profiles[id]["_counts"][pair_groups[1]])) * groups.PAIR_IDS.size() == int(profiles[id]["_electorate"]), "numeric cohort conservation " + id + ":" + pair)
+	var example := {"emek": 50, "kusak": 60, "inanc": 50, "yonetim": 50}
+	groups.set_population(example, 10 * gen.VOTERS_PER_SEAT)
+	check(example["_electorate"] == 100000 and example["_counts"]["genc"] == 15000 and example["_counts"]["emekli"] == 10000,
+		"ten seats, 60% youth within its pair")
+	var ranked: Array = groups.groups_by_population(example)
+	var focus := ranked.slice(0, 2)
+	check(focus[0] == "genc" and focus.size() == 2, "most populous groups are preselected")
+	groups.select_focus(focus, ranked, "emekli", 2)
+	check(focus == ["genc", "emekli"], "a new focus replaces the smallest selected group")
+	groups.select_focus(focus, ranked, "genc", 2)
+	groups.select_focus(focus, ranked, "dindar", 2)
+	check(focus == ["emekli", "dindar"], "both default focuses can be replaced")
 	var party_groups := {1: groups.start_affinities(["emekli", "dindar"]), 2: groups.neutral_affinities()}
 	var affinity := party_groups[1] as Dictionary
 	affinity["emekli"] = 90.0

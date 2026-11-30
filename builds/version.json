@@ -1,9 +1,9 @@
 {
-  "version": "0.0.339",
-  "date": "21.11.2026",
+  "version": "0.0.341",
+  "date": "30.11.2026",
   "exe": {
     "url": "https://raw.githubusercontent.com/TriQue06/siyaset_oyunu_test_experimental/main/builds/SiyasetOyunu-Windows.zip",
-    "size": 82411826,
+    "size": 82427173,
     "zip": true
   }
 }

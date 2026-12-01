@@ -1,7 +1,7 @@
 {
-  "name": "siyaset-oyunu-relay",
+  "name": "pgm-republic-relay",
   "version": "1.0.0",
-  "description": "Siyaset Oyunu icin oda kodu tabanli WebSocket role sunucusu",
+  "description": "PGM: Republic icin oda kodu tabanli WebSocket role sunucusu",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

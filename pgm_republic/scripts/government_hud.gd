@@ -24,7 +24,7 @@ static func _clear(box: Container) -> void:
 		box.remove_child(child)
 		child.queue_free()
 
-## Konsept .gov: anahtar Nunito 800 (soluk), değer Siyaset Display (koyu).
+## Konsept .gov: anahtar Nunito 800 (soluk), değer PGM Display (koyu).
 static func _label(text: String, font_size: int, color: Color = UiTheme.TEXT) -> Label:
 	var label := Label.new()
 	label.text = text

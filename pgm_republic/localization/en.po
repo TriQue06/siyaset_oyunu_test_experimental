@@ -3849,8 +3849,8 @@ msgstr "Choose the interface language."
 msgid "OYUN MENÜSÜ"
 msgstr "GAME MENU"
 
-msgid "SİYASET OYUNU / AYARLAR"
-msgstr "POLITICS GAME / SETTINGS"
+msgid "PGM: REPUBLIC / AYARLAR"
+msgstr "PGM: REPUBLIC / SETTINGS"
 
 msgid "DEVAM ET · ESC"
 msgstr "RESUME · ESC"
@@ -3981,8 +3981,8 @@ msgstr "Offline · Game paused"
 msgid "Çevrim içi · Oyun devam ediyor"
 msgstr "Online · Game continues"
 
-msgid "SİYASET OYUNU"
-msgstr "POLITICS GAME"
+msgid "PGM: REPUBLIC"
+msgstr "PGM: REPUBLIC"
 
 msgid "TEKRAR BAS · AYRIL"
 msgstr "PRESS AGAIN · LEAVE"

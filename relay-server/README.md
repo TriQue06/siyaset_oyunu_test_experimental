@@ -1,4 +1,4 @@
-# Siyaset Oyunu - Röle Sunucusu
+# PGM: Republic - Röle Sunucusu
 
 Bu klasördeki `server.js`, oyuncuların CGNAT/statik IP olmadan, sadece
 5 haneli oda koduyla birbirine bağlanabilmesi için gereken küçük bir

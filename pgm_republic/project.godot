@@ -10,8 +10,10 @@ config_version=5
 
 [application]
 
-config/name="Siyaset Oyunu"
-config/version="0.0.345"
+config/name="PGM: Republic"
+config/version="0.0.346"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="PGMRepublic"
 run/main_scene="res://scenes/Lobby.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "Mobile")

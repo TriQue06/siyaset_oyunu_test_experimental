@@ -113,7 +113,7 @@ func _build_menu() -> void:
 	var brand := VBoxContainer.new()
 	brand.add_theme_constant_override("separation", 7)
 	brand.add_child(_label("OYUN MENÜSÜ", 24, UiTheme.WOOD_TEXT, true))
-	brand.add_child(_label("SİYASET OYUNU / AYARLAR", 12, UiTheme.WOOD_TEXT_MUTED))
+	brand.add_child(_label(L.t("PGM: REPUBLIC / AYARLAR"), 12, UiTheme.WOOD_TEXT_MUTED))
 	heading.add_child(brand)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL

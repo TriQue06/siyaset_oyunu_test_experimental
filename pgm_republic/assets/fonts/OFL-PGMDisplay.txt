@@ -1,4 +1,4 @@
-Siyaset Display, Lilita One (c) Juan Montoreano temel alinarak uretildi; Turkce harfler (I nokta, S/s cengel, G/g kisa) eklendi (tools/patch_display_font.py). Kisa isareti Paytone One (OFL) fontundan.
+PGM Display, Lilita One (c) Juan Montoreano temel alinarak uretildi; Turkce harfler (I nokta, S/s cengel, G/g kisa) eklendi (tools/patch_display_font.py). Kisa isareti Paytone One (OFL) fontundan.
 
 Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), 
 with Reserved Font Name Lilita

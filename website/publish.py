@@ -19,7 +19,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-BUILD_DIR = Path(r"C:\Users\baris\Desktop\Siyaset Oyunu Build")
+BUILD_DIR = Path(__file__).resolve().parent.parent / "build"
 if "--build-dir" in sys.argv:
     BUILD_DIR = Path(sys.argv[sys.argv.index("--build-dir") + 1]).resolve()
 HERE = Path(__file__).resolve().parent
@@ -28,14 +28,14 @@ BUILDS = REPO / "builds"
 SITE_FALLBACK = HERE / "public" / "version.json"
 ## Butonların indirdiği adres (depo herkese açık olmalı). Dal değişirse burası ve
 ## public/app.js'teki RAW sabiti birlikte güncellenir.
-RAW = "https://raw.githubusercontent.com/TriQue06/siyaset_oyunu_test_experimental/main/builds/"
-PATTERN = re.compile(r"SiyasetOyunu-(\d+)\.(\d+)\.(\d+)\.(exe)$")
+RAW = "https://raw.githubusercontent.com/TriQue06/pgm-republic/main/builds/"
+PATTERN = re.compile(r"PGMRepublic-(\d+)\.(\d+)\.(\d+)\.(exe)$")
 GITHUB_LIMIT = 100 * 1024 * 1024
 
 
 def newest(ext: str):
     best = None
-    for f in BUILD_DIR.glob(f"SiyasetOyunu-*.{ext}"):
+    for f in BUILD_DIR.glob(f"PGMRepublic-*.{ext}"):
         m = PATTERN.match(f.name)
         if m:
             key = tuple(int(x) for x in m.groups()[:3])
@@ -50,11 +50,12 @@ def main() -> None:
         sys.exit(f"Build klasöründe EXE yok: {BUILD_DIR}")
     version = ".".join(str(x) for x in exe[0])
     BUILDS.mkdir(exist_ok=True)
-    zip_out = BUILDS / "SiyasetOyunu-Windows.zip"
+    zip_out = BUILDS / "PGMRepublic-Windows.zip"
     # Eski APK artık yayınlanmıyor: depoda kalıp yanlış sürüm indirilmesin.
-    (BUILDS / "SiyasetOyunu.apk").unlink(missing_ok=True)
+    for old in ("SiyasetOyunu.apk", "SiyasetOyunu-Windows.zip"):
+        (BUILDS / old).unlink(missing_ok=True)
     with zipfile.ZipFile(zip_out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        z.write(exe[1], "SiyasetOyunu.exe")
+        z.write(exe[1], "PGMRepublic.exe")
     if zip_out.stat().st_size >= GITHUB_LIMIT:
         sys.exit(f"{zip_out.name} GitHub'ın 100 MB sınırını aşıyor ({zip_out.stat().st_size / 1048576:.0f} MB).")
     info = {

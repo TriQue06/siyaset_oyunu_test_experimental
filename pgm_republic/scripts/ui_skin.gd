@@ -293,7 +293,7 @@ static func compact(button: Button, pad_x: int = 6, _lip: int = 3) -> void:
 	_text_shadow(button, false)
 
 ## SEKME düğmesi (VEKİL / PUAN, harita katmanları, sağ sütun sekmeleri):
-## HTML .tab — pasif krem, seçili hardal; yazı Siyaset Display.
+## HTML .tab — pasif krem, seçili hardal; yazı PGM Display.
 static func skin_tab(button: Button, active: bool, dim: bool = false) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		button.add_theme_stylebox_override(state, tab_box(active, state))

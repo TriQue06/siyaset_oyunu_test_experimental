@@ -27,7 +27,7 @@ static func build() -> String:
 	var cm = CardManager
 	var mm = MultiplayerManager
 	var out := PackedStringArray()
-	out.append("SİYASET OYUNU · OYUN GÜNLÜĞÜ")
+	out.append("PGM: REPUBLIC · OYUN GÜNLÜĞÜ")
 	out.append("Sürüm %s · yazıldı %s" % [str(ProjectSettings.get_setting("application/config/version", "?")), Time.get_datetime_string_from_system(false, true)])
 	out.append("")
 	out.append("--- KURALLAR ---")
@@ -62,7 +62,7 @@ static func build() -> String:
 
 ## Dosyayı yazar; yazılan yolu ya da "" döner.
 static func export_file() -> String:
-	var name := "siyaset_oyunu_log_%s.txt" % Time.get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_")
+	var name := "pgm_republic_log_%s.txt" % Time.get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_")
 	var dirs: Array = []
 	var downloads := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
 	if downloads != "" and DirAccess.dir_exists_absolute(downloads):

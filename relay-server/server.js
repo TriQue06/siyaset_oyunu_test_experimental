@@ -1,4 +1,4 @@
-// Siyaset Oyunu - oda kodu tabanli WebSocket role (relay) sunucusu.
+// PGM: Republic - oda kodu tabanli WebSocket role (relay) sunucusu.
 //
 // Bu sunucu oyunun kendisini calistirmiyor; sadece ayni oda koduna sahip
 // istemciler arasinda ham baytlari iletiyor. CGNAT / statik IP olmadan
@@ -271,5 +271,5 @@ wss.on("connection", (ws) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Siyaset Oyunu role sunucusu ${PORT} portunda calisiyor.`);
+  console.log(`PGM: Republic role sunucusu ${PORT} portunda calisiyor.`);
 });

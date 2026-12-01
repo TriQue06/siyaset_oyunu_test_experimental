@@ -1,5 +1,5 @@
 """Lilita One'a Türkçe harfleri (İ Ş ş Ğ ğ) ekler. OFL: 'Lilita' ayrılmış ad,
-bu yüzden değişmiş font 'Siyaset Display' adını taşır.
+bu yüzden değişmiş font 'PGM Display' adını taşır.
 Nokta Lilita'nın i'sinden, çengel Lilita'nın cedilla'sından, kısa işareti
 (breve) Paytone One'dan alınır."""
 import sys
@@ -104,13 +104,13 @@ L['maxp'].numGlyphs = len(L.getGlyphOrder())
 # Ad: OFL ayrılmış ad 'Lilita' kullanılmaz.
 for rec in L['name'].names:
     if rec.nameID in (1, 16):
-        rec.string = 'Siyaset Display'
+        rec.string = 'PGM Display'
     elif rec.nameID == 4:
-        rec.string = 'Siyaset Display Regular'
+        rec.string = 'PGM Display Regular'
     elif rec.nameID == 6:
-        rec.string = 'SiyasetDisplay-Regular'
+        rec.string = 'PGMDisplay-Regular'
     elif rec.nameID == 3:
-        rec.string = 'Siyaset Display; based on Lilita One'
+        rec.string = 'PGM Display; based on Lilita One'
 if 'DSIG' in L:
     del L['DSIG']
 L.save(out)

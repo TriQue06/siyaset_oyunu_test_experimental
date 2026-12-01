@@ -4260,7 +4260,7 @@ func _set_action_text(button: Button, title: String, cost_text: String) -> void:
 		_sync_action_text(button)
 		return
 	button.set_meta("action_text_key", text_key)
-	# Konsept .act: başlık Siyaset Display 32 px, alt satır Nunito 800 18 px;
+	# Konsept .act: başlık PGM Display 32 px, alt satır Nunito 800 18 px;
 	# ikisi de yüzün ortasında, basınca yüzle birlikte iner.
 	button.text = ""
 	var box := button.get_node_or_null("ActionText") as VBoxContainer

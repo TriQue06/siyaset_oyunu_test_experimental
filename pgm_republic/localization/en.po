@@ -5996,3 +5996,141 @@ msgstr "voter profile, provincial strength and exact poll"
 
 msgid "daha güçlü mitingler, daha az seçmen kaybı"
 msgstr "stronger rallies, lower voter losses"
+
+msgid "Yaygın"
+msgstr "Common"
+
+msgid "Nadir"
+msgstr "Rare"
+
+msgid "Destansı"
+msgstr "Epic"
+
+msgid "Efsanevi"
+msgstr "Legendary"
+
+msgid "Temel Paket"
+msgstr "Basic Pack"
+
+msgid "Güçlü Paket"
+msgstr "Strong Pack"
+
+msgid "Mistik Paket"
+msgstr "Mystic Pack"
+
+msgid "Kart %d"
+msgstr "Card %d"
+
+msgid "Bonus kart (%50)"
+msgstr "Bonus card (50%)"
+
+msgid "En fazla %d kart"
+msgstr "Up to %d cards"
+
+msgid "Parti Engeli"
+msgstr "Electoral Ban"
+
+msgid "Destansı Teşkilat"
+msgstr "Epic Organization"
+
+msgid "Teşkilat Bonusu"
+msgstr "Organization Bonus"
+
+msgid "Yerel Örgütlenme"
+msgstr "Grassroots Organizing"
+
+msgid "Paketler"
+msgstr "Packs"
+
+msgid "Tek kartlar"
+msgstr "Singles"
+
+msgid "TEMEL PAKETİ AÇ"
+msgstr "OPEN BASIC PACK"
+
+msgid "Ücretsiz Temel Paketini aç. Paketten bir veya iki kart çıkar."
+msgstr "Open your free Basic Pack for one or two cards."
+
+msgid "Bu paketi açmak için elinde %d boş yer gerekli."
+msgstr "You need %d empty hand slots to open this pack."
+
+msgid "Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz."
+msgstr "The chosen rival party cannot contest the next election or receive its election grant."
+
+msgid "Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur ve oy kazancın artar."
+msgstr "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, and your actions win more voters."
+
+msgid "Teşkilatın olmayan en fazla üç rastgele ilde ücretsiz teşkilat kur."
+msgstr "Build a free level 1 organization in up to three random provinces where you have none."
+
+msgid "Rastgele bir ilde rastgele hedef gruplarla ücretsiz küçük miting yap."
+msgstr "Hold a free small rally in a random province with random target groups."
+
+msgid "Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır."
+msgstr "A rival loses support. Some of its seats go to other parties based on voter affinity."
+
+msgid "%s iç karışıklık nedeniyle destek kaybetti. %d milletvekili diğer partilere dağıldı."
+msgstr "%s lost support to unrest. %d seats went to other parties."
+
+msgid "%s bir sonraki seçime katılamayacak."
+msgstr "%s cannot contest the next election."
+
+msgid "%s, %s ilinde destansı teşkilat kurdu."
+msgstr "%s established an epic organization in %s."
+
+msgid "%s, teşkilat bonusuyla %d ilde teşkilat kurdu."
+msgstr "%s established organizations in %d provinces with an organization bonus."
+
+msgid "%s, %s teşkilatını %d. seviyeye çıkardı."
+msgstr "%s upgraded their organization in %s to level %d."
+
+msgid "%s teşkilatı · Seviye %d"
+msgstr "%s organization · Level %d"
+
+msgid "Destansı Teşkilat için bu ilde 2. seviye teşkilatın olmalı."
+msgstr "This province needs a level 2 organization to play Epic Organization."
+
+msgid "Partin sonraki seçime katılamaz"
+msgstr "Your party cannot contest the next election"
+
+msgid "Meclisin 2/3'ü (%d vekil) EVET derse yürürlüğe girer, yoksa reddedilir."
+msgstr "Passes if two-thirds of parliament (%d seats) vote YES, otherwise it is rejected."
+
+msgid "Baraj, seçim sıklığı ve sayım yöntemi. Üçte iki çoğunluk gerekir."
+msgstr "Threshold, election frequency and counting method. Requires a two-thirds majority."
+
+msgid "2. seviye"
+msgstr "level 2"
+
+msgid "3. seviye"
+msgstr "level 3"
+
+msgid "Anket · Şimdi seçim olsa"
+msgstr "Poll · If the election were held now"
+
+msgid "%s pazardan bir paket aldı."
+msgstr "%s bought a pack from the market."
+
+msgid "Bu bir paket değil."
+msgstr "This is not a pack."
+
+msgid "Paketi kendi sırandayken açabilirsin."
+msgstr "You can open the pack on your turn."
+
+msgid "%d kart + %%50 bonus kart"
+msgstr "%d cards + 50%% bonus card"
+
+msgid "Bu kart pazarda tek satılmaz; paketlerden çıkar."
+msgstr "This card is not sold on its own; it comes from packs."
+
+msgid "Ele kapalı girer, istediğinde aç."
+msgstr "Goes to your hand sealed, open it whenever you like."
+
+msgid "PAKETLER"
+msgstr "PACKS"
+
+msgid "PAKETTEN"
+msgstr "PACK ONLY"
+
+msgid "kart başı"
+msgstr "per card"

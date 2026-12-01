@@ -178,6 +178,7 @@ static func org_cost(current_level: int, _owned: int = 0) -> float:
 	return float(ORG_FUNDS_COST if current_level <= 0 else ORG_UPGRADE_FUNDS_COST)
 ## İlk seviye il bilgilerini açar; ikinci seviye mitingi ve seçmen korumasını güçlendirir.
 const ORG_MAX_LEVEL := 2
+const ORG_EPIC_LEVEL := 3
 
 ## Süre sınırları (saniye). AFK kalan tek bir oyuncu oyunu kilitleyemesin diye.
 ## Tur süresi dolarsa sıra otomatik devredilir; hükümet kurma süresi dolarsa o teklif

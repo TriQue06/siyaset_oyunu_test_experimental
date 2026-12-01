@@ -178,7 +178,7 @@ func _show_prompt() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(box)
 	box.add_child(_centered(UiTheme.mono_label(L.t("SIRA SENDE"), 30, UiTheme.HEAD, true)))
-	var note := PopupKit.note(L.t("Rastgele bir kart çek ya da bu sıra atla. Kart ya hemen etki eder ya da eline gelir."), UiTheme.TEXT, 420)
+	var note := PopupKit.note(L.t("Ücretsiz Temel Paketini aç. Paketten bir veya iki kart çıkar."), UiTheme.TEXT, 420)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_centered(note))
 	var button := Button.new()
@@ -192,7 +192,7 @@ func _show_prompt() -> void:
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(content)
 	var icon := TextureRect.new()
-	icon.texture = cards_icon()
+	icon.texture = CardPresets.get_card_texture(CardPresets.PACK_BASIC)
 	icon.custom_minimum_size = Vector2(52, 52)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -203,7 +203,7 @@ func _show_prompt() -> void:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(icon)
 	var caption := Label.new()
-	caption.text = L.t("KART ÇEK")
+	caption.text = L.t("TEMEL PAKETİ AÇ")
 	caption.add_theme_font_override("font", UiTheme.mono(true))
 	caption.add_theme_font_size_override("font_size", 28)
 	caption.add_theme_color_override("font_color", UiTheme.ON_COLOR)

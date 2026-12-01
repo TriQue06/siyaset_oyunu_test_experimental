@@ -43,7 +43,7 @@ signal connection_status(text: String)
 ## Varsayılan röle sunucusu. Kodu değiştirmeden başka bir sunucu kullanmak
 ## için (öncelik sırasıyla):
 ##   1. komut satırı:   godot -- --relay=wss://ornek.com
-##   2. ortam değişkeni: SIYASET_RELAY_URL=wss://ornek.com
+##   2. ortam değişkeni: PGM_RELAY_URL=wss://ornek.com
 ##   3. proje ayarı:     siyaset/network/relay_url
 const DEFAULT_RELAY_URL := "wss://siyaset-oyunu-test-experimental.onrender.com"
 const RELAY_KEEP_ALIVE_SEC := 240.0
@@ -82,8 +82,8 @@ var election_threshold: float = THRESHOLD_DEFAULT
 ## Oyun süresi: seçimler kaç turda bir ve kaç seçim olacak (bkz. GameRules.configure).
 var election_interval: float = GameRules.DEFAULT_ELECTION_INTERVAL
 ## Her oyun için rastgele ülke, il yoğunluğu, vekil sayıları ve tur kuralları.
-const WORLD_DEFAULTS := {"province_scale": 1.0, "province_seats": 300, "national_seats": 0, "turn_seconds": 90, "card_price_step": 5.0}
-const WORLD_OPTIONS := {"province_scale": [0.75, 1.0, 1.25], "province_seats": [150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750], "national_seats": [0, 50, 100, 150, 200, 250, 300], "turn_seconds": [60, 75, 90, 105, 120], "card_price_step": [0.0, 5.0, 10.0]}
+const WORLD_DEFAULTS := {"province_scale": 1.0, "province_seats": 300, "national_seats": 0, "turn_seconds": 90}
+const WORLD_OPTIONS := {"province_scale": [0.75, 1.0, 1.25], "province_seats": [150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750], "national_seats": [0, 50, 100, 150, 200, 250, 300], "turn_seconds": [60, 75, 90, 105, 120]}
 var world_settings: Dictionary = WORLD_DEFAULTS.duplicate()
 var vote_timeout: int = 30
 const VOTE_TIME_OPTIONS := [15, 30, 45, 60]
@@ -255,7 +255,7 @@ static func relay_url() -> String:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--relay="):
 			return arg.substr("--relay=".length())
-	var env := OS.get_environment(L.t("SIYASET_RELAY_URL"))
+	var env := OS.get_environment("PGM_RELAY_URL")
 	if env != "":
 		return env
 	return str(ProjectSettings.get_setting(RELAY_URL_SETTING, DEFAULT_RELAY_URL))

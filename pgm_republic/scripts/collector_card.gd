@@ -42,7 +42,7 @@ func _ready() -> void:
 	_art = TextureRect.new()
 	_art.texture = CardPresets.get_card_texture(card_type)
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if CardPresets.PACKS.has(card_type) else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art_clip.add_child(_art)
@@ -90,7 +90,7 @@ func _ready() -> void:
 	_layout()
 
 func kind_color() -> Color:
-	return CardFace.color_of(card_type)
+	return CardPresets.rarity_color(card_type, CardFace.color_of(card_type))
 
 ## Çerçeve kalınlığı, kurdele yüksekliği vb. kart genişliğine orantılı.
 func _frame() -> float:
@@ -146,9 +146,9 @@ func _draw() -> void:
 	lip.shadow_offset = Vector2(0, size.x * 0.04)
 	draw_style_box(lip, Rect2(Vector2(0, size.x * 0.035), size))
 	var body := StyleBoxFlat.new()
-	body.bg_color = GOLD
+	body.bg_color = CardPresets.rarity_color(card_type, GOLD)
 	body.set_corner_radius_all(r)
-	body.border_color = GOLD_LIGHT
+	body.border_color = CardPresets.rarity_color(card_type, GOLD_LIGHT).lightened(0.35)
 	body.border_width_top = int(maxf(1.0, size.x * 0.018))
 	body.border_width_left = body.border_width_top
 	body.border_width_bottom = int(maxf(1.0, size.x * 0.012))

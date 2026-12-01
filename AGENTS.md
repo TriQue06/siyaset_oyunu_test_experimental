@@ -1,6 +1,6 @@
 # PGM: Republic · Yayın akışı
 
-Oyunun adı **PGM: Republic**. Dosya adlarında `PGMRepublic`, klasörlerde `pgm_republic`, GitHub deposu `TriQue06/pgm-republic`. Eski "Siyaset Oyunu" adı kullanılmaz.
+Oyunun adı **PGM: Republic**. Dosya adlarında `PGMRepublic`, klasörlerde `pgm_republic`, GitHub deposu şimdilik `TriQue06/siyaset_oyunu_test_experimental` (yeniden adlandırma ertelendi). Eski "Siyaset Oyunu" adı kullanılmaz.
 
 Kullanıcı, tamamlanan her oyun değişikliğinden sonra sürüm artırılıp Windows EXE üretilerek mevcut siteye yayınlanmasını istiyor (0.0.319'dan beri yalnız Windows; APK üretilmez, sitede Android düğmesi yok); bu işlemler için tekrar onay istemeyin.
 

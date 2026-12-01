@@ -55,6 +55,69 @@ const POLL_CARD_TYPE := "anket"
 ## Para cezası kasadaki paranın bu oranını siler.
 const PENALTY_SHARE := 0.2
 
+const PARTY_BARRIER := "parti_engeli"
+const EPIC_ORGANIZATION := "destansi_teskilat"
+const ORGANIZATION_BONUS := "teskilat_bonusu"
+const LOCAL_ORGANIZING := "yerel_orgutlenme"
+const RARITY_NAMES := ["Yaygın", "Nadir", "Destansı", "Efsanevi"]
+const RARITY_COLORS := [Color("319656"), Color("297bc3"), Color("884bbb"), Color("db792c")]
+const RARITY_PRICES := [7.5, 15.0, 30.0, 60.0]
+const RARITY_POOLS := [
+	["anket", "steal_weak", LOCAL_ORGANIZING],
+	["karalama", "populizm", ORGANIZATION_BONUS],
+	["isyan", "bagis_kampanyasi", EPIC_ORGANIZATION],
+	["kaset", "steal_strong", PARTY_BARRIER],
+]
+const PACK_BASIC := "temel_paket"
+const PACK_ORDER := [PACK_BASIC, "guclu_paket", "mistik_paket"]
+const PACKS := {
+	PACK_BASIC: {"title": "Temel Paket", "price": 15.0, "color": Color("89583b"),
+		"slots": [[75, 20, 5, 0]], "bonus": [50, 30, 15, 5]},
+	"guclu_paket": {"title": "Güçlü Paket", "price": 30.0, "color": Color("297bc3"),
+		"slots": [[50, 30, 15, 5], [50, 30, 15, 5]], "bonus": [25, 40, 25, 10]},
+	"mistik_paket": {"title": "Mistik Paket", "price": 45.0, "color": Color("884bbb"),
+		"slots": [[25, 40, 25, 10], [25, 40, 25, 10]], "bonus": [10, 40, 30, 20]},
+}
+
+func rarity(card_type: String) -> int:
+	for i in RARITY_POOLS.size():
+		if RARITY_POOLS[i].has(card_type):
+			return i
+	return -1
+
+func rarity_color(card_type: String, fallback: Color) -> Color:
+	var tier := rarity(card_type)
+	return RARITY_COLORS[tier] if tier >= 0 else fallback
+
+func pack_details(pack_id: String) -> String:
+	var pack: Dictionary = PACKS[pack_id]
+	var lines: PackedStringArray = []
+	var slots: Array = pack["slots"]
+	for i in slots.size():
+		lines.append(L.t("Kart %d") % (i + 1) + " · " + _pack_odds(slots[i]))
+	lines.append(L.t("Bonus kart (%50)") + " · " + _pack_odds(pack["bonus"]))
+	return "\n".join(lines)
+
+func _pack_odds(weights: Array) -> String:
+	var total := 0.0
+	for weight in weights:
+		total += float(weight)
+	var parts: PackedStringArray = []
+	for i in weights.size():
+		if weights[i] > 0:
+			parts.append("%s %s" % [L.t(RARITY_NAMES[i]), L.pct(100.0 * float(weights[i]) / total, 1)])
+	return " / ".join(parts)
+
+var _placeholder_art: Dictionary = {}
+
+func _placeholder(card_type: String) -> Texture2D:
+	if not _placeholder_art.has(card_type):
+		var color: Color = PACKS[card_type]["color"] if PACKS.has(card_type) else rarity_color(card_type, Color.GRAY)
+		var img := Image.create(2, 3, false, Image.FORMAT_RGBA8)
+		img.fill(color)
+		_placeholder_art[card_type] = ImageTexture.create_from_image(img)
+	return _placeholder_art[card_type]
+
 ## GÜNDEMLER: her seçmen grubu için bir sıcak konu (bkz. GameRules gündem
 ## takvimi). Gündem bir grubun derdidir ama yasa o grubun ÇİFTİNDEKİ iki
 ## gruptan biri için sunulabilir (ör. "Hayat Pahalılığı": işçi ya da işveren).
@@ -78,6 +141,8 @@ const AGENDAS := {
 }
 
 const CARD_TYPES: Array[String] = [
+	PARTY_BARRIER, EPIC_ORGANIZATION, ORGANIZATION_BONUS, LOCAL_ORGANIZING,
+	PACK_BASIC, "guclu_paket", "mistik_paket",
 	"steal_weak",
 	"steal_strong",
 	"kaset",
@@ -154,6 +219,8 @@ func _ready() -> void:
 		var path := "res://assets/cards/politic_card_%s.png" % String(CARD_ART_ALIAS.get(card_type, card_type))
 		if ResourceLoader.exists(path):
 			_card_textures[card_type] = load(path)
+		elif rarity(card_type) >= 0 or PACKS.has(card_type):
+			_card_textures[card_type] = _placeholder(card_type)
 		else:
 			push_warning("Kart görseli bulunamadı: %s" % path)
 
@@ -220,17 +287,17 @@ func needs_target(card_type: String) -> bool:
 
 ## Hedef parti seçilen TÜM kartlar: vekil çalma + kaset + iç karışıklık.
 func needs_party_target(card_type: String) -> bool:
-	return needs_target(card_type) or card_type in [REPUTATION_CARD_TYPE, REBELLION_CARD_TYPE]
+	return needs_target(card_type) or card_type in [REPUTATION_CARD_TYPE, REBELLION_CARD_TYPE, PARTY_BARRIER]
 
 ## Bu kart oynanırken haritadan İL seçilmesi gerekiyor mu? (Karalamada ilden
 ## sonra hedef parti de seçilir.)
 func needs_province_target(card_type: String) -> bool:
-	return card_type in [MITING_CARD_TYPE, INVEST_CARD_TYPE, PROPAGANDA_CARD_TYPE]
+	return card_type in [MITING_CARD_TYPE, INVEST_CARD_TYPE, PROPAGANDA_CARD_TYPE, EPIC_ORGANIZATION]
 
 ## Hedef gerektirmeyen bonus kart mı? (popülizm, bağış kampanyası)
 func is_self_card(card_type: String) -> bool:
 	return card_type in [POPULISM_CARD_TYPE, FUNDS_BONUS_CARD_TYPE,
-		EARLY_ELECTION_CARD_TYPE, POLL_CARD_TYPE]
+		EARLY_ELECTION_CARD_TYPE, POLL_CARD_TYPE, ORGANIZATION_BONUS, LOCAL_ORGANIZING]
 
 ## Meclise sunulan (oylanan) kart mı?
 func is_parliament_card(card_type: String) -> bool:
@@ -366,6 +433,13 @@ func card_short_title(card_type: String) -> String:
 	return card_title(card_type).to_upper()
 
 func card_title(card_type: String) -> String:
+	if PACKS.has(card_type):
+		return L.t(PACKS[card_type]["title"])
+	match card_type:
+		PARTY_BARRIER: return L.t("Parti Engeli")
+		EPIC_ORGANIZATION: return L.t("Destansı Teşkilat")
+		ORGANIZATION_BONUS: return L.t("Teşkilat Bonusu")
+		LOCAL_ORGANIZING: return L.t("Yerel Örgütlenme")
 	# Grup yasalarıyla (ör. işverenlerin "Vergi İndirimi ve Yatırım Teşvik
 	# Yasası") karışmasın diye BÜTÇE yasası adını taşır.
 	if is_tax_law(card_type):
@@ -426,11 +500,19 @@ func law_description(card_type: String) -> String:
 
 ## Karta dokununca gösterilen açıklama (kısa ve somut). Kartların fiyatı yok.
 func card_description(card_type: String) -> String:
+	if PACKS.has(card_type):
+		return L.t("En fazla %d kart") % (PACKS[card_type]["slots"].size() + 1)
 	return _card_effect_text(card_type)
 
 ## Kartın ETKİSİ: ne olur, ne kadar güçlü (nitel), kritik kısıt. Kesin
 ## formüller kartta yazmaz; büyüklükler EffectWords ile sözcüğe çevrilir.
 func _card_effect_text(card_type: String) -> String:
+	match card_type:
+		PARTY_BARRIER: return L.t("Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz.")
+		EPIC_ORGANIZATION: return L.t("Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur ve oy kazancın artar.")
+		ORGANIZATION_BONUS: return L.t("Teşkilatın olmayan en fazla üç rastgele ilde ücretsiz teşkilat kur.")
+		LOCAL_ORGANIZING: return L.t("Rastgele bir ilde rastgele hedef gruplarla ücretsiz küçük miting yap.")
+		REBELLION_CARD_TYPE: return L.t("Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır.")
 	if is_law_card(card_type):
 		return law_description(card_type)
 	if needs_target(card_type):
@@ -441,9 +523,6 @@ func _card_effect_text(card_type: String) -> String:
 		REPUTATION_CARD_TYPE:
 			return L.t("Seçtiğin partinin itibarını sarsan bir kaset sızar: %s ve parti içi karışıklık.\nSeç, sonra soldaki bir partiye tıkla.") % \
 				EffectWords.change(-PublicOpinion.REPUTATION_NATIONAL_DAMAGE)
-		REBELLION_CARD_TYPE:
-			return L.t("Seçtiğin partide iç karışıklık çıkar: %s. Karışıklık birikirse parti bölünebilir.\nSeç, sonra soldaki bir partiye tıkla.") % \
-				EffectWords.change(-PublicOpinion.REBELLION_NATIONAL_DAMAGE)
 		PENALTY_CARD_TYPE:
 			return L.t("OLUMSUZ, ANINDA ETKİ: para cezası. Parti kasandaki paranın beşte biri hemen silinir.")
 		SELF_TURMOIL_CARD_TYPE:

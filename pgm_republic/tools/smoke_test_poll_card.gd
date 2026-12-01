@@ -23,13 +23,13 @@ func _initialize() -> void:
 	root.get_node("GovernmentManager").result_hold_seconds = 0.0
 	var me: int = mm.owner_id
 	cm.round_number = 1
-	check("ilk turda anket desteye girmez", not cm._draw_weights(me).has("anket"))
+	check("ilk turda anket paketten çıkabilir", cm._draw_weights(me).has("anket"))
 	cm.round_number = 3
 	cm.last_election_round = 0
 	check("sonraki turlarda girer", cm._draw_weights(me).has("anket"))
 	cm._hold_election(3, false)
 	cm.round_number = 4
-	check("secimden sonraki ilk turda girmez", not cm._draw_weights(me).has("anket"))
+	check("seçimden sonraki ilk turda anket paketten çıkabilir", cm._draw_weights(me).has("anket"))
 	cm.round_number = 5
 	check("bir tur sonra yine girer", cm._draw_weights(me).has("anket"))
 	check("ele giren kart (aninda degil)", not cm.is_instant_card("anket"))

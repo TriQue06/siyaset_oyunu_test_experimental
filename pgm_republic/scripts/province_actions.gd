@@ -418,7 +418,7 @@ func _org_row(me: int) -> Control:
 	pips.add_theme_constant_override("separation", 4)
 	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in GameRules.ORG_MAX_LEVEL:
+	for i in GameRules.ORG_EPIC_LEVEL:
 		pips.add_child(_pip(14, 5, i < level, C_ORG, C_ORG_LIP))
 	row.add_child(pips)
 	var texts := VBoxContainer.new()
@@ -672,7 +672,9 @@ static func _level_name(level: int) -> String:
 		1:
 			return L.t("1. seviye")
 		2:
-			return L.t("2. seviye (en üst)")
+			return L.t("2. seviye")
+		3:
+			return L.t("3. seviye")
 	return L.t("yok")
 
 static func org_level_text(level: int) -> String:

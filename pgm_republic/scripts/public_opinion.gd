@@ -32,7 +32,7 @@ const VOTER_LOSS := 0.02
 ## Seviye 0 / 1 / 2 → etki 1x / 2x / 3x; seviye kadar grup ODAĞI seçilebilir.
 ## 0.0.327: TEŞKİLAT ÇARPANI tek tablo — ildeki BÜTÜN olaylara (miting,
 ## karalama, yatırım, afet yardımı...) 1. seviye ×1,5, 2. seviye ×3 (ORG_ACTION_MULT).
-const MITING_ORG_MULT := [1.0, 1.5, 3.0]
+const MITING_ORG_MULT := [1.0, 1.5, 3.0, 4.0]
 ## ULUSAL HİTAP: miting ildeki HER grubun bir kısmını kazanır, il nüfusuyla
 ## orantılı: gruptaki kazanç (yüzde puan) = MITING_CONVERT × teşkilat çarpanı ×
 ## ildeki grup seçmeni / ülkedeki grup seçmeni × 100. Odak gruplarda
@@ -112,7 +112,7 @@ const ORG_ACTIVITY_BY_LEVEL := [0.0, 2.5, 2.5]
 ## 2. seviye teşkilatın olduğu ilde miting ve karalama biraz daha vurur.
 ## (Seviye 0 zaten hamle yapamaz; çarpanı 1.0 bırakıyoruz ki kural tek yerde
 ## dursun ve yanlışlıkla "etkisiz miting" oluşmasın.)
-const ORG_ACTION_MULT := [1.0, 1.5, 1.5]  # Miting dışındaki il hamleleri
+const ORG_ACTION_MULT := [1.0, 1.5, 1.5, 2.0]  # Miting dışındaki il hamleleri
 
 # --- Yasalar ------------------------------------------------------------------
 ## Yasa bir SEÇMEN GRUBUNU hedefler (gündemdeki çiftten). Etki ULUSALDIR ve

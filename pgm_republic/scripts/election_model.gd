@@ -195,7 +195,42 @@ static func voter_shares(state: Dictionary, peer_ids: Array, noise: Dictionary) 
 		total += v
 	for peer_id in peer_ids:
 		raw[peer_id] = float(raw[peer_id]) / total if total > 0.0 else 1.0 / float(maxi(1, peer_ids.size()))
-	return raw
+	return _apply_vote_floor(raw, state.get("protected", []))
+
+## Reserve the guaranteed shares, then distribute the remainder proportionally.
+## Recheck unpinned protected parties after each reduction of the remainder.
+static func _apply_vote_floor(shares: Dictionary, protected_parties: Array) -> Dictionary:
+	if shares.is_empty() or protected_parties.is_empty():
+		return shares
+	var minimum := 1.0 / float(shares.size())
+	var pinned := {}
+	var remaining_weight := 1.0
+	for pass_index in protected_parties.size():
+		var remaining_share := 1.0 - minimum * pinned.size()
+		var changed := false
+		for pid in protected_parties:
+			if not shares.has(pid) or pinned.has(pid):
+				continue
+			var weight := float(shares[pid])
+			if remaining_weight > 0.000001 and weight * remaining_share / remaining_weight >= minimum:
+				continue
+			pinned[pid] = true
+			remaining_weight -= weight
+			changed = true
+		if not changed:
+			break
+	if pinned.is_empty():
+		return shares
+	var remaining_share := maxf(0.0, 1.0 - minimum * pinned.size())
+	var unpinned_count := maxi(1, shares.size() - pinned.size())
+	for pid in shares:
+		if pinned.has(pid):
+			shares[pid] = minimum
+		elif remaining_weight > 0.000001:
+			shares[pid] = float(shares[pid]) * remaining_share / remaining_weight
+		else:
+			shares[pid] = remaining_share / unpinned_count
+	return shares
 
 static func compute(parties: Dictionary, province_seats: Dictionary, voters: Dictionary,
 		threshold_percent: float, rng: RandomNumberGenerator, voter_state: Dictionary = {}) -> Dictionary:

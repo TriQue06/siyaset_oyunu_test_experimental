@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://b8v8dumylcao"
-path="res://.godot/imported/PGMDisplay-Regular.ttf-c0f4cd85238d97f16b180febd77688ab.fontdata"
+path="res://.godot/imported/PGMDisplay-Regular.ttf-ea4d5f7289357799a89406a8669377ac.fontdata"
 
 [deps]
 
 source_file="res://assets/fonts/PGMDisplay-Regular.ttf"
-dest_files=["res://.godot/imported/PGMDisplay-Regular.ttf-c0f4cd85238d97f16b180febd77688ab.fontdata"]
+dest_files=["res://.godot/imported/PGMDisplay-Regular.ttf-ea4d5f7289357799a89406a8669377ac.fontdata"]
 
 [params]
 

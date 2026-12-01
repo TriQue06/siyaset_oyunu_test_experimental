@@ -204,13 +204,13 @@ func _level_row(level: int) -> Control:
 	key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(key)
 	var mine: Color = PartyManager.data_of(multiplayer.get_unique_id()).get("bg_color", UiTheme.BLUE)
-	for i in GameRules.ORG_MAX_LEVEL:
+	for i in GameRules.ORG_EPIC_LEVEL:
 		var pip := ColorRect.new()
 		pip.custom_minimum_size = Vector2(16, 10)
 		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pip.color = mine if i < level else UiTheme.SLOT
 		row.add_child(pip)
-	var text := PopupKit.label("  %d/%d" % [level, GameRules.ORG_MAX_LEVEL], PopupKit.FS_TEXT, UiTheme.TEXT)
+	var text := PopupKit.label("  %d/%d" % [level, GameRules.ORG_EPIC_LEVEL], PopupKit.FS_TEXT, UiTheme.TEXT)
 	row.add_child(text)
 	return row
 

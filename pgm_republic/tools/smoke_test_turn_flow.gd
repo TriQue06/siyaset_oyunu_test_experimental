@@ -100,20 +100,11 @@ func _initialize() -> void:
 	# 0.0.328: KART PAZARI (ek kart çekme yerine): taban fiyat + tur başına zam.
 	check("ek kart cekme kalkti", not cm.has_method("extra_draw") and not cm.has_method("can_extra_draw"))
 	check("el en fazla 7 kart", cm.MAX_HAND_SIZE == 7)
-	check("lobi zammi secim basina 0 / 5 / 10, varsayilan 5", mm.WORLD_OPTIONS["card_price_step"] == [0.0, 5.0, 10.0]
-		and is_equal_approx(float(mm.WORLD_DEFAULTS["card_price_step"]), 5.0))
-	check("taban fiyatlar", cm.SHOP_PRICES == {"anket": 5.0, "steal_weak": 7.5, "karalama": 12.5,
-		"populizm": 15.0, "isyan": 20.0, "kaset": 35.0, "steal_strong": 37.5})
+	check("sabit kart fiyatları nadirliğe göre", cm.shop_price("anket") == 7.5 and cm.shop_price("karalama") == 15.0
+		and cm.shop_price("isyan") == 30.0 and cm.shop_price("kaset") == 60.0)
 	var hold_elections: int = cm.elections_held
-	cm.elections_held = 0
-	check("secim olmadan taban fiyat", is_equal_approx(cm.shop_price("karalama"), 12.5))
 	cm.elections_held = 2
-	check("varsayilan zam: 12,5 + 10", is_equal_approx(cm.shop_price("karalama"), 22.5))
-	mm.world_settings["card_price_step"] = 10.0
-	check("zam 10 secilince 12,5 + 20", is_equal_approx(cm.shop_price("karalama"), 32.5))
-	mm.world_settings["card_price_step"] = 0.0
-	check("zam 0: fiyat sabit", is_equal_approx(cm.shop_price("karalama"), 12.5))
-	mm.world_settings["card_price_step"] = 5.0
+	check("kart fiyatı seçimde değişmez", cm.shop_price("karalama") == 15.0)
 	cm.elections_held = hold_elections
 	check("ilk secimden once vekil calma ve ic karisiklik pazarda yok", not cm.shop_cards(1).has("steal_strong")
 		and not cm.shop_cards(1).has("isyan") and cm.shop_cards(1).has("karalama"))
@@ -166,7 +157,6 @@ func _initialize() -> void:
 	print("=== 2) ANINDA VE SAKLANABILIR KARTLAR ===")
 	var instant_ok := true
 	var hand_ok := true
-	var saw_instant := false
 	var saw_hand := false
 	for n in 40:
 		give_turn(3)
@@ -177,7 +167,6 @@ func _initialize() -> void:
 		for entry in cm.turn_draws(3):
 			var card := String(entry["card"])
 			if String(entry["result"]) == "instant":
-				saw_instant = true
 				if cm.inventories[3].has(card):
 					instant_ok = false
 			elif String(entry["result"]) == "hand":
@@ -192,7 +181,14 @@ func _initialize() -> void:
 		cm._apply_state(cm._pack_state(false))
 		if not is_equal_approx(cm.funds_of(3), funds_after):
 			instant_ok = false
-	check("anindaki kart ele girmez, etkisi bir kez uygulanir", saw_instant and instant_ok)
+	# Nadir bağışın bu örneklemde çıkması zorunlu değildir; etkisini doğrudan da doğrula.
+	var donation_before: float = cm.funds_of(3)
+	var donation_draws: Array = []
+	cm._resolve_draw(3, cp.FUNDS_BONUS_CARD_TYPE, donation_draws, PackedStringArray())
+	check("anindaki kart ele girmez, etkisi bir kez uygulanir", instant_ok
+		and donation_draws[0]["result"] == "instant"
+		and not cm.inventories[3].has(cp.FUNDS_BONUS_CARD_TYPE)
+		and is_equal_approx(cm.funds_of(3) - donation_before, 25.0))
 	check("saklanabilir kart ele girer", saw_hand and hand_ok)
 	check("bonus kart destede yok", not cm._draw_weights(3).has("bonus_kart"))
 	cm.populism[cm.party_of(3)] = cm.round_number + 1

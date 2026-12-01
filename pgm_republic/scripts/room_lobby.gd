@@ -347,20 +347,6 @@ func _build_rules() -> Control:
 			buttons.append(button)
 		world_choice_buttons[key] = buttons
 
-	# KART PAZARI (0.0.329): kart fiyatları her SEÇİMDE bu kadar milyon zamlanır.
-	var shop_body := _rule_section(box, "shop", "cards", L.t("Kart pazarı"))
-	shop_body.add_child(_row_name(L.t("Seçim başına zam (milyon)")))
-	var shop_row := _seg_row()
-	shop_body.add_child(shop_row)
-	var step_buttons: Array = []
-	for value in MultiplayerManager.WORLD_OPTIONS["card_price_step"]:
-		var button := _seg_button(L.dec(float(value), 0 if is_equal_approx(fmod(float(value), 1.0), 0.0) else 1))
-		button.set_meta("value", value)
-		button.pressed.connect(func(): MultiplayerManager.set_world_setting("card_price_step", button.get_meta("value")))
-		shop_row.add_child(button)
-		step_buttons.append(button)
-	world_choice_buttons["card_price_step"] = step_buttons
-
 	# BOTLAR VE ODA
 	var bot_body := _rule_section(box, "bots", "bot", L.t("Botlar ve oda"))
 	away_bot_check = _switch(L.t("Yerine bot oynasın"))

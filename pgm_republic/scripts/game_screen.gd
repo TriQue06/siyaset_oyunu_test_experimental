@@ -363,6 +363,7 @@ func _ready() -> void:
 	CardManager.turn_order_updated.connect(_rebuild_player_panel)
 	CardManager.turn_changed.connect(_on_turn_changed)
 	CardManager.inventories_updated.connect(_rebuild_hand)
+	CardManager.pack_opened.connect(_on_pack_opened)
 	CardManager.card_drawn.connect(_on_card_drawn)
 	CardManager.card_played.connect(_on_card_played)
 	_build_event_fx()
@@ -2382,6 +2383,8 @@ func _rebuild_hand() -> void:
 	_cancel_targeting()
 	_selected_hand_index = -1
 	var hand := CardManager.my_inventory()
+	if _hand_holdback > 0:
+		hand = hand.slice(0, maxi(0, hand.size() - _hand_holdback))
 	if _hand_built and hand == _built_hand and _built_hand_locale == TranslationServer.get_locale():
 		_fit_hand_width(hand.size())
 		_refresh_hand_interactivity()
@@ -2553,6 +2556,9 @@ func _on_hand_card_clicked(hand_index: int) -> void:
 		return  # sıra değil: sadece açıklama
 	var card_type: String = hand[hand_index]
 	var me := multiplayer.get_unique_id()
+	if CardPresets.PACKS.has(card_type):
+		_try_open_pack(hand_index)
+		return
 	if card_type == CardPresets.PROPAGANDA_CARD_TYPE:
 		_begin_province_targeting(hand_index)
 		_set_target_hint(L.t("Karalama: teşkilatın olan bir ile dokun, sonra rakip partiyi seç  ·  Karta tekrar dokun: iptal"))
@@ -2566,6 +2572,55 @@ func _on_hand_card_clicked(hand_index: int) -> void:
 			return
 		_begin_province_targeting(hand_index)
 		return
+
+# --- Paket açma (0.0.349) ------------------------------------------------------
+
+## Paketten çıkıp henüz ele inmemiş kart sayısı (elin sonundan gizlenir).
+var _hand_holdback := 0
+var _pack_from_rect := Rect2()
+
+## Eldeki pakete dokunmak onu açar (sıra sendeyse ve elde yer varsa).
+func _try_open_pack(hand_index: int) -> void:
+	var reason := CardManager.open_pack_block_reason(multiplayer.get_unique_id(), hand_index)
+	if reason != "":
+		_show_toast(reason)
+		return
+	_pack_from_rect = Rect2()
+	for holder in _hand_holders:
+		if is_instance_valid(holder) and int(holder.get_meta("hand_index", -1)) == hand_index:
+			_pack_from_rect = holder.get_global_rect()
+	_deselect_hand_card()
+	CardManager.open_pack(hand_index)
+
+## Host paketi açtı (envanter güncellenmeden hemen önce gelir): yeni kartlar
+## gizlenir, animasyon onları ele tek tek indirir.
+func _on_pack_opened(event: Dictionary) -> void:
+	var draws: Array = event.get("draws", [])
+	var to_hand := 0
+	for d in draws:
+		if String(d.get("result", "")) == "hand":
+			to_hand += 1
+	_hand_holdback = to_hand
+	var opener := PackOpener.new()
+	opener.pack_id = String(event.get("card", CardPresets.PACK_BASIC))
+	opener.draws = draws
+	opener.from_rect = _pack_from_rect
+	opener.hand_target = _next_hand_slot
+	opener.card_landed.connect(func(_card_type: String):
+		_hand_holdback = maxi(0, _hand_holdback - 1)
+		_rebuild_hand())
+	opener.finished.connect(func():
+		_hand_holdback = 0
+		_rebuild_hand())
+	add_child(opener)
+
+## Elde bir sonraki kartın ineceği nokta (son kartın sağı).
+func _next_hand_slot() -> Vector2:
+	var count := hand_container.get_child_count()
+	if count > 0:
+		var last := (hand_container.get_child(count - 1) as Control).get_global_rect()
+		return last.get_center() + Vector2(last.size.x * 0.8, 0)
+	return _r(R_HAND).get_center()
 
 ## Hedefsiz kart çift tıkla oynanır; tek tık yalnız seçer, başka yere
 ## tıklamak geri alır.
@@ -2798,6 +2853,9 @@ func _on_province_clicked(province_id: String) -> void:
 		if card_type == CardPresets.PROPAGANDA_CARD_TYPE:
 			_ask_propaganda_target(hand_index, province_id)
 		else:
+			if not CardManager.can_play_card(multiplayer.get_unique_id(), card_type, -1, province_id):
+				_show_toast(L.t("Destansı Teşkilat için bu ilde 2. seviye teşkilatın olmalı.") if card_type == CardPresets.EPIC_ORGANIZATION else _unplayable_reason(card_type))
+				return
 			CardManager.play_card(hand_index, -1, province_id)
 		return
 	_show_province_info(province_id)
@@ -5200,8 +5258,8 @@ func _rebuild_layer_legend() -> void:
 	var swatches: Array = []
 	match _map_layer:
 		MapLayer.ORGANIZATION:
-			for level in GameRules.ORG_MAX_LEVEL + 1:
-				swatches.append([_map_tint(mine, float(level) / GameRules.ORG_MAX_LEVEL), str(level)])
+			for level in GameRules.ORG_EPIC_LEVEL + 1:
+				swatches.append([_map_tint(mine, float(level) / GameRules.ORG_EPIC_LEVEL), str(level)])
 			swatches.append([null, L.t("teşkilat seviyem")])
 		MapLayer.STRENGTH:
 			swatches.append([null, L.t("vekil yok")])
@@ -5292,7 +5350,7 @@ func _apply_map_layer_colors() -> void:
 					var t := clampf((pct - span.x) / maxf(1.0, span.y - span.x), 0.0, 1.0)
 					colors[province_id] = _group_layer_tint(t)
 				MapLayer.ORGANIZATION:
-					colors[province_id] = _map_tint(mine, float(CardManager.organization_level(province_id, me)) / GameRules.ORG_MAX_LEVEL)
+					colors[province_id] = _map_tint(mine, float(CardManager.organization_level(province_id, me)) / GameRules.ORG_EPIC_LEVEL)
 				MapLayer.STRENGTH:
 					# 0.0.327: güç haritası 1. seviyeden itibaren teşkilatlı illerde.
 					if projection.has(province_id):
@@ -5517,7 +5575,7 @@ func _build_turn_flow_ui() -> void:
 
 ## Kendi kart çekimimin olayı: kartlar ortada açılır.
 func _on_flow_event(event: Dictionary, _version: int) -> void:
-	if String(event.get("type", "")) == "draw" and int(event.get("peer_id", -1)) == multiplayer.get_unique_id():
+	if String(event.get("type", "")) in ["draw", "pack"] and int(event.get("peer_id", -1)) == multiplayer.get_unique_id():
 		_turn_intro.present(event.get("draws", []))
 
 func _refresh_turn_flow_ui() -> void:

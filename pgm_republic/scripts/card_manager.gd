@@ -63,6 +63,9 @@ signal event_logged(entry: Dictionary)
 ## SUNUM: her olay (host'ta ve istemcide) uygulandıktan SONRA bir kez; sürüm
 ## numarası olayın kimliğidir (EventFx aynı olayı iki kez oynatmaz).
 signal event_presented(event: Dictionary, version: int)
+## Bu istemcinin açtığı paket (envanter güncellenmeden ÖNCE gelir: ekran
+## yeni kartları eline tek tek, animasyonla ekleyebilsin).
+signal pack_opened(event: Dictionary)
 ## EKONOMİ OLAYI (herkeste): {"kind": "tax", "from", "to"} vergi değişti,
 ## {"kind": "invest", "peer_id", "province", "cost", "before", "after"} hazineden
 ## yatırım, {"kind": "round", "revenue"} tur sonu geliri. Arayüz bununla
@@ -76,21 +79,7 @@ const HEARTBEAT_INTERVAL := 5.0
 ## İl başına saklanan son olay sayısı (il detay panelinde gösterilir).
 const PROVINCE_EVENT_LIMIT := 6
 
-## KART NADİRLİĞİ (bkz. _draw_weights). Değerler mutlak değil, oransal: bir
-## kartın gelme olasılığı ağırlığının havuzdaki toplama bölümüdür. İlk seçimden
-## önce isyan ve vekil çalma havuza girmez, kalanların payı kendiliğinden artar.
-const WEIGHT_PROPAGANDA := 12.0
-const WEIGHT_STEAL_WEAK := 15.0
-const WEIGHT_FUNDS_BONUS := 18.0
-## Olumsuz şans kartları (0.0.232).
-const WEIGHT_PENALTY := 8.0
-const WEIGHT_SELF_TURMOIL := 6.0
-const WEIGHT_POLL := 8.0
-const WEIGHT_POPULISM := 12.0
-const WEIGHT_STEAL_STRONG := 9.0
-const WEIGHT_EARLY_ELECTION := 6.0
-const WEIGHT_REPUTATION := 3.0
-const WEIGHT_REBELLION := 18.0
+
 
 ## Meclis: haritadaki bölgelerin vekilleri (ProvinceLayout.PROVINCE_SEATS)
 ## + ulusal liste. Harita yüklenince yeniden hesaplanır.
@@ -149,6 +138,8 @@ var round_number: int = 1
 var last_election_round: int = 0
 ## Bu oyunda yapılmış seçim sayısı (kart pazarı zammı için, 0.0.329).
 var elections_held: int = 0
+var election_barriers: Dictionary = {}
+var barred_last_election: Dictionary = {}
 var last_election_was_early: bool = false
 # peer_id -> float (yüzde, toplamı 100). Son seçimin sonucu.
 var last_vote_shares: Dictionary = {}
@@ -397,7 +388,7 @@ func _apply_draw(peer_id: int, automatic: bool = false) -> void:
 	if (inventories.get(peer_id, []) as Array).size() >= MAX_HAND_SIZE:
 		draws.append({"card": "", "result": "full"})
 	else:
-		_resolve_draw(peer_id, CardPresets.weighted_pick(_draw_weights(peer_id), _rng), draws, messages)
+		_open_pack(peer_id, CardPresets.PACK_BASIC, draws, messages)
 	turn_flow["draws"] = draws
 	if not automatic:
 		_turn_time_left += DRAW_GRACE_SECONDS + (2.0 if aid_pending(peer_id) else 0.0)
@@ -406,29 +397,23 @@ func _apply_draw(peer_id: int, automatic: bool = false) -> void:
 		event["message"] = " ".join(messages)
 	_push_state(event)
 
-## KART PAZARI (0.0.328, "bir kart daha çek"in yerine): sırası gelen oyuncu
-## ele giren kartları parti kasasından satın alır; sırada adet sınırı yok, el
-## sınırı (MAX_HAND_SIZE) geçerli. Fiyat = taban + SEÇİM başına zam × yapılmış
-## seçim sayısı (0.0.329); zam lobi ayarıdır (world_settings "card_price_step":
-## 0 / 5 / 10 milyon, varsayılan 5).
-const SHOP_PRICES := {"karalama": 12.5, "kaset": 35.0, "isyan": 20.0, "steal_weak": 7.5,
-	"steal_strong": 37.5, "populizm": 15.0, "anket": 5.0}
-const SHOP_ORDER := ["karalama", "kaset", "isyan", "steal_weak", "steal_strong", "populizm", "anket"]
-
-func card_price_step() -> float:
-	return float(MultiplayerManager.world_settings.get("card_price_step", MultiplayerManager.WORLD_DEFAULTS["card_price_step"]))
+## Kart fiyatları nadirliğe göre sabittir.
 
 func shop_price(card_type: String) -> float:
-	return float(SHOP_PRICES.get(card_type, 0.0)) + card_price_step() * float(elections_held)
+	if CardPresets.PACKS.has(card_type):
+		return float(CardPresets.PACKS[card_type]["price"])
+	var tier := CardPresets.rarity(card_type)
+	return float(CardPresets.RARITY_PRICES[tier]) if tier >= 0 else 0.0
 
 ## Pazarda şu an satılan kartlar: meclis gerektirenler (vekil çalma, iç
 ## karışıklık) ilk seçimden sonra, popülizm sürerken popülizm satılmaz.
+## Pazarda tek tek satılan kartlar (diğerleri yalnız paketten çıkar).
+const SHOP_ORDER := ["karalama", "kaset", "isyan", "steal_weak", "steal_strong", "anket"]
+
 func shop_cards(peer_id: int) -> Array:
 	var result: Array = []
 	for card_type in SHOP_ORDER:
 		if card_type in ["steal_weak", "steal_strong", "isyan"] and last_seats.is_empty():
-			continue
-		if card_type == "populizm" and populism_rounds_left(peer_id) > 0:
 			continue
 		result.append(card_type)
 	return result
@@ -446,7 +431,9 @@ func buy_block_reason(peer_id: int, card_type: String = "") -> String:
 		return L.t("Elin dolu.")
 	if card_type == "":
 		return ""
-	if not shop_cards(peer_id).has(card_type):
+	if CardPresets.PACKS.has(card_type):
+		pass
+	elif not shop_cards(peer_id).has(card_type):
 		return L.t("Bu kart şu an pazarda yok.")
 	if funds_of(peer_id) + 0.001 < shop_price(card_type):
 		return L.t("Parti kasası yetmiyor (%s gerekir).") % GameRules.cost_text(shop_price(card_type))
@@ -480,17 +467,62 @@ func _apply_buy(peer_id: int, card_type: String) -> void:
 	(inventories[peer_id] as Array).append(card_type)
 	stat_add(peer_id, "bought")
 	_push_state({"type": "buy", "peer_id": peer_id, "card": card_type,
-		"message": L.t("%s pazardan bir kart aldı.") % _party_name(peer_id)})
+		"message": (L.t("%s pazardan bir paket aldı.") if CardPresets.PACKS.has(card_type) else L.t("%s pazardan bir kart aldı.")) % _party_name(peer_id)})
+
+## PAKET AÇMA: eldeki paket istenince açılır; çıkan kartlar elin SONUNA sırayla
+## eklenir (ekran onları animasyonla tek tek gösterir). "" = açılabilir.
+func open_pack_block_reason(peer_id: int, hand_index: int) -> String:
+	var hand: Array = inventories.get(peer_id, [])
+	if hand_index < 0 or hand_index >= hand.size() or not CardPresets.PACKS.has(String(hand[hand_index])):
+		return L.t("Bu bir paket değil.")
+	if peer_id != current_turn_peer_id() or is_turn_blocked() or game_finished:
+		return L.t("Paketi kendi sırandayken açabilirsin.")
+	var slots: Array = CardPresets.PACKS[String(hand[hand_index])]["slots"]
+	# Paket elden çıkar; bonus kart gelebileceği için kart sayısı kadar + 1 yer.
+	var free := MAX_HAND_SIZE - hand.size() + 1
+	if free < slots.size() + 1:
+		return L.t("Bu paketi açmak için elinde %d boş yer gerekli.") % (slots.size() + 1 - 1)
+	return ""
+
+func open_pack(hand_index: int) -> void:
+	var me := multiplayer.get_unique_id()
+	if open_pack_block_reason(me, hand_index) != "":
+		return
+	if _is_authority():
+		_apply_open_pack(me, hand_index)
+	else:
+		_request_open_pack.rpc_id(1, hand_index)
+
+@rpc("any_peer", "reliable")
+func _request_open_pack(hand_index: int) -> void:
+	if MultiplayerManager.is_host:
+		_apply_open_pack(multiplayer.get_remote_sender_id(), hand_index)
+
+func _apply_open_pack(peer_id: int, hand_index: int) -> void:
+	if open_pack_block_reason(peer_id, hand_index) != "":
+		return
+	var pack_id := String((inventories[peer_id] as Array)[hand_index])
+	(inventories[peer_id] as Array).remove_at(hand_index)
+	var draws: Array = []
+	var messages: PackedStringArray = []
+	_open_pack(peer_id, pack_id, draws, messages, true)
+	var event := {"type": "pack_open", "peer_id": peer_id, "card": pack_id, "draws": draws}
+	if not messages.is_empty():
+		event["message"] = " ".join(messages)
+	_push_state(event)
 
 ## Çekilen kartı sınıfına göre işler: anında kart uygulanır, saklanabilir kart ele girer.
-func _resolve_draw(peer_id: int, card_type: String, draws: Array, messages: PackedStringArray) -> void:
+func _resolve_draw(peer_id: int, card_type: String, draws: Array, messages: PackedStringArray, append: bool = false) -> void:
 	if not is_instant_card(card_type):
 		if not inventories.has(peer_id):
 			inventories[peer_id] = []
 		if (inventories[peer_id] as Array).size() >= MAX_HAND_SIZE:
 			draws.append({"card": "", "result": "full"})
 			return
-		inventories[peer_id].insert(inventories[peer_id].size() / 2, card_type)
+		if append:
+			inventories[peer_id].append(card_type)
+		else:
+			inventories[peer_id].insert(inventories[peer_id].size() / 2, card_type)
 		draws.append({"card": card_type, "result": "hand"})
 		return
 	var entry := {"card": card_type, "result": "instant"}
@@ -1474,7 +1506,7 @@ func is_outside_parliament(peer_id: int) -> bool:
 
 ## Bu kart şu an bu hedeflerle oynanabilir mi? (Host doğrulaması ve UI.)
 func can_play_card(peer_id: int, card_type: String, target_peer_id: int = -1, target_province: String = "") -> bool:
-	if is_party_member(peer_id):
+	if is_party_member(peer_id) or CardPresets.PACKS.has(card_type):
 		return false
 	if card_type == CardPresets.EARLY_ELECTION_CARD_TYPE:
 		return false  # artık hamle (bkz. can_early_election)
@@ -1483,6 +1515,12 @@ func can_play_card(peer_id: int, card_type: String, target_peer_id: int = -1, ta
 	# Hedef PARTİ: kendi partin olamaz.
 	var other_party := target_peer_id != -1 and party_ids().has(party_of(target_peer_id)) \
 		and not PartyManager.same_party(target_peer_id, peer_id)
+	if card_type == CardPresets.PARTY_BARRIER:
+		var candidate := party_of(target_peer_id)
+		var candidates := _election_parties()
+		return other_party and candidates.has(candidate) and candidates.size() > 1
+	if card_type == CardPresets.EPIC_ORGANIZATION:
+		return has_province(target_province) and organization_level(target_province, peer_id) == GameRules.ORG_MAX_LEVEL
 	if card_type == CardPresets.REPUTATION_CARD_TYPE:
 		return other_party
 	if card_type == CardPresets.REBELLION_CARD_TYPE:
@@ -1695,7 +1733,7 @@ func projected_eligible() -> Array:
 	var national := {}
 	var total := 0.0
 	_vb_ensure()
-	var parties := _vb_parties()
+	var parties := _election_parties()
 	for province_id in _province_ids:
 		var seats := float(province_seat_count(province_id))
 		var shares := _expected_province_shares(province_id, parties)
@@ -1703,18 +1741,22 @@ func projected_eligible() -> Array:
 			national[peer_id] = float(national.get(peer_id, 0.0)) + float(shares[peer_id]) * seats
 		total += seats
 	var eligible: Array = []
-	for peer_id in party_ids():
+	for peer_id in parties:
 		if total > 0.0 and float(national.get(peer_id, 0.0)) / total >= MultiplayerManager.election_threshold:
 			eligible.append(peer_id)
 	if eligible.is_empty():
-		eligible = party_ids()
+		eligible = parties
 	return eligible
 
 ## Gürültüsüz beklenen il payları (peer -> yüzde): bağlı seçmen + kararsızların
 ## sandığa giden kısmı eşit bölünür (bkz. ElectionModel.voter_shares).
 func expected_province_shares(province_id: String) -> Dictionary:
 	_vb_ensure()
-	return _expected_province_shares(province_id, _vb_parties())
+	return _expected_province_shares(province_id, _election_parties())
+
+func _election_parties() -> Array:
+	var parties := _vb_parties()
+	return parties if election_barriers.is_empty() else parties.filter(func(pid): return not election_barriers.has(pid))
 
 func _expected_province_shares(province_id: String, parties: Array) -> Dictionary:
 	var shares := ElectionModel.voter_shares(_vb_province_state(province_id, parties), parties, {})
@@ -1794,7 +1836,7 @@ func projection_all(viewer: int = -1) -> Dictionary:
 func _group_profiles() -> Dictionary:
 	var result := {}
 	for peer_id in party_ids():
-		if PartyManager.is_independent(peer_id):
+		if PartyManager.is_independent(peer_id) or election_barriers.has(peer_id):
 			continue
 		result[peer_id] = effective_groups(peer_id)
 	return result
@@ -1921,6 +1963,8 @@ func init_game() -> void:
 	round_number = 1
 	last_election_round = 0
 	elections_held = 0
+	election_barriers = {}
+	barred_last_election = {}
 	last_election_was_early = false
 	last_vote_shares = {}
 	last_seats = {}
@@ -2008,6 +2052,8 @@ func abandon_game() -> void:
 	round_number = 1
 	last_election_round = 0
 	elections_held = 0
+	election_barriers = {}
+	barred_last_election = {}
 	last_election_was_early = false
 	last_vote_shares = {}
 	last_seats = {}
@@ -2042,24 +2088,35 @@ func abandon_game() -> void:
 ##   - vekil çalma ilk seçimden (meclis oluştuktan) sonra.
 func _draw_weights(peer_id: int = -1) -> Dictionary:
 	var weights := {}
-	weights[CardPresets.PROPAGANDA_CARD_TYPE] = WEIGHT_PROPAGANDA
-	weights[CardPresets.REPUTATION_CARD_TYPE] = WEIGHT_REPUTATION
-	# İsyan kartı ancak meclis (ve yasa oylaması) varken anlamlı.
-	if not last_seats.is_empty():
-		weights[CardPresets.REBELLION_CARD_TYPE] = WEIGHT_REBELLION
-	if not last_seats.is_empty():
-		weights[CardPresets.STEAL_WEAK_CARD_TYPE] = WEIGHT_STEAL_WEAK
-		weights[CardPresets.STEAL_STRONG_CARD_TYPE] = WEIGHT_STEAL_STRONG
-	# Popülizm sürerken yeni popülizm çıkmaz.
-	if peer_id == -1 or populism_rounds_left(peer_id) <= 0:
-		weights[CardPresets.POPULISM_CARD_TYPE] = WEIGHT_POPULISM
-	weights[CardPresets.FUNDS_BONUS_CARD_TYPE] = WEIGHT_FUNDS_BONUS
-	weights[CardPresets.PENALTY_CARD_TYPE] = WEIGHT_PENALTY
-	weights[CardPresets.SELF_TURMOIL_CARD_TYPE] = WEIGHT_SELF_TURMOIL
-	# Anket oyunun ilk turunda ve seçimden sonraki ilk turda gelmez.
-	if round_number > 1 and round_number != last_election_round + 1:
-		weights[CardPresets.POLL_CARD_TYPE] = WEIGHT_POLL
+	for pool in CardPresets.RARITY_POOLS:
+		for card_type in pool:
+			if last_seats.is_empty() and card_type in ["steal_weak", "steal_strong", "isyan"]:
+				continue
+			if card_type == "populizm" and peer_id != -1 and populism_rounds_left(peer_id) > 0:
+				continue
+			weights[card_type] = 1.0
 	return weights
+
+func _pick_pack_card(peer_id: int, rarity_weights: Array) -> String:
+	var possible := _draw_weights(peer_id)
+	var weights := {}
+	for tier in rarity_weights.size():
+		if rarity_weights[tier] <= 0:
+			continue
+		var available: Array = CardPresets.RARITY_POOLS[tier].filter(func(card): return possible.has(card))
+		for card in available:
+			weights[card] = float(rarity_weights[tier]) / available.size()
+	return CardPresets.weighted_pick(weights, _rng)
+
+func _open_pack(peer_id: int, pack_id: String, draws: Array, messages: PackedStringArray, append: bool = false) -> void:
+	var pack: Dictionary = CardPresets.PACKS[pack_id]
+	var slots: Array = pack["slots"].duplicate()
+	if _rng.randf() < 0.5:
+		slots.append(pack["bonus"])
+	for slot in slots:
+		if (inventories.get(peer_id, []) as Array).size() >= MAX_HAND_SIZE:
+			break
+		_resolve_draw(peer_id, _pick_pack_card(peer_id, slot), draws, messages, append)
 
 ## Geriye uyumluluk / testler: desteye girebilecek kart türleri.
 func _draw_pool(peer_id: int = -1) -> Array:
@@ -2076,6 +2133,8 @@ func play_card(hand_index: int, target_peer_id: int = -1, target_province: Strin
 		if hand_index < 0 or hand_index >= hand.size():
 			return
 		var card_type: String = hand[hand_index]
+		if not can_play_card(id, card_type, target_peer_id, target_province):
+			return
 		card_played.emit(-1 if is_anonymous_card(card_type) and id != multiplayer.get_unique_id() else id, card_type)
 		hand.remove_at(hand_index)
 		_apply_card_effect(id, card_type, target_peer_id, target_province)
@@ -2228,20 +2287,20 @@ func _apply_organization(peer_id: int, province_id: String) -> void:
 		return
 	_note_main_action(peer_id)
 	funds[peer_id] = funds_of(peer_id) - org_cost_for(peer_id, province_id)
+	var level := organization_level(province_id, peer_id) + 1
+	_set_organization_level(peer_id, province_id, level)
+	_push_state({"type": "organization", "peer_id": peer_id, "province": province_id,
+		"message": L.t("%s, %s teşkilatını %d. seviyeye çıkardı.") % [_actor_name(peer_id), _province_name(province_id), level]})
+
+func _set_organization_level(peer_id: int, province_id: String, level: int) -> void:
 	var entry: Dictionary = organizations.get(province_id, {})
-	var level := int(entry.get(party_of(peer_id), 0)) + 1
 	entry[party_of(peer_id)] = level
 	organizations[province_id] = entry
-	var verb := L.t("kurdu") if level == 1 else L.t("geliştirdi")
-	_log_province(province_id, L.t("%s teşkilat %s (seviye %d)") % [_party_name(peer_id), verb, level])
-	# TEŞKİLAT SEÇMENİ: kurulunca / geliştirilince ilde seçmen kazanılır
-	# (popülizm etkisini büyütür).
+	_national_cache_frame = -1
+	_log_province(province_id, L.t("%s teşkilatı · Seviye %d") % [_party_name(peer_id), level])
 	if level == 1:
-		var org_gain := PublicOpinion.org_activity(level)
-		_add_local(province_id, peer_id, org_gain, true)
+		_add_local(province_id, peer_id, PublicOpinion.org_activity(level), true)
 		_ease_turmoil(peer_id, PublicOpinion.TURMOIL_EASE_ORG)
-	_push_state({"type": "organization", "peer_id": peer_id, "province": province_id,
-		"message": L.t("%s, %s'da teşkilat %s (seviye %d).") % [_actor_name(peer_id), _province_name(province_id), verb, level]})
 
 ## state: devletin payı (varsayılan tamamı devletten, eski kural). Bedel
 ## TEK SEFER düşer: devlet payı hazineden, parti payı (+ sabit hamle bedeli)
@@ -2327,11 +2386,32 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 		CardPresets.REBELLION_CARD_TYPE:
 			stat_add(target_peer_id, "bad")
 			_stat_deed("isyan", peer_id, target_peer_id)
-			# İÇ KARIŞIKLIK: ulusal destek düşer, partide (gizli) karışıklık büyür.
 			_add_national(target_peer_id, -PublicOpinion.REBELLION_NATIONAL_DAMAGE)
 			_add_turmoil(target_peer_id, PublicOpinion.TURMOIL_REBELLION)
-			# ANONİM: iç karışıklığı kimin kışkırttığı hiçbir yerde gösterilmez.
-			_event_message = L.t("%s'da iç karışıklık çıktı: parti sarsıldı, ulusal desteği düştü.") % _party_name(target_peer_id)
+			var moved := _redistribute_rebellion(peer_id, target_peer_id)
+			_event_message = L.t("%s iç karışıklık nedeniyle destek kaybetti. %d milletvekili diğer partilere dağıldı.") % [_party_name(target_peer_id), moved]
+			return moved > 0
+		CardPresets.PARTY_BARRIER:
+			var pid := party_of(target_peer_id)
+			_national_cache_frame = -1
+			election_barriers[pid] = true
+			_event_message = L.t("%s bir sonraki seçime katılamayacak.") % _party_name(pid)
+		CardPresets.EPIC_ORGANIZATION:
+			_set_organization_level(peer_id, target_province, GameRules.ORG_EPIC_LEVEL)
+			_event_message = L.t("%s, %s ilinde destansı teşkilat kurdu.") % [_actor_name(peer_id), _province_name(target_province)]
+		CardPresets.ORGANIZATION_BONUS:
+			var choices := _province_ids.filter(func(id): return organization_level(id, peer_id) == 0)
+			_shuffle(choices)
+			choices = choices.slice(0, 3)
+			for id in choices:
+				_set_organization_level(peer_id, id, 1)
+			_event_message = L.t("%s, teşkilat bonusuyla %d ilde teşkilat kurdu.") % [_actor_name(peer_id), choices.size()]
+		CardPresets.LOCAL_ORGANIZING:
+			if not _province_ids.is_empty():
+				var id := String(_province_ids[_rng.randi_range(0, _province_ids.size() - 1)])
+				var groups := VoterGroups.GROUP_IDS.duplicate()
+				_shuffle(groups)
+				_apply_miting(peer_id, id, groups.slice(0, miting_focus_slots(peer_id, id)), miting_tier_mult(DEFAULT_MITING_TIER))
 		CardPresets.EARLY_ELECTION_CARD_TYPE:
 			GovernmentManager.submit_early_election(peer_id)
 			_event_message = L.t("%s erken seçim önergesi verdi.") % _party_name(peer_id)
@@ -3292,17 +3372,22 @@ func _vb_province_state(province_id: String, parties: Array) -> Dictionary:
 		return {"attached": attached, "undecided": 0.0}
 	var used := 0.0
 	var electorate := 0.0
+	var protected_parties: Array = []
 	for gi in VB_GROUPS:
 		electorate += _vb_count(pi, gi)
-	for pid in parties:
+	var all_parties := parties if election_barriers.is_empty() else _vb_parties()
+	for pid in all_parties:
 		var n := 0.0
 		if voter_base.has(pid):
 			for gi in VB_GROUPS:
 				n += _vb_cell(voter_base[pid], pi, gi)
-		attached[pid] = n
+		if parties.has(pid):
+			attached[pid] = n
+			if organization_level(province_id, int(pid)) == GameRules.ORG_EPIC_LEVEL:
+				protected_parties.append(pid)
 		used += n
 	undecided = maxf(0.0, electorate - used)
-	return {"attached": attached, "undecided": undecided}
+	return {"attached": attached, "undecided": undecided, "protected": protected_parties}
 
 func vb_election_state() -> Dictionary:
 	_vb_ensure()
@@ -3483,6 +3568,25 @@ func _apply_steal(peer_id: int, target_peer_id: int, card_type: String) -> bool:
 	_event_message = L.t("%s, %s'dan %d milletvekili transfer etti.") % [_party_name(peer_id), _party_name(target_peer_id), moved]
 	return true
 
+func _redistribute_rebellion(actor: int, target: int) -> int:
+	var victim := party_of(target)
+	var range_info := steal_range(actor, target, CardPresets.STEAL_WEAK_CARD_TYPE)
+	var wanted := _rng.randi_range(int(range_info["min"]), int(range_info["max"]))
+	if populism_rounds_left(actor) > 0:
+		wanted = roundi(wanted * PublicOpinion.POPULISM_STEAL_MULT)
+	var seats := mini(int(last_seats.get(victim, 0)), maxi(1, roundi(wanted * steal_efficiency(actor))))
+	var weights := {}
+	for pid in _vb_parties():
+		if pid != victim and (not barred_last_election.has(pid) or has_seats(int(pid))):
+			weights[pid] = maxf(0.001, group_closeness(victim, int(pid)))
+	if weights.is_empty():
+		return 0
+	var allocation := ElectionModel.hare(weights, weights.keys(), seats)
+	var moved := 0
+	for pid in allocation:
+		moved += _move_seats(victim, int(pid), int(allocation[pid]))
+	return moved
+
 ## Kaset / itibar suikastı: hedefin ULUSAL desteği doğrudan düşer. Popülizm
 ## süren saldırgan için hasar daha büyüktür (kendi hamlesinin iyi sonucu).
 func _apply_reputation(peer_id: int, target_peer_id: int) -> void:
@@ -3601,7 +3705,7 @@ func _peek_turn_card(peer_id: int) -> String:
 		inventories[peer_id] = []
 	if inventories[peer_id].size() >= MAX_HAND_SIZE or is_party_member(peer_id):
 		return ""  # üye kart oynayamaz: kart da almaz
-	return CardPresets.weighted_pick(_draw_weights(peer_id), _rng)
+	return _pick_pack_card(peer_id, CardPresets.PACKS[CardPresets.PACK_BASIC]["slots"][0])
 
 ## Sıra geliri: temel gelir, teşkilat ve oy gelirleri.
 func turn_income(peer_id: int) -> float:
@@ -3894,6 +3998,12 @@ func _hold_election(finished_round: int, early: bool) -> void:
 	var result := ElectionModel.compute(groups, _province_seat_counts, province_voters(),
 		MultiplayerManager.election_threshold, _election_rng(finished_round), vb_election_state())
 	_add_independent_seats(result, groups)
+	barred_last_election = election_barriers.duplicate()
+	election_barriers.clear()
+	_national_cache_frame = -1
+	for pid in barred_last_election:
+		result["seats"][pid] = 0
+		result["vote_shares"][pid] = 0.0
 	# Fesihten kalan Bağımsızlar bloğu seçimle dağılır (aşağıda sonuçlar yazılınca).
 	if PartyManager.parties.has(PartyManager.BLOC_ID):
 		PartyManager.parties.erase(PartyManager.BLOC_ID)
@@ -3929,13 +4039,16 @@ func _hold_election(finished_round: int, early: bool) -> void:
 	_begin_round_turn()
 	# Seçim sonrası herkese para ve 1 kart hediye.
 	for peer_id in turn_order:
-		funds[peer_id] = funds_of(peer_id) + float(GameRules.ELECTION_FUNDS_BONUS)
+		if not barred_last_election.has(party_of(peer_id)):
+			funds[peer_id] = funds_of(peer_id) + float(GameRules.ELECTION_FUNDS_BONUS)
 		# Hediye kart da sınıfına göre: anında kart hemen uygulanır.
 		if is_party_member(peer_id):
 			continue
 		var gift: Array = []
 		var gift_messages: PackedStringArray = []
-		_resolve_draw(peer_id, CardPresets.weighted_pick(_draw_weights(peer_id), _rng), gift, gift_messages)
+		var gift_card := _peek_turn_card(peer_id)
+		if gift_card != "":
+			_resolve_draw(peer_id, gift_card, gift, gift_messages)
 		last_gift_draws[peer_id] = gift
 		for text in gift_messages:
 			_pending_log.append({"text": text, "peer_id": peer_id, "province": "", "kind": "card"})
@@ -4341,7 +4454,7 @@ func _rekey_party(old_id: int, new_id: int, new_member: int) -> void:
 	if voter_base.has(old_id):
 		voter_base[new_id] = voter_base[old_id]
 		voter_base.erase(old_id)
-	for table in [populism, turmoil, law_rounds,
+	for table in [election_barriers, barred_last_election, populism, turmoil, law_rounds,
 			miting_fatigue, election_groups,
 			national_list, last_seats, election_seats, last_vote_shares, previous_vote_shares]:
 		if table.has(old_id):
@@ -4392,6 +4505,8 @@ func _pack_state(include_results: bool) -> Dictionary:
 		"turn_time_left": _turn_time_left,
 		"last_election_round": last_election_round,
 		"elections_held": elections_held,
+		"election_barriers": election_barriers,
+		"barred_last_election": barred_last_election,
 		"early": last_election_was_early,
 		"vote_shares": last_vote_shares,
 		"credibility": credibility,
@@ -4459,6 +4574,8 @@ func _apply_state(state: Dictionary) -> void:
 	_turn_time_synced = float(state["turn_time_left"])
 	last_election_round = int(state["last_election_round"])
 	elections_held = int(state.get("elections_held", 0))
+	election_barriers = state.get("election_barriers", {})
+	barred_last_election = state.get("barred_last_election", {})
 	last_election_was_early = bool(state["early"])
 	last_vote_shares = state["vote_shares"]
 	credibility = state.get("credibility", {})
@@ -4561,6 +4678,8 @@ func _emit_post_event(event: Dictionary) -> void:
 	if type == "election":
 		GameLog.note_election()
 		election_completed.emit()
+	if type == "pack_open" and int(event.get("peer_id", -1)) == multiplayer.get_unique_id():
+		pack_opened.emit(event)
 	inventories_updated.emit()
 	if type in ["full", "player_left", "player_away", "player_back", "party_change"]:
 		turn_order_updated.emit()

@@ -37,9 +37,11 @@ static func fill_province(box: VBoxContainer, province_id: String, on_close: Cal
 		ElectionNightSim.province_name(province_id), L.t("%d milletvekili") % seats, on_close))
 	var chips: Array = []
 	if PartyManager.parties.has(CardManager.party_of(me)):
-		chips.append([L.t("Teşkilatın %d/%d") % [CardManager.organization_level(province_id, me), GameRules.ORG_MAX_LEVEL], UiTheme.TEAL])
+		chips.append([L.t("Teşkilatın %d/%d") % [CardManager.organization_level(province_id, me), GameRules.ORG_EPIC_LEVEL], UiTheme.TEAL])
 	if leader != -1:
 		chips.append([L.t("Lider %s") % GovernmentHud.party_name_of(leader), band_color])
+	if CardManager.election_barriers.has(CardManager.party_of(me)):
+		chips.append([L.t("Partin sonraki seçime katılamaz"), UiTheme.RED])
 	box.add_child(_chip_row(chips))
 
 	# 0.0.300: seçmen grupları anketin (sandık) üstünde.

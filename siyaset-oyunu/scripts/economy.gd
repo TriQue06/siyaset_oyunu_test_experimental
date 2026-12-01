@@ -29,14 +29,14 @@ const START_TAX := TAX_NORMAL
 const START_TREASURY := 200.0
 ## Tur sonu vergi geliri (milyon ¤), kademeye göre (0.0.259: ekonomi
 ## göstergesi kalktı, gelir sabit).
-const TAX_REVENUE := [75.0, 125.0, 175.0]
+const TAX_REVENUE := [80.0, 140.0, 200.0]
 
 # --- Vergi ve seçmen (0.0.259) ------------------------------------------------------
 ## Her SIRADA (her oyuncunun sırası başında) hükümete yazılan ulusal puan:
 ## düşük vergi artı, normal yok, yüksek eksi. Seçim döngüsündeki tur sırasıyla
 ## çarpılır (1., 2., 3., 4. tur: 1x..4x) ve hükümet partileri arasında
 ## bakanlık puanı payına göre bölünür (CardManager._apply_tax_tick).
-const TAX_TURN_NATIONAL := [0.06, 0.0, -0.06]
+const TAX_TURN_NATIONAL := [0.08, 0.0, -0.08]
 
 # --- Yatırım ----------------------------------------------------------------------
 ## Yatırım DEVLET HAZİNESİNDEN ödenir (+ partiden GameRules.INVEST_FUNDS_COST).

@@ -215,8 +215,8 @@ func _initialize() -> void:
 	var gov_funds_before: Dictionary = cm.funds.duplicate()
 	gm._apply_vote(3, false)
 	check("herkes oy verdi -> kabul", gm.has_government() and gm.phase == gm.Phase.GOVERNING)
-	check("yeni hukumetin partilerine +1 milyon, digerlerine yok", is_equal_approx(cm.funds_of(1), float(gov_funds_before[1]) + GameRules.GOVERNMENT_FUNDS_BONUS) \
-		and is_equal_approx(cm.funds_of(2), float(gov_funds_before[2]) + GameRules.GOVERNMENT_FUNDS_BONUS) and is_equal_approx(cm.funds_of(3), float(gov_funds_before[3])),
+	check("hukumet kurulurken ek odeme yok", is_equal_approx(cm.funds_of(1), float(gov_funds_before[1])) \
+		and is_equal_approx(cm.funds_of(2), float(gov_funds_before[2])) and is_equal_approx(cm.funds_of(3), float(gov_funds_before[3])),
 		"%s -> %s" % [gov_funds_before, cm.funds])
 
 	print("")
@@ -298,12 +298,11 @@ func _initialize() -> void:
 	check("tur bitti: 1 birikmis kasasina gelir ekledi (1 + gelir)", cm.round_number == 2 and is_equal_approx(cm.funds_of(1), 1 + GameRules.FUNDS_PER_ROUND + cm.vote_income(1)) 		and cm.funds_of(3) == 0, str(cm.funds))
 	var gov_before: Dictionary = gm.government.duplicate()
 	gm.government = {"pm": 1, "ministry_health": 2}
-	check("hukumetteki parti tur basina FUNDS_PER_ROUND_GOVERNMENT alir", is_equal_approx(cm.turn_income(1), GameRules.FUNDS_PER_ROUND_GOVERNMENT + cm.vote_income(1)) 		and is_equal_approx(cm.turn_income(2), GameRules.FUNDS_PER_ROUND_GOVERNMENT + cm.vote_income(2)))
+	check("hukumette de temel gelir ayni", is_equal_approx(cm.turn_income(1), GameRules.FUNDS_PER_ROUND + cm.vote_income(1)) 		and is_equal_approx(cm.turn_income(2), GameRules.FUNDS_PER_ROUND + cm.vote_income(2)))
 	check("muhalefet normal gelir alir", is_equal_approx(cm.turn_income(3), GameRules.FUNDS_PER_ROUND + cm.vote_income(3)))
 	cm.last_vote_shares = {1: 20.0, 2: 30.0, 3: 50.0}
 	check("0.0.323: oy geliri son secimdeki oy oraninin beste biri (%20 -> 4 milyon)", is_equal_approx(cm.vote_income(1), 4.0) and is_equal_approx(cm.vote_income(3), 10.0))
 	cm.last_vote_shares = {}
-	check("hukumet geliri 10 fazla", GameRules.FUNDS_PER_ROUND_GOVERNMENT == GameRules.FUNDS_PER_ROUND + 10)
 	gm.government = gov_before
 
 	check("gozcu destede yok", not cm._draw_pool(1).has("gozcu"))
@@ -346,16 +345,16 @@ func _initialize() -> void:
 	cm._apply_organization(1, TestProvinces.id("ankara"))
 	check("teskilat kuruldu, para harcandi; para bitti -> sira devretmez", cm.organization_level(TestProvinces.id("ankara"), 1) == 1 		and cm.funds_of(1) == 0 and cm.current_turn_peer_id() == 1)
 	cm.current_turn_index = cm.turn_order.find(1)
-	check("0.0.327 teskilat 1: ilde secmen + secmen gruplari gorunur, anket yok", cm.voter_total(1, TestProvinces.id("ankara")) > org_voters
+	check("teskilat 1: ilde secmen, gruplar, guc ve sapmasiz anket gorunur", cm.voter_total(1, TestProvinces.id("ankara")) > org_voters
 		and cm.sees_province_groups(1, TestProvinces.id("ankara")) and not cm.sees_province_groups(2, TestProvinces.id("ankara"))
-		and not cm.sees_province_strength(1, TestProvinces.id("ankara")) and cm.province_poll(1, TestProvinces.id("ankara")).is_empty())
+		and cm.sees_province_strength(1, TestProvinces.id("ankara")) and cm.province_poll(1, TestProvinces.id("ankara")) == cm.province_projection(TestProvinces.id("ankara")))
 	check("para yetmezse kurulamaz", not cm.can_build_organization(1, TestProvinces.id("izmir")))
 	cm.funds[1] = 50
 	for i in 5:
 		cm._apply_organization(1, TestProvinces.id("izmir"))
 	check("en fazla ORG_MAX_LEVEL (5 + 20 milyon)", cm.organization_level(TestProvinces.id("izmir"), 1) == GameRules.ORG_MAX_LEVEL and cm.funds_of(1) == 50 - GameRules.ORG_FUNDS_COST - GameRules.ORG_UPGRADE_FUNDS_COST,
 		"seviye %d, para %d" % [cm.organization_level(TestProvinces.id("izmir"), 1), cm.funds_of(1)])
-	check("seviye arttikca secmen kazanci artar", PublicOpinion.org_activity(1) < PublicOpinion.org_activity(2))
+	check("yukseltmede anlik secmen bonusu yok", PublicOpinion.org_activity(1) == PublicOpinion.org_activity(2))
 	var poll3: Dictionary = cm.province_poll(1, TestProvinces.id("izmir"))
 	var poll_seats := 0
 	for id in poll3.keys():
@@ -364,9 +363,9 @@ func _initialize() -> void:
 		and poll_seats == cm.province_seat_count(TestProvinces.id("izmir")), str(poll3))
 	check("anket ayni turda degismez", str(cm.province_poll(1, TestProvinces.id("izmir"))) == str(poll3))
 	cm.organizations[TestProvinces.id("izmir")][1] = 1
-	check("teskilat 1: anket yok, guc gorunmez", cm.poll_error(1, TestProvinces.id("izmir")) < 0.0 and not cm.sees_province_strength(1, TestProvinces.id("izmir")))
-	check("0.0.327 teskilat degerleri: 5 / 20 milyon, gelir 1 / 5, etki x1,5 / x3", GameRules.ORG_FUNDS_COST == 5 and GameRules.ORG_UPGRADE_FUNDS_COST == 20
-		and str(GameRules.ORG_INCOME) == str([0.0, 1.0, 5.0]) and is_equal_approx(PublicOpinion.org_action_mult(1), 1.5) and is_equal_approx(PublicOpinion.org_action_mult(2), 3.0))
+	check("teskilat 1 ve 2 ayni anketi verir", cm.poll_error(1, TestProvinces.id("izmir")) == 0.0 and cm.province_poll(1, TestProvinces.id("izmir")) == poll3)
+	check("teskilat: 5 / 20 milyon, gelir 1,5 / 5, il hamleleri x1,5 / x1,5", GameRules.ORG_FUNDS_COST == 5 and GameRules.ORG_UPGRADE_FUNDS_COST == 20
+		and str(GameRules.ORG_INCOME) == str([0.0, 1.5, 5.0]) and is_equal_approx(PublicOpinion.org_action_mult(1), 1.5) and is_equal_approx(PublicOpinion.org_action_mult(2), 1.5))
 	cm.organizations[TestProvinces.id("izmir")][1] = GameRules.ORG_MAX_LEVEL
 	cm.funds[1] = 1
 	check("para yetmezse miting yapilamaz", not cm.can_miting(1, TestProvinces.id("izmir")))

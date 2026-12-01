@@ -162,12 +162,11 @@ func _build_intel(me: int) -> void:
 	_body.add_child(PopupKit.section(L.t("Senin teşkilatın"), L.t("sadece sen görürsün")))
 	_body.add_child(_level_row(level))
 	if level == 0:
-		_body.add_child(PopupKit.note(L.t("Burada teşkilatın yok. Kurmak %s: seçmen gruplarını gösterir, ildeki her şeyi ×1,5 güçlendirir.") % GameRules.cost_text(CardManager.org_cost_for(multiplayer.get_unique_id(), province_id))))
+		_body.add_child(PopupKit.note(L.t("Teşkilat kur (%s): seçmen profili, il gücü ve sapmasız anket açılır.") % GameRules.cost_text(CardManager.org_cost_for(me, province_id))))
 		return
-	if level < 2:
-		_body.add_child(PopupKit.note(L.t("2. seviye teşkilat (%s) anketi ve gücünü gösterir, ildeki her şeyi ×3 güçlendirir.") % GameRules.cost_text(CardManager.org_cost_for(me, province_id)), UiTheme.TEXT_DIM))
-		return
-	_build_poll(me, level)
+	if level == 1:
+		_body.add_child(PopupKit.note(L.t("Teşkilatı geliştir (%s): mitingler güçlenir, seçmen kaybı azalır.") % GameRules.cost_text(CardManager.org_cost_for(me, province_id)), UiTheme.TEXT_DIM))
+	_build_poll(me)
 
 ## İLİN SEÇMEN PROFİLİ: dört ikili dağılım (herkese açık, oyun boyunca sabit).
 func _build_profile() -> void:
@@ -215,13 +214,11 @@ func _level_row(level: int) -> Control:
 	row.add_child(text)
 	return row
 
-func _build_poll(me: int, level: int) -> void:
+func _build_poll(me: int) -> void:
 	var poll := CardManager.province_poll(me, province_id)
 	if poll.is_empty():
 		return
-	var accuracy := L.t("%90 doğru")
-	_body.add_child(PopupKit.section(L.t("Anket · şimdi seçim olsa"), "%s ±%%%d" % [accuracy,
-		int(round(CardManager.poll_error(me, province_id) * 100.0))]))
+	_body.add_child(PopupKit.section(L.t("Anket · Şimdi seçim olsa"), L.t("Sapmasız")))
 	var ids: Array = poll.keys()
 	ids.sort_custom(func(x, y):
 		var sa := int(poll[x]["seats"])
@@ -259,10 +256,10 @@ func _columns_header() -> Control:
 func _build_own(me: int) -> void:
 	var level := CardManager.organization_level(province_id, me)
 	_body.add_child(PopupKit.section(L.t("Sen bu ilde")))
-	if level >= 2:
+	if level >= 1:
 		_body.add_child(PopupKit.kv(L.t("Sana bağlı seçmen"), L.t("%%%s") % L.dec(CardManager.attached_share(me, province_id), 0), UiTheme.HEAD))
 	if level > 0:
-		_body.add_child(PopupKit.kv(L.t("Teşkilat etkisi"), EffectWords.multiplier(PublicOpinion.org_action_mult(level)), UiTheme.GREEN))
+		_body.add_child(PopupKit.kv(L.t("Miting gücü"), EffectWords.multiplier(PublicOpinion.miting_org_mult(level)), UiTheme.GREEN))
 	else:
 		_body.add_child(PopupKit.kv(L.t("Miting / karalama"), L.t("teşkilat gerekli"), UiTheme.RED))
 	if level < GameRules.ORG_MAX_LEVEL:

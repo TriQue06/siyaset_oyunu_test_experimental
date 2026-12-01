@@ -23,7 +23,7 @@ static func kind_of(card_type: String) -> String:
 			return "attack"
 		"populizm":
 			return "boost"
-		"bagis_kampanyasi", "bagis_kampanyasi_guclu", "para_cezasi":
+		"bagis_kampanyasi", "para_cezasi":
 			return "money"
 	if card_type.begins_with("steal_"):
 		return "seats"
@@ -83,7 +83,7 @@ static func draw_emblem(canvas: CanvasItem, card_type: String, c: Vector2, s: fl
 				var a := -PI / 2.0 + PI * float(i) / 5.0
 				pts.append(c + Vector2(cos(a), sin(a)) * r)
 			canvas.draw_colored_polygon(pts, ink)
-		"bagis_kampanyasi", "bagis_kampanyasi_guclu":
+		"bagis_kampanyasi":
 			# Madeni para yığını (güçlüde üç para).
 			var count := 3 if card_type.ends_with("guclu") else 2
 			for i in count:

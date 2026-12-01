@@ -106,13 +106,13 @@ const AGENDA_LAW_MULT := 1.3
 # --- Teşkilat ------------------------------------------------------------------
 ## Seviyeye göre toplam seçmen kazancı (puan): teşkilat kurulunca ya da
 ## geliştirilince seviye farkı kadarı o ilde seçmen olarak yazılır (0.0.284).
-const ORG_ACTIVITY_BY_LEVEL := [0.0, 2.5, 8.0]  # 0.0.227: 2. seviye 6 -> 8
+const ORG_ACTIVITY_BY_LEVEL := [0.0, 2.5, 2.5]
 ## MİTİNG ve KARALAMA artık teşkilat ister; izin kontrolü CardManager'da
 ## (can_miting / can_play_card) yapılır. Buradaki çarpan sadece ETKİ içindir:
 ## 2. seviye teşkilatın olduğu ilde miting ve karalama biraz daha vurur.
 ## (Seviye 0 zaten hamle yapamaz; çarpanı 1.0 bırakıyoruz ki kural tek yerde
 ## dursun ve yanlışlıkla "etkisiz miting" oluşmasın.)
-const ORG_ACTION_MULT := [1.0, 1.5, 3.0]  # 0.0.327: ildeki bütün olaylar
+const ORG_ACTION_MULT := [1.0, 1.5, 1.5]  # Miting dışındaki il hamleleri
 
 # --- Yasalar ------------------------------------------------------------------
 ## Yasa bir SEÇMEN GRUBUNU hedefler (gündemdeki çiftten). Etki ULUSALDIR ve
@@ -120,13 +120,13 @@ const ORG_ACTION_MULT := [1.0, 1.5, 3.0]  # 0.0.327: ildeki bütün olaylar
 ## Sunan parti: hedef grupta +GAIN (kabul edilirse PASSED, edilmezse/meclis
 ## yokken vaat olarak REJECTED); karşıt grupta GAIN × grubun law_backlash'ı kadar kayıp.
 ## (0.0.213: yüzde hitap ölçeğinde, mitinge oranla.)
-const LAW_GROUP_GAIN_PASSED := 3.0
-const LAW_GROUP_GAIN_REJECTED := 1.0
+const LAW_GROUP_GAIN_PASSED := 3.4
+const LAW_GROUP_GAIN_REJECTED := 1.15
 ## Oy veren parti (genel başkanın oyu): EVET → hedef grupta +YES, karşıtta
 ## YES × backlash kayıp; HAYIR → karşıt grupta +NO, hedefte NO × backlash
 ## kayıp; çekimser etkisiz.
-const LAW_VOTE_YES_GAIN := 0.5
-const LAW_VOTE_NO_GAIN := 0.4
+const LAW_VOTE_YES_GAIN := 0.55
+const LAW_VOTE_NO_GAIN := 0.45
 ## İktidar partisi muhalefetin yasasına EVET: gündemi kaptırdı (ulusal puan).
 const LAW_GOV_YES_ON_OPPOSITION := -1.0
 ## KOALİSYON UYUMU (ulusal puan, kısmi): başbakanın partisinin yasasına ortak

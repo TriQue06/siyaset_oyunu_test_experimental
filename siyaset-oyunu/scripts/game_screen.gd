@@ -118,7 +118,7 @@ const VOTE_COLORS := {1: UiTheme.GREEN, 0: UiTheme.GOLD, -1: UiTheme.RED}
 enum MapLayer { SEATS, ORGANIZATION, STRENGTH, GROUPS }
 const MAP_LAYER_TITLES := ["Vekil", "Teşkilat", "Güç", "Seçmen"]
 const MAP_UNKNOWN_COLOR := Color(0.62, 0.62, 0.64)
-const MAP_SLIDE_DURATION := 0.38
+const MAP_LAYER_FADE_DURATION := 0.16
 ## Olay logundan odaklanma: yakınlaşma, bekleme (parıltı) ve dönüş süreleri.
 const FOCUS_MOVE := 0.3
 const FOCUS_HOLD := 0.9
@@ -197,10 +197,7 @@ var _map_layer: int = MapLayer.SEATS
 var _layer_before_org: int = -1
 var _org_view_token: int = 0
 var _map_clip: Control
-var _map_snapshot: TextureRect
-var _map_slide_tween: Tween
-var _layer_switching: bool = false
-var _queued_layer: int = -1
+var _map_layer_tween: Tween
 var _layer_bar: HBoxContainer
 var _layer_buttons: Array = []
 var _layer_legend: Control
@@ -265,7 +262,6 @@ const ACTION_COLOR_INVEST := Color("31C440")    # yeşil
 const ACTION_COLOR_LAW := Color("7B4FD6")       # mor (konsept MECLİS)
 const ACTION_COLOR_CENSURE := Color("A6325A")   # bordo
 const ACTION_COLOR_EARLY := Color("F0A824")     # sarı-turuncu
-const ACTION_COLOR_CONGRESS := Color("AB39DB")  # mor
 const ACTION_COLOR_DRAW := Color("D99A1E")      # altın (KART ÇEK, 0.0.317)
 const ACTION_COLOR_PASS := UiTheme.TEAL         # deniz yeşili (konsept TURU BİTİR)
 const VOTE_COLOR_YES := Color("31C440")         # yeşil
@@ -290,8 +286,6 @@ var _focus_panel: PanelContainer
 var _focus_box: VBoxContainer
 var _focus_province := ""
 var _pending_early: bool = false
-var _congress_button: Button
-var _pending_congress: bool = false
 ## YARDIM (0.0.260, kongrenin yerinde): afet sürerken tur içinde istendiği kadar.
 var _aid_button: Button
 ## Yatırım hamlesi için il seçme modu.
@@ -371,7 +365,6 @@ func _ready() -> void:
 	CardManager.inventories_updated.connect(_rebuild_hand)
 	CardManager.card_drawn.connect(_on_card_drawn)
 	CardManager.card_played.connect(_on_card_played)
-	CardManager.congress_started.connect(_on_congress_started)
 	_build_event_fx()
 	CardManager.event_logged.connect(_pulse_logged_province)
 	CardManager.election_completed.connect(_on_election_completed)
@@ -810,7 +803,7 @@ func _place_map(map_rect: Rect2) -> void:
 	_ensure_map_clip()
 	_map_clip.position = map_position
 	_map_clip.size = map_native_size * fit_scale
-	if (_map_slide_tween == null or not _map_slide_tween.is_running()) and (_focus_tween == null or not _focus_tween.is_running()):
+	if _focus_tween == null or not _focus_tween.is_running():
 		map_holder.position = Vector2.ZERO
 	var seat_markers := map_holder.get_node_or_null("SeatMarkers")
 	if seat_markers != null:
@@ -1644,11 +1637,6 @@ func _headline_for_event(event: Dictionary, version: int) -> void:
 						_event_fx.present(key, {"headline": L.t("MECLİSTE DENGELER DEĞİŞTİ!"), "subtitle": message,
 							"art": CardPresets.get_card_texture(card), "party": actor, "accent": UiTheme.GOLD,
 							"status": L.t("VEKİL TRANSFERİ")})
-				CardPresets.FUNDS_BONUS_STRONG_CARD_TYPE:
-					_event_fx.present(key, {"headline": L.t("PARTİ KASASINA DEV DESTEK!"),
-						"subtitle": message if message != "" else L.t("%s büyük bir bağış kampanyası düzenledi.") % _fx_party_name(actor),
-						"art": CardPresets.get_card_texture(card), "party": actor, "accent": UiTheme.GREEN_DARK,
-						"stamp": "+" + GameRules.cost_text(GameRules.FUNDS_BONUS_STRONG)})
 
 ## Meclis oylamalarının büyük sonuçları (gensoru, erken seçim, güvenoyu, anayasa).
 func _headline_for_proposal(accepted: bool, kind: String, proposer_id: int) -> void:
@@ -1728,7 +1716,7 @@ func _show_toast(text: String) -> void:
 ## hamleyi yapanın renginde parlar (FOCUS_HOLD), sonra harita eski yerine döner.
 func _focus_log_entry(entry: Dictionary) -> void:
 	var province_id := String(entry.get("province", ""))
-	if province_id == "" or _map_clip == null or _layer_switching:
+	if province_id == "" or _map_clip == null:
 		return
 	if _focus_tween != null and _focus_tween.is_running():
 		_focus_tween.kill()
@@ -1750,20 +1738,13 @@ func _focus_log_entry(entry: Dictionary) -> void:
 	_focus_tween.parallel().tween_property(map_holder, "position", Vector2.ZERO, FOCUS_MOVE)
 
 ## Açık kongre gecesi (tur başı sunumu onun bitmesini bekler).
-var _congress_view: Control
 
 ## KONGRE GECESİ: herkesin ekranında, seçim gecesi tarzında.
-func _on_congress_started(data: Dictionary) -> void:
-	var congress_view: Control = preload("res://scripts/congress_show.gd").new()
-	congress_view.data = data
-	add_child(congress_view)  # sonuç gazetesini kendisi oynatır
-	_congress_view = congress_view
-
 ## Haritada bir hamle olunca (ili olan her log kaydı) ilin üstünde, log
 ## kaydına dokununca oynayan animasyonun YAKINLAŞTIRMASIZ hâli oynar.
 func _pulse_logged_province(entry: Dictionary) -> void:
 	var province_id := String(entry.get("province", ""))
-	if province_id == "" or map_holder == null or _layer_switching:
+	if province_id == "" or map_holder == null:
 		return
 	var color: Color = PartyManager.data_of(int(entry.get("peer_id", -1))).get("bg_color", UiTheme.GOLD)
 	map_holder.pulse_province(province_id, color, _focus_icon(String(entry.get("kind", ""))), FOCUS_HOLD)
@@ -2751,8 +2732,7 @@ func _cancel_targeting() -> void:
 		_pending_org = false
 		_layer_before_org = -1
 		_refresh_action_buttons()
-	if _pending_miting or _pending_invest or _pending_censure or _pending_early or _pending_congress:
-		_pending_congress = false
+	if _pending_miting or _pending_invest or _pending_censure or _pending_early:
 		_pending_miting = false
 		_pending_invest = false
 		_pending_censure = false
@@ -2888,7 +2868,7 @@ func _hover_info_scroll_valid(scroll: Variant) -> bool:
 	return is_instance_valid(scroll) and scroll is ScrollContainer and not scroll.is_queued_for_deletion() 		and scroll.is_visible_in_tree()
 
 func _hover_info_scroll_target(mouse: Vector2 = Vector2.INF) -> ScrollContainer:
-	if _window_mode() or not is_visible_in_tree() or _leaving_for_results or _layer_switching \
+	if _window_mode() or not is_visible_in_tree() or _leaving_for_results \
 			or _pending_org or _pending_miting or _pending_invest or _pending_province_hand_index != -1 \
 			or _pending_target_hand_index != -1 or _smear_ghost != null:
 		return null
@@ -2934,7 +2914,7 @@ func _update_live_province(mouse: Vector2 = Vector2.INF) -> void:
 		return  # Middle-button dragging keeps the original inspector under control.
 	if _window_mode() or (_province_actions != null and _province_actions.visible):
 		return
-	if _pending_org or _pending_miting or _pending_invest or _pending_province_hand_index != -1 			or _pending_target_hand_index != -1 or _layer_switching or not is_visible_in_tree():
+	if _pending_org or _pending_miting or _pending_invest or _pending_province_hand_index != -1 			or _pending_target_hand_index != -1 or not is_visible_in_tree():
 		return
 	if mouse == Vector2.INF:
 		mouse = get_viewport().get_mouse_position()
@@ -3066,6 +3046,18 @@ func _fill_focus_panel() -> void:
 	header.add_child(PopupKit.chip(L.t("%d / %d grup") % [_miting_focus.size(), slots], UiTheme.GOLD))
 	_focus_box.add_child(PopupKit.note(L.t("%d seçmen grubu seç (zorunlu; büyük illerde 2, küçük illerde 1). Hedef gruplarda kazanç %s kat.") % [
 		slots, _one_decimal(PublicOpinion.MITING_FOCUS_MULT)], UiTheme.TEXT_MUTED, 380))
+	var presets := HBoxContainer.new()
+	presets.add_theme_constant_override("separation", 6)
+	_focus_box.add_child(presets)
+	for reinforce in [false, true]:
+		var button := Button.new()
+		button.text = L.t("Tabanını sağlamlaştır") if reinforce else L.t("Yeni seçmen kazan")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiSkin.skin_button(button)
+		button.pressed.connect(func():
+			_miting_focus = CardManager.miting_preset_focus(me, province_id, reinforce)
+			_fill_focus_panel())
+		presets.add_child(button)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 4)
@@ -3572,15 +3564,11 @@ func _toggle_profile(peer_id: int) -> void:
 		_show_tooltip_for(peer_id)
 
 ## Profil kartındaki parti işlemleri (bkz. PartyInfoCard._actions).
-func _on_party_action(kind: String, peer_id: int) -> void:
+func _on_party_action(kind: String, _peer_id: int) -> void:
 	_hide_profile()
 	match kind:
-		"congress":
-			CardManager.request_congress()
 		"resign":
 			CardManager.resign_from_party()
-		"found":
-			add_child(FoundPartyDialog.new())
 
 func _hide_profile() -> void:
 	_profile_peer_id = -1
@@ -4186,8 +4174,8 @@ func _build_action_buttons() -> void:
 	_funds_plate.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_show_toast(_funds_rules))
-	_funds_rules = L.t("PARTİ KASASI: bağış ve aidatlar her sıranda %s (hükümetteysen %s), son seçimdeki oy oranının beşte biri kadar milyon, teşkilatların yerel bağışları ve seçim sonrası hazine yardımı. Kasan yettikçe istediğin kadar hamle yap; para birikir.\nDEVLET HAZİNESİ ayrıdır: onu sadece hükümet, yatırım için kullanır.") % [
-		GameRules.cost_text(GameRules.FUNDS_PER_ROUND), GameRules.cost_text(GameRules.FUNDS_PER_ROUND_GOVERNMENT)]
+	_funds_rules = L.t("PARTİ KASASI: bağış ve aidatlar her sıranda %s, son seçimdeki oy oranının beşte biri kadar milyon, teşkilatların yerel bağışları ve seçim sonrası hazine yardımı. Kasan yettikçe istediğin kadar hamle yap; para birikir.\nDEVLET HAZİNESİ ayrıdır: onu sadece hükümet, yatırım için kullanır.") % [
+		GameRules.cost_text(GameRules.FUNDS_PER_ROUND)]
 	# HAMLELER: 3 sütun x 2 satır IZGARA. Eskiden her buton tek tek mutlak
 	# konuma oturtuluyordu; uzun bir yazı (TEŞKİLATLANMA) butonun asgari
 	# genişliğini büyütünce komşusunun üstüne biniyordu. Izgara bunu yapısal
@@ -4217,15 +4205,8 @@ func _build_action_buttons() -> void:
 	_action_grid.add_theme_constant_override("h_separation", ACTION_BUTTON_GAP)
 	_action_grid.add_theme_constant_override("v_separation", ACTION_BUTTON_GAP)
 	actions_vbox.add_child(_action_grid)
-	# YARDIM (0.0.260): kongre şimdilik kapalı, yerinde afet yardımı. Afet
-	# sürerken sıranda istediğin kadar (üst üste de) yardım götürebilirsin.
-	# KONGRE düğmesi CardManager.congress_enabled açıkken geri gelir.
-	if CardManager.congress_enabled:
-		_congress_button = _action_button(L.t("KONGRE"), _congress_cost_text(), ACTION_COLOR_CONGRESS)
-		_congress_button.pressed.connect(_on_congress_button_pressed)
-	else:
-		_aid_button = _action_button(L.t("YARDIM"), "", ACTION_COLOR_AID)
-		_aid_button.pressed.connect(_on_aid_button_pressed)
+	_aid_button = _action_button(L.t("YARDIM"), "", ACTION_COLOR_AID)
+	_aid_button.pressed.connect(_on_aid_button_pressed)
 	# TURU BİTİR: sahnedeki düğme hamle ızgarasına taşınır, hamle düğmesi görünümünde.
 	pass_button.get_parent().remove_child(pass_button)
 	pass_button.custom_minimum_size = Vector2(ACTION_BUTTON_WIDTH, ACTION_BUTTON_HEIGHT)
@@ -4241,11 +4222,6 @@ func _build_action_buttons() -> void:
 	actions_vbox.add_child(filler)
 
 ## Kongre bedeli oyuncunun yerine göre: genel başkan 10, üye 20.
-func _congress_cost_text() -> String:
-	var me := multiplayer.get_unique_id()
-	var cost := CardManager.CONGRESS_REQUEST_COST if CardManager.is_party_member(me) else CardManager.CONGRESS_COST
-	return GameRules.cost_text(cost)
-
 ## Hamle butonu: ızgaraya eklenir, sabit kutu boyutunda kalır ve yazı taşarsa
 ## kırpılır — böylece hiçbir buton komşusunu itemez.
 func _action_button(title: String, cost_text: String, color: Color) -> Button:
@@ -4363,9 +4339,6 @@ func _refresh_action_buttons() -> void:
 	# "190 M": simge levhanın solunda (CoinIcon), yazıda tekrar etmez.
 	_funds_label.text = GameRules.amount(CardManager.funds_of(me))
 	# disabled kullanılmıyor: pasif butona dokununca neden olmadığı uyarı olarak çıksın.
-	if _congress_button != null:
-		_set_action_available(_congress_button, CardManager.can_call_congress(me) or _pending_congress)
-		_set_action_text(_congress_button, L.t("KONGRE"), _congress_cost_text())
 	if _aid_button != null:
 		_set_action_available(_aid_button, CardManager.can_aid(me))
 		_set_action_text(_aid_button, L.t("YARDIM"), L.t("afet var") if CardManager.has_disaster() else "")
@@ -4852,33 +4825,6 @@ func _invest_block_reason() -> String:
 
 ## Erken seçim hamlesi: ilk dokunuş onay ister, ikincisi önergeyi meclise getirir.
 ## Kongre hamlesi: ilk dokunuş açıklama ve onay, ikincisi kongreyi başlatır.
-func _on_congress_button_pressed() -> void:
-	var me := multiplayer.get_unique_id()
-	if _pending_congress:
-		_pending_congress = false
-		_cancel_targeting()
-		if CardManager.can_call_congress(me):
-			CardManager.request_congress()
-		_refresh_action_buttons()
-		return
-	_deselect_hand_card()
-	_close_law_page()
-	_cancel_targeting()
-	if PartyManager.is_independent(me):
-		_show_toast(L.t("Bağımsızsın: kongre yok. Önce parti kur."))
-		return
-	if not CardManager.can_call_congress(me):
-		_show_toast(CardManager.congress_block_reason(me))
-		return
-	_pending_congress = true
-	_refresh_action_buttons()
-	var pid := CardManager.party_of(me)
-	if CardManager.is_party_member(me):
-		_set_target_hint(L.t("Kongre iste (%s): genel başkanlığa aday olursun; parti oy kaybettiği için şansın var. Onay: butona tekrar dokun") % GameRules.cost_text(CardManager.CONGRESS_REQUEST_COST))
-	else:
-		_set_target_hint(L.t("Kongreye git (%s): partideki gücün %s; ne kadar güçlüysen o kadar az rakip çıkar. Onay: butona tekrar dokun") % [
-			GameRules.cost_text(CardManager.CONGRESS_COST), EffectWords.strength(CardManager.congress_strength(pid))])
-
 # --- Harita katmanları ---------------------------------------------------------
 
 func _ensure_map_clip() -> void:
@@ -4891,12 +4837,6 @@ func _ensure_map_clip() -> void:
 	add_child(_map_clip)
 	move_child(_map_clip, map_holder.get_index())
 	map_holder.reparent(_map_clip, false)
-	_map_snapshot = TextureRect.new()
-	_map_snapshot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_map_snapshot.stretch_mode = TextureRect.STRETCH_SCALE
-	_map_snapshot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_map_snapshot.hide()
-	_map_clip.add_child(_map_snapshot)
 	_build_layer_bar()
 
 func _build_layer_bar() -> void:
@@ -5339,8 +5279,8 @@ func _apply_map_layer_colors() -> void:
 		var gradient := Gradient.new()
 		gradient.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
 		gradient.colors = PackedColorArray(STRENGTH_STOPS)
-		var projection: Dictionary = CardManager.projection_all() if _map_layer == MapLayer.STRENGTH else {}
-		var span := _group_layer_span()
+		var projection: Dictionary = CardManager.projection_all(me) if _map_layer == MapLayer.STRENGTH else {}
+		var span := _group_layer_span() if _map_layer == MapLayer.GROUPS else Vector2.ZERO
 		for province_id in map_holder.get_all_province_ids():
 			match _map_layer:
 				MapLayer.GROUPS:
@@ -5354,8 +5294,8 @@ func _apply_map_layer_colors() -> void:
 				MapLayer.ORGANIZATION:
 					colors[province_id] = _map_tint(mine, float(CardManager.organization_level(province_id, me)) / GameRules.ORG_MAX_LEVEL)
 				MapLayer.STRENGTH:
-					# 0.0.327: güç haritası yalnız 2. seviye teşkilatlı illerde.
-					if projection.has(province_id) and CardManager.sees_province_strength(me, province_id):
+					# 0.0.327: güç haritası 1. seviyeden itibaren teşkilatlı illerde.
+					if projection.has(province_id):
 						colors[province_id] = gradient.sample((_strength_t(projection[province_id], me) + 1.0) * 0.5)
 					else:
 						colors[province_id] = MAP_UNKNOWN_COLOR
@@ -5384,8 +5324,8 @@ func _group_layer_tint(t: float) -> Color:
 func _group_layer_span() -> Vector2:
 	var low := 100.0
 	var high := 0.0
-	for province_id in CardManager.province_voters().keys():
-		var pct := float(VoterGroups.percent(CardManager.province_profile(province_id), _map_group))
+	for profile in CardManager.province_voters().values():
+		var pct := float(VoterGroups.percent(profile, _map_group))
 		low = minf(low, pct)
 		high = maxf(high, pct)
 	if high < low:
@@ -5410,129 +5350,23 @@ func _strength_t(entry: Dictionary, me: int) -> float:
 		return -1.0 + 0.85 * clampf(fractional, 0.0, 1.0)
 	return 0.2 + 0.8 * clampf(maxf(float(won), fractional) / float(seat_count) / 0.5, 0.0, 1.0)
 
-## Katmanı değiştirir: eski görünümün anlık görüntüsü bir yana, yeni katman
-## öbür yandan kayarak gelir (sağdaki katman sağdan, soldaki soldan).
+## Katmanı ekran görüntüsü almadan, tek harita üzerinde değiştirir.
 func _set_map_layer(layer: int, animate: bool = true) -> void:
-	if layer == _map_layer or _layer_switching:
-		if _layer_switching:
-			_queued_layer = layer
+	if layer == _map_layer:
 		return
-	var direction := 1.0 if layer > _map_layer else -1.0
-	var snapshot: Texture2D = null
-	if animate and _map_clip != null and DisplayServer.get_name() != "headless":
-		# Anlık görüntüde katman butonları ve açıklama olmasın (onlar kaymaz):
-		# bir kare gizlenip çizim bitince yakalanır.
-		_layer_switching = true
-		_layer_bar.modulate.a = 0.0
-		_layer_legend.modulate.a = 0.0
-		if _map_snapshot.visible:
-			map_holder.position = Vector2.ZERO
-			_map_snapshot.hide()
-		# İki kare bekle: gizli butonlarla en az bir kare çizilmiş olsun.
-		await get_tree().process_frame
-		await get_tree().process_frame
-		_layer_bar.modulate.a = 1.0
-		_layer_legend.modulate.a = 1.0
-		_layer_switching = false
-		if not is_inside_tree():
-			return
-		var to_pixels := get_viewport().get_final_transform()
-		var pixel_rect := Rect2i((to_pixels * Rect2(_map_clip.global_position, _map_clip.size)).abs())
-		# 0.0.311: görüntü ekran kartında kopyalanır; GPU'dan okuma 40-130 ms
-		# takılma yapıyordu. RenderingDevice yoksa (web) eski yol.
-		snapshot = _gpu_snapshot(pixel_rect)
-		if snapshot == null:
-			var full := get_viewport().get_texture().get_image()
-			if full != null:
-				pixel_rect = pixel_rect.intersection(Rect2i(Vector2i.ZERO, full.get_size()))
-				if pixel_rect.has_area():
-					snapshot = ImageTexture.create_from_image(full.get_region(pixel_rect))
+	if _map_layer_tween != null:
+		_map_layer_tween.kill()
 	_map_layer = layer
 	_apply_map_layer_colors()
 	_refresh_layer_bar()
-	if snapshot == null:
+	if map_holder == null:
 		return
-	if _map_slide_tween != null and _map_slide_tween.is_running():
-		_map_slide_tween.kill()
-	# Kayma mesafesi desen hücresinin katı: denizin dalgaları haritayla birlikte
-	# kayarken anlık görüntüdeki dalgalarla hep çakışık kalır.
-	var width := ceilf(_map_clip.size.x / TableSurface.Sea.CELL_W) * TableSurface.Sea.CELL_W
-	_free_snapshot()
-	_map_snapshot.texture = snapshot
-	_map_snapshot.position = Vector2.ZERO
-	_map_snapshot.size = _map_clip.size
-	_map_snapshot.show()
-	_map_clip.move_child(_map_snapshot, _map_clip.get_child_count() - 1)
-	# İl incelenirken harita yakınlaştırılmış konumuna kayar.
-	var home := map_holder.position if map_holder.isolated_id != "" else Vector2.ZERO
-	map_holder.position = home + Vector2(width * direction, 0.0)
-	var sea := _map_bg as TableSurface.Sea
-	if sea != null:
-		sea.scroll = 0.0
-	# Görüntü yakalama (GPU'dan okuma) o kareyi uzatır; kayma bir kare sonra
-	# başlar ki uzun kare animasyonda sıçrama yapmasın.
-	await get_tree().process_frame
-	if not is_inside_tree():
+	if not animate or DisplayServer.get_name() == "headless":
+		map_holder.modulate.a = 1.0
 		return
-	await get_tree().process_frame
-	if not is_inside_tree():
-		return
-	_map_slide_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	# Kayma tam ekran pikseline yuvarlanır: vekil pulları yeniden çizilmeden kayar.
-	var pixel := 1.0 / maxf(0.0001, get_viewport().get_final_transform().get_scale().x)
-	_map_slide_tween.tween_method(func(t: float):
-		var shift := roundf(width * direction * t / pixel) * pixel
-		_map_snapshot.position.x = -shift
-		map_holder.position.x = home.x + width * direction - shift
-		if sea != null:
-			sea.scroll = -shift, 0.0, 1.0, MAP_SLIDE_DURATION)
-	_map_slide_tween.tween_callback(func():
-		_map_snapshot.hide()
-		_free_snapshot()
-		if sea != null:
-			sea.scroll = 0.0
-		map_holder.position = home)
-	if _queued_layer != -1:
-		var queued := _queued_layer
-		_queued_layer = -1
-		_set_map_layer(queued)
-
-## Görüntünün bir bölgesini ekran kartında yeni bir dokuya kopyalar.
-func _gpu_snapshot(pixel_rect: Rect2i) -> Texture2D:
-	var rd := RenderingServer.get_rendering_device()
-	if rd == null:
-		return null
-	var src := RenderingServer.texture_get_rd_texture(get_viewport().get_texture().get_rid())
-	if not src.is_valid():
-		return null
-	var src_format := rd.texture_get_format(src)
-	pixel_rect = pixel_rect.intersection(Rect2i(0, 0, src_format.width, src_format.height))
-	if not pixel_rect.has_area():
-		return null
-	var format := RDTextureFormat.new()
-	format.format = src_format.format
-	format.width = pixel_rect.size.x
-	format.height = pixel_rect.size.y
-	format.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
-	var copy := rd.texture_create(format, RDTextureView.new())
-	if not copy.is_valid():
-		return null
-	if rd.texture_copy(src, copy, Vector3(pixel_rect.position.x, pixel_rect.position.y, 0), Vector3.ZERO,
-			Vector3(pixel_rect.size.x, pixel_rect.size.y, 1), 0, 0, 0, 0) != OK:
-		rd.free_rid(copy)
-		return null
-	var texture := Texture2DRD.new()
-	texture.texture_rd_rid = copy
-	return texture
-
-## Kayma bitince anlık görüntünün GPU dokusunu bırakır.
-func _free_snapshot() -> void:
-	var texture := _map_snapshot.texture as Texture2DRD
-	_map_snapshot.texture = null
-	if texture != null and texture.texture_rd_rid.is_valid():
-		var rid := texture.texture_rd_rid
-		texture.texture_rd_rid = RID()
-		RenderingServer.get_rendering_device().free_rid(rid)
+	map_holder.modulate.a = 0.72
+	_map_layer_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_map_layer_tween.tween_property(map_holder, "modulate:a", 1.0, MAP_LAYER_FADE_DURATION)
 
 func _begin_org_view() -> void:
 	_org_view_token += 1
@@ -5544,11 +5378,9 @@ func _begin_org_view() -> void:
 static func _org_level_text(level: int) -> String:
 	match level:
 		1:
-			return L.t("az oy bonusu, yaklaşık oy")
+			return L.t("seçmen profili, il gücü ve sapmasız anket")
 		2:
-			return L.t("yüksek oy bonusu, %90 doğru oy")
-		3:
-			return L.t("yüksek oy bonusu, yüksek isabetli anket")
+			return L.t("daha güçlü mitingler, daha az seçmen kaybı")
 	return ""
 
 func _build_propaganda_menu() -> void:
@@ -5674,7 +5506,7 @@ func _build_turn_flow_ui() -> void:
 	_turn_intro = TurnIntro.new()
 	_turn_intro.hand_rect = func() -> Rect2: return _r(R_HAND)
 	# Gazeteler (seçim sonucu, hükümet kuruldu...) ve kongre gecesi önce; şans kartı sonra.
-	_turn_intro.hold = func() -> bool: return (_event_fx != null and _event_fx.is_playing()) 		or (_congress_view != null and is_instance_valid(_congress_view))
+	_turn_intro.hold = func() -> bool: return (_event_fx != null and _event_fx.is_playing())
 	_turn_intro.finished.connect(_refresh_turn_flow_ui)
 	add_child(_turn_intro)
 	CardManager.event_presented.connect(_on_flow_event)

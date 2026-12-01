@@ -819,7 +819,7 @@ func _resolve_proposal() -> void:
 			formed_round = CardManager.round_number
 			last_resolution_reason = L.t("%s hükümeti güvenoyu aldı.") % _party_name(main_gov_peer_id)
 			CardManager.start_approval()
-			CardManager.grant_government_funds(government_party_ids())
+			CardManager.on_government_formed(government_party_ids())
 			# Koalisyon Kelebeği: birden fazla partili hükümette yer alan her parti.
 			if government_party_ids().size() > 1:
 				for pid in government_party_ids():

@@ -133,8 +133,6 @@ static func do_action(bot: int) -> Dictionary:
 			CardManager._apply_aid_move(bot, float(action["party"]), float(action["state"]))
 		"censure":
 			CardManager._apply_censure_move(bot)
-		"congress":
-			CardManager._apply_congress(bot)
 		"early_election":
 			CardManager._apply_early_election_move(bot)
 		"card":

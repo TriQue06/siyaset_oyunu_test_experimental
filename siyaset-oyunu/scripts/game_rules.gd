@@ -13,12 +13,8 @@ extends RefCounted
 ##     KURULDUĞU ANDA tek sefer yazılır, her tur tekrarlanmaz.
 ##   - HAMLE SINIRI YOK: sırası gelen oyuncu PARTİ KASASI yettiğince hamle
 ##     yapar, "Turu Bitir" ile sırayı devreder. Kasa birikir, üst sınır yok.
-##   - PARTİ KASASI (milyon ¤): herkes FUNDS_START ile başlar; SIRASI
-##     GELDİĞİNDE bağış ve aidat geliri +FUNDS_PER_ROUND (hükümette görevi
-##     olan partiler +FUNDS_PER_ROUND_GOVERNMENT) ve teşkilat geliri (en fazla
-##     ORG_INCOME_CAP) girer. Her seçimden sonra herkes +ELECTION_FUNDS_BONUS
-##     (devlet hazine yardımı), göreve başlayan hükümetin partileri
-##     +GOVERNMENT_FUNDS_BONUS alır. DEVLET HAZİNESİ ayrıdır (economy.gd).
+##   - PARTİ KASASI: başlangıç FUNDS_START, sıra başında temel gelir,
+##     teşkilat ve oy gelirleri, seçimden sonra ELECTION_FUNDS_BONUS.
 ##   - YASA ilk seçimden önce yapılamaz: meclis yok, saf propaganda dönemi.
 ##     Yasa oyuncu başına turda LAWS_PER_ROUND kez.
 ##   - TEŞKİLATLANMA (eski il başkanlığı + gözcü) il başına 2 seviye; her
@@ -103,7 +99,6 @@ static func set_max_rounds_override(last_round: int) -> void:
 const FUNDS_START := 0
 const FUNDS_PER_ROUND := 30
 ## Hükümette görevi olan partiler dönemde 10 milyon ¤ fazla alır (iktidar avantajı).
-const FUNDS_PER_ROUND_GOVERNMENT := 40
 ## BEDEL YAZISI: ücretsiz hamleler her yerde "bedelsiz" diye geçer ("bedava"
 ## ya da "¤ 0 M" değil).
 static func cost_text(cost: float) -> String:
@@ -135,8 +130,8 @@ static func money_text(value: float) -> String:
 const LAW_FUNDS_COST := 0
 const LAWS_PER_ROUND := 1
 ## Teşkilat anketinin sapması (her partinin oyu en fazla bu oranda sapar):
-## 0.0.327: yalnız 2. seviye teşkilat anket verir, %90 doğruluk (±%10).
-const POLL_ERROR_HIGH := 0.10
+## İlk seviye teşkilat sapmasız güncel il anketi verir.
+const POLL_ERROR_HIGH := 0.0
 const MITING_FUNDS_COST := 10
 ## Yatırım (sadece hükümet partileri) ve gensoru (sadece muhalefet, hükümet
 ## azınlıktayken) hamleleri. Yatırımın asıl bedeli DEVLET HAZİNESİNDEN
@@ -147,13 +142,10 @@ const INVEST_FUNDS_COST := 0
 const CENSURE_FUNDS_COST := 0
 ## ERKEN SEÇİM hamlesi (eskiden kart): meclise önerge getirir.
 const EARLY_ELECTION_FUNDS_COST := 0
-## Popülizm bonusu kartı bu kadar tur sürer. BAĞIŞ KAMPANYASI kartının iki
-## çeşidi var: zayıf +FUNDS_BONUS_WEAK, güçlü +FUNDS_BONUS_STRONG milyon ¤. Popülizm 0.0.232'den beri bir dönem sürer.
+## Popülizm bir dönem sürer. Bağış kartı tek seferde kasaya para verir.
 const POPULISM_ROUNDS := 1
-const FUNDS_BONUS_WEAK := 30
-const FUNDS_BONUS_STRONG := 60
-const FUNDS_BONUS_AMOUNT := FUNDS_BONUS_WEAK
-const ELECTION_FUNDS_BONUS := 10
+const FUNDS_BONUS_AMOUNT := 25.0
+const ELECTION_FUNDS_BONUS := 12.5
 ## GÜNDEM (0.0.182'de kriz ile birleşti): ilk seçimden sonraki her tur bir
 ## SEÇMEN GRUBUNUN sıcak konusudur; art arda gelen gündemler farklı çiftlerden
 ## (işçi/işveren, genç/emekli, dindar/ilerici, özerkçi/milliyetçi) olur.
@@ -170,13 +162,12 @@ const CENSURE_PASS_SCORE := 5
 ## Meclisten yasa geçirmek +5 puan (hükümet ya da muhalefet fark etmez).
 const LAW_PASS_SCORE := 5
 const LAW_PASS_SCORE_GOV := 5
-const GOVERNMENT_FUNDS_BONUS := 10
 ## Teşkilat (0.0.227): kurmak (1. seviye) SABİT ORG_FUNDS_COST, geliştirmek
 ## (2. seviye) ORG_UPGRADE_FUNDS_COST. Kademeli artan fiyat kaldırıldı.
 const ORG_FUNDS_COST := 5
 ## TEŞKİLAT GELİRİ: her ildeki teşkilat tur başında yerel bağış getirir
-## (0.0.327: 1. seviye +1, 2. seviye +5 milyon ¤). Üst sınır yok.
-const ORG_INCOME := [0.0, 1.0, 5.0]
+## (0.0.327: 1. seviye +1,5, 2. seviye +5 milyon ¤). Üst sınır yok.
+const ORG_INCOME := [0.0, 1.5, 5.0]
 const ORG_UPGRADE_FUNDS_COST := 20
 
 ## Bu ildeki teşkilatı bir seviye ilerletmenin bedeli (current_level: şu anki
@@ -185,7 +176,7 @@ const ORG_UPGRADE_FUNDS_COST := 20
 ## (0.0.227: fiyat sabit, owned kullanılmıyor.)
 static func org_cost(current_level: int, _owned: int = 0) -> float:
 	return float(ORG_FUNDS_COST if current_level <= 0 else ORG_UPGRADE_FUNDS_COST)
-## En fazla 2 seviye: 1 = kaba anket + az bonus, 2 = isabetli anket + yüksek bonus.
+## İlk seviye il bilgilerini açar; ikinci seviye mitingi ve seçmen korumasını güçlendirir.
 const ORG_MAX_LEVEL := 2
 
 ## Süre sınırları (saniye). AFK kalan tek bir oyuncu oyunu kilitleyemesin diye.

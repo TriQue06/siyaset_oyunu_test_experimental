@@ -5966,3 +5966,33 @@ msgstr "by number of seats"
 
 msgid "ülke geneli oy oranı"
 msgstr "national vote share"
+
+msgid "Yeni seçmen kazan"
+msgstr "Win new voters"
+
+msgid "Tabanını sağlamlaştır"
+msgstr "Strengthen your base"
+
+msgid "Anket ve güç için 1. seviye teşkilat gerekli"
+msgstr "Level 1 organization required for polls and strength"
+
+msgid "KESİN ANKET"
+msgstr "EXACT POLL"
+
+msgid "Teşkilat kur (%s): seçmen profili, il gücü ve sapmasız anket açılır."
+msgstr "Build an organization (%s) to unlock voter profiles, provincial strength and exact polls."
+
+msgid "Teşkilatı geliştir (%s): mitingler güçlenir, seçmen kaybı azalır."
+msgstr "Upgrade the organization (%s) for stronger rallies and lower voter losses."
+
+msgid "Sapmasız"
+msgstr "No polling error"
+
+msgid "Miting gücü"
+msgstr "Rally strength"
+
+msgid "seçmen profili, il gücü ve sapmasız anket"
+msgstr "voter profile, provincial strength and exact poll"
+
+msgid "daha güçlü mitingler, daha az seçmen kaybı"
+msgstr "stronger rallies, lower voter losses"

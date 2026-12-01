@@ -32,6 +32,7 @@ var _colors: Dictionary = {}       # province_id -> Color
 var _hovered_id: String = ""
 var _land_mesh: ArrayMesh = null
 var _border_mesh: ArrayMesh = null
+var _dark_border_mesh: ArrayMesh = null
 var _land_vertices := PackedVector2Array()
 var _land_vertex_region := PackedInt32Array()  # köşe -> bölge indeksi
 var _land_attribute_data := PackedByteArray()
@@ -91,6 +92,7 @@ func _build_geometry() -> void:
 	_build_country()
 	_land_mesh = ArrayMesh.new()
 	_border_mesh = ArrayMesh.new()
+	_dark_border_mesh = ArrayMesh.new()
 	_sea_mesh = ArrayMesh.new()
 	if not sea_vertices.is_empty():
 		var sea_arrays := []
@@ -105,6 +107,12 @@ func _build_geometry() -> void:
 		arrays[Mesh.ARRAY_VERTEX] = _border_vertices
 		arrays[Mesh.ARRAY_COLOR] = _border_colors
 		_border_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var dark_colors := _border_colors.duplicate()
+		for i in dark_colors.size():
+			if dark_colors[i] == COUNTRY_BORDER_COLOR:
+				dark_colors[i] = REGION_BORDER_DARK
+		arrays[Mesh.ARRAY_COLOR] = dark_colors
+		_dark_border_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
 ## KARTON KALINLIĞI: kara üçgenlerinin aşağı kaydırılmış iki kopyası (önce
 ## yumuşak masa gölgesi, sonra koyu karton kenarı); kara bunların üstüne çizilir.
@@ -180,7 +188,7 @@ func _build_country() -> void:
 		if coast:
 			_coast_segments.append([a, b])
 		var width := COUNTRY_COAST_WIDTH if coast else COUNTRY_BORDER_WIDTH
-		var color := COUNTRY_COAST_COLOR if coast else (REGION_BORDER_DARK if _dark_borders else COUNTRY_BORDER_COLOR)
+		var color := COUNTRY_COAST_COLOR if coast else COUNTRY_BORDER_COLOR
 		_append_segment(a, b, width, color)
 
 ## İlin tamamını tek çağrıda boyar (afet / odak parıltısı).
@@ -304,8 +312,9 @@ func _draw() -> void:
 		draw_mesh(_extrude_mesh, null)
 	if _land_mesh != null and _land_mesh.get_surface_count() > 0:
 		draw_mesh(_land_mesh, null)
-	if _border_mesh != null and _border_mesh.get_surface_count() > 0:
-		draw_mesh(_border_mesh, null)
+	var borders := _dark_border_mesh if _dark_borders else _border_mesh
+	if borders != null and borders.get_surface_count() > 0:
+		draw_mesh(borders, null)
 	if _hovered_id != "":
 		_draw_region_outline(_hovered_id, HOVER_COLOR, 1.8)
 	if not _disaster_ids.is_empty():
@@ -317,13 +326,11 @@ func _draw_region_outline(province_id: String, color: Color, width: float) -> vo
 	for edge in _edges.get(province_id, []):
 		draw_line(edge[0], edge[1], color, width, true)
 
-## Açık renkli katmanlar için koyu il sınırları (geometri bir kez yeniden kurulur).
+## Açık renkli katmanlar için hazır koyu il sınırlarını kullanır.
 func set_dark_borders(dark: bool) -> void:
 	if dark == _dark_borders:
 		return
 	_dark_borders = dark
-	_build_geometry()
-	_colors_dirty = true
 	queue_redraw()
 
 # --- Odak parıltısı (olay logundaki 🎯 düğmesi) -----------------------------------

@@ -57,9 +57,6 @@ func _initialize() -> void:
 	var last_bot := -1
 	while steps < 4000 and not cm.game_finished and cm.round_number <= 14:
 		steps += 1
-		if cm.congress_active:
-			cm.tick(30.0)  # kongre gösterisi: süre dolsun
-			continue
 		if gm.phase == gm.Phase.VOTING:
 			for bot in gm.eligible_voter_ids():
 				if not gm.has_voted(bot):

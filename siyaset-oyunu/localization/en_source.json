@@ -1984,5 +1984,15 @@
 "Yurt genelinde sandıklar açılmaya başladı, sonuçlar kesin değildir": "Ballot boxes are opening nationwide, results are not final",
 "il başına vekil": "seats per province",
 "vekil sayısına göre": "by number of seats",
-"ülke geneli oy oranı": "national vote share"
+"ülke geneli oy oranı": "national vote share",
+"Yeni seçmen kazan": "Win new voters",
+"Tabanını sağlamlaştır": "Strengthen your base",
+"Anket ve güç için 1. seviye teşkilat gerekli": "Level 1 organization required for polls and strength",
+"KESİN ANKET": "EXACT POLL",
+"Teşkilat kur (%s): seçmen profili, il gücü ve sapmasız anket açılır.": "Build an organization (%s) to unlock voter profiles, provincial strength and exact polls.",
+"Teşkilatı geliştir (%s): mitingler güçlenir, seçmen kaybı azalır.": "Upgrade the organization (%s) for stronger rallies and lower voter losses.",
+"Sapmasız": "No polling error",
+"Miting gücü": "Rally strength",
+"seçmen profili, il gücü ve sapmasız anket": "voter profile, provincial strength and exact poll",
+"daha güçlü mitingler, daha az seçmen kaybı": "stronger rallies, lower voter losses"
 }

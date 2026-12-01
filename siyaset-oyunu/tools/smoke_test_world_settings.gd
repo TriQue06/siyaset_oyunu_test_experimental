@@ -50,6 +50,11 @@ func run() -> void:
 	groups.select_focus(focus, ranked, "genc", 2)
 	groups.select_focus(focus, ranked, "dindar", 2)
 	check(focus == ["emekli", "dindar"], "both default focuses can be replaced")
+	groups.select_focus(focus, ranked, "emekli", 2)
+	groups.select_focus(focus, ranked, "dindar", 2)
+	check(focus.is_empty(), "every selected group can be cleared")
+	var shares: Dictionary = model.voter_shares({"attached": {1: 2.0, 2: 0.0}, "undecided": 4.0}, [1, 2], {})
+	check(is_equal_approx(float(shares[1]), 0.75), "half the undecided electorate votes")
 	var party_groups := {1: groups.start_affinities(["emekli", "dindar"]), 2: groups.neutral_affinities()}
 	var affinity := party_groups[1] as Dictionary
 	affinity["emekli"] = 90.0

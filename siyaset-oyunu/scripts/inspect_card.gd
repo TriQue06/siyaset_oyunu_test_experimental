@@ -58,7 +58,7 @@ static func fill_province(box: VBoxContainer, province_id: String, on_close: Cal
 	box.add_child(_province_ballot(province_id, me, results))
 
 	if not CardManager.sees_province_strength(me, province_id):
-		box.add_child(_locked(L.t("Anket ve güç için 2. seviye teşkilat gerekli")))
+		box.add_child(_locked(L.t("Anket ve güç için 1. seviye teşkilat gerekli")))
 	elif PartyManager.parties.has(CardManager.party_of(me)):
 		box.add_child(_section(L.t("Bu ilde sen")))
 		box.add_child(_standing(province_id, me))
@@ -87,7 +87,7 @@ static func _province_ballot(province_id: String, me: int, results: Dictionary) 
 	hp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(hp)
 	head.add_child(_fixed(_right(_lbl(L.t("SON SEÇİM"), 11, UiTheme.TEXT_MUTED, false, true)), d(70)))
-	head.add_child(_fixed(_right(_lbl(L.t("ANKET"), 11, UiTheme.TEXT_MUTED, false, true)), d(78)))
+	head.add_child(_fixed(_right(_lbl(L.t("KESİN ANKET"), 11, UiTheme.TEXT_MUTED, false, true)), d(78)))
 	list.add_child(head)
 	list.add_child(_rule(LINE, 2.0))
 	for i in ids.size():
@@ -215,9 +215,6 @@ static func fill_party(box: VBoxContainer, peer_id: int, on_close: Callable) -> 
 	var leader_id := pid if not independent else peer_id
 	var title := PoliticianPresets.display_name(peer_id) if independent else String(party.get("name", "?"))
 	var bits: PackedStringArray = [PoliticianPresets.display_name(leader_id) + (L.t(" (sen)") if leader_id == me else "")]
-	var job := PoliticianPresets.title(PoliticianPresets.background_of(leader_id))
-	if job != "":
-		bits.append(job)
 	var pawn := PartyBadge.build(party, Vector2(d(86), d(86)), 192, pid == CardManager.party_of(me))
 	pawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_banner(color, pawn, title, " · ".join(bits), on_close))

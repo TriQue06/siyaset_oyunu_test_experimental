@@ -103,9 +103,6 @@ func _play_game(g: int, report: Dictionary) -> void:
 					stats[peer_id] = {"actions": {}, "propaganda_received": 0, "gov_rounds": 0}
 				stats[peer_id]["gov_rounds"] = int(stats[peer_id]["gov_rounds"]) + 1
 
-		if cm.congress_active:
-			cm.tick(30.0)  # kongre gösterisi: süre dolsun
-			continue
 		if gm.phase == gm.Phase.VOTING:
 			for bot in gm.eligible_voter_ids():
 				if not gm.has_voted(bot):

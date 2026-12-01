@@ -311,7 +311,7 @@ func auto_ready_away(peer_id: int) -> void:
 	if not politicians.has(peer_id):
 		var person := PoliticianPresets.random_name(PoliticianPresets.used_surnames(peer_id))
 		politicians[peer_id] = PoliticianPresets.make(person["first_name"], person["surname"],
-			PoliticianPresets.random_background(), person["gender"],
+			"", person["gender"],
 			"", AvatarCatalog.random(person["gender"], randi()))
 	_broadcast_parties()
 	parties_updated.emit()
@@ -333,11 +333,10 @@ func add_bot_party(peer_id: int) -> void:
 	var bot_core := VoterGroups.random_core()
 	parties[peer_id]["core"] = bot_core
 	parties[peer_id]["groups"] = VoterGroups.start_affinities(bot_core)
-	var background := PoliticianPresets.random_background()
 	var bot_name := PoliticianPresets.random_name(PoliticianPresets.used_surnames(peer_id))
 	# 0.0.303: bot kendine rastgele bir avatar üretir (ağda siyasetçiyle gider).
 	politicians[peer_id] = PoliticianPresets.make(bot_name["first_name"], bot_name["surname"],
-		background, bot_name["gender"],
+		"", bot_name["gender"],
 		"", AvatarCatalog.random(bot_name["gender"], randi()))
 	_assign_new_bot_color(peer_id)
 	if MultiplayerManager.room_code != "":
@@ -549,7 +548,7 @@ func _randomize_bot_politician(bot_id: int) -> void:
 		return
 	var bot_name := PoliticianPresets.random_name(PoliticianPresets.used_surnames(bot_id))
 	_apply_politician(bot_id, PoliticianPresets.make(bot_name["first_name"], bot_name["surname"],
-		PoliticianPresets.random_background(), bot_name["gender"], "", AvatarCatalog.random(bot_name["gender"], randi())))
+		"", bot_name["gender"], "", AvatarCatalog.random(bot_name["gender"], randi())))
 
 ## Oda sahibi: botun siyasetçisinin adını ve soyadını değiştirir (geçmiş,
 ## ve cinsiyet korunur). Ad oyuncu profilindeki kurallarla temizlenir.
@@ -612,7 +611,7 @@ func set_politician_host(peer_id: int, data: Dictionary) -> void:
 
 func _apply_politician(peer_id: int, data: Dictionary) -> void:
 	politicians[peer_id] = PoliticianPresets.make(String(data.get("first_name", "")),
-		String(data.get("surname", "")), String(data.get("background", "")),
+		String(data.get("surname", "")), "",
 		String(data.get("gender", "m")), String(data.get("portrait", "")), data.get("appearance"))
 	if MultiplayerManager.room_code != "" and MultiplayerManager.is_host:
 		_broadcast_parties()

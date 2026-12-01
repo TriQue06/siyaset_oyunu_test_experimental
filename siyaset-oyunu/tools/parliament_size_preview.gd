@@ -86,7 +86,7 @@ func _initialize() -> void:
 		"%.1f" % (turn.position.x - crisis.end.x))
 	check("üç kutu aynı yükseklikte", absf(turn.size.y - menu.size.y) <= 1.0 and absf(crisis.size.y - menu.size.y) <= 1.0)
 	check("para levhasının üstünde sıra yazısı yok", not (scene._desk_labels["turn"] as Label).visible)
-	check("KONGRE düğmesi yok, YARDIM var", scene._congress_button == null and scene._aid_button != null and scene._aid_button.is_visible_in_tree())
+	check("KONGRE düğmesi yok, YARDIM var", scene._aid_button != null and scene._aid_button.is_visible_in_tree())
 
 	print("=== MECLİS PENCERESİ ===")
 	var flow = scene._parliament_flow

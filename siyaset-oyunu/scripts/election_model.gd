@@ -178,7 +178,7 @@ static func cap_shares(shares: Dictionary, cap: float = PROVINCE_MAX_SHARE) -> D
 ## SEÇMEN TABANI: ildeki bağlı seçmen partisine oy verir (il gürültüsüyle),
 ## kararsızların UNDECIDED_TURNOUT'u sandığa gider ve partilere EŞİT bölünür.
 ## state: {"attached": {peer -> n}, "undecided": n}. noise: peer -> çarpan.
-const UNDECIDED_TURNOUT := 0.6
+const UNDECIDED_TURNOUT := 0.5
 static func voter_shares(state: Dictionary, peer_ids: Array, noise: Dictionary) -> Dictionary:
 	var attached: Dictionary = state.get("attached", {})
 	var undecided := float(state.get("undecided", 0.0)) * UNDECIDED_TURNOUT

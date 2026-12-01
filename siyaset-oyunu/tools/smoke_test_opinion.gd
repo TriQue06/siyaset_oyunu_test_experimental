@@ -293,7 +293,7 @@ func _initialize() -> void:
 	var org_before: float = cm.voter_total(3, ank)
 	cm._apply_organization(3, TestProvinces.id("ankara"))
 	check("teskilat kurulunca ilde secmen kazanilir", cm.voter_total(3, ank) > org_before)
-	check("0.0.327 teskilat 1: anket yok, secmen gruplari (sadece kurana)", cm.province_poll(3, ank).is_empty() and cm.sees_province_groups(3, ank) and not cm.sees_province_groups(1, ank))
+	check("teskilat 1: sapmasiz anket ve secmen gruplari (sadece kurana)", cm.province_poll(3, ank) == cm.province_projection(ank) and cm.sees_province_groups(3, ank) and not cm.sees_province_groups(1, ank))
 	cm.funds[3] = 100.0
 	cm._apply_organization(3, ank)
 	check("0.0.327 teskilat 2: anket (sadece kurana)", not cm.province_poll(3, ank).is_empty() and cm.province_poll(1, ank).is_empty())
@@ -347,7 +347,7 @@ func _initialize() -> void:
 	cm._add_national(3, -2.0)
 	check("populizm: baskasinin etkisi kuculmez", absf(cm.voter_total(3) - pv * (1.0 - 2.0 * PublicOpinion.VOTER_LOSS)) < pv * 0.0001)
 	cm._apply_play(3, 0)
-	check("bagis kampanyasi (zayif) +30 milyon", cm.funds_of(3) == 100 + GameRules.FUNDS_BONUS_WEAK and GameRules.FUNDS_BONUS_WEAK == 30)
+	check("bagis kampanyasi +25 milyon", cm.funds_of(3) == 100 + GameRules.FUNDS_BONUS_AMOUNT and GameRules.FUNDS_BONUS_AMOUNT == 25)
 	check("bagis kampanyasi sirayi devretmez", cm.current_turn_peer_id() == 3)
 	cm.round_number += GameRules.POPULISM_ROUNDS
 	check("populizm 5 tur sonra biter", cm.populism_rounds_left(3) == 0)

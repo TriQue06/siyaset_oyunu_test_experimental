@@ -248,8 +248,6 @@ static func choose_action(bot: int) -> Dictionary:
 		return _choose_parliament(bot, stage)
 	# SEÇİMDEN OLUMLU ÇIKAN BOT KONGREYE GİDER (iktidarını tazeler).
 	var pid := CardManager.party_of(bot)
-	if CardManager.can_hold_congress(bot) and CardManager.bot_congress_due(pid):
-		return {"type": "congress"}
 	var request := _choose_invest_request(bot)
 	if not request.is_empty():
 		return request
@@ -687,13 +685,13 @@ static func _best_organization(bot: int) -> Dictionary:
 		if not CardManager.can_build_organization(bot, province_id):
 			continue
 		var level := CardManager.organization_level(province_id, bot)
-		# 2 para: kalıcı ama pahalı — büyük illerde bile yasa/kartla yarışacak kadar.
 		var closeness := PublicOpinion.appeal_closeness(CardManager.appeal_of(province_id, bot))
-		# Kalıcı oy bonusu (seviye farkı) + bilgi: 1. seviye kaba, 2. seviye isabetli anket.
-		var gain := PublicOpinion.org_activity(level + 1) - PublicOpinion.org_activity(level)
-		var value := float(seats[province_id]) * (0.5 + closeness) / 30.0 * gain / 1.2 * 0.8
+		var province_seats := float(seats[province_id])
+		var value := province_seats * (0.5 + closeness) / 30.0
 		if level == 0:
-			value += 0.25 + float(seats[province_id]) / 40.0
+			value += 0.25 + province_seats / 40.0
+		else:
+			value *= clampf(CardManager.attached_share(bot, province_id) / 20.0, 0.0, 1.5)
 		var score := 1.0 + value * (1.3 if _election_soon() else 1.0) + _jitter(bot, 0.5)
 		if best.is_empty() or score > float(best["score"]):
 			best = {"province": province_id, "score": score}
@@ -726,7 +724,7 @@ static func _evaluate(bot: int, card_type: String) -> Dictionary:
 			if CardManager.populism_rounds_left(bot) > 0:
 				return {}
 			return {"score": 2.2 if _election_soon() else 1.4, "peer": -1, "province": ""}
-		CardPresets.FUNDS_BONUS_CARD_TYPE, CardPresets.FUNDS_BONUS_STRONG_CARD_TYPE:
+		CardPresets.FUNDS_BONUS_CARD_TYPE:
 			# Kasası azken, yapacak başka şey yokken kullanılır.
 			return {"score": 0.9 if CardManager.funds_of(bot) < GameRules.MITING_FUNDS_COST else 0.3, "peer": -1, "province": ""}
 		CardPresets.POLL_CARD_TYPE:

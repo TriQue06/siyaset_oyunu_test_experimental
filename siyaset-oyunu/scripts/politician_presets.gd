@@ -27,58 +27,6 @@ extends RefCounted
 ## sihirbazda meslek adımı yok, hiçbir yerde gösterilmez ve etkisi yoktur
 ## (çarpanlar 1, iş insanı / belediye başkanı başlangıçları yok). Veri yapısı
 ## (kayıtlardaki "background") korunur.
-const PROFESSIONS_ENABLED := false
-
-## Meslek -> {title, tag (kartta kısa etiket), blurb, perk, effects, appeal}. Sıra ekranda da bu sıra.
-const BACKGROUNDS := {
-	"sendikaci": {"title": "Sendikacı", "tag": "Miting ve işçiler",
-		"blurb": "Fabrika kapılarında büyüdün, grevleri sen örgütledin.",
-		"perk": "Mitinglerin daha etkili; işçiler sana daha kolay ısınır.",
-		"effects": {"miting": 1.25}, "appeal": ["isci"]},
-	"is_insani": {"title": "İş İnsanı", "tag": "Para ve gelir",
-		"blurb": "Kendi şirketini kurdun, sermaye çevreleri seni tanır.",
-		"perk": "Oyuna daha fazla parayla başlarsın, her tur ek gelirin olur.",
-		"effects": {}, "appeal": []},
-	"belediye_baskani": {"title": "Belediye Başkanı", "tag": "Teşkilat",
-		"blurb": "Şehrini yıllarca yönettin, yerel ağları iyi bilirsin.",
-		"perk": "Birkaç ilde hazır teşkilatla başlarsın; teşkilatların daha güçlü.",
-		"effects": {"org": 1.1}, "appeal": []},
-	"emekli_subay": {"title": "Emekli Subay", "tag": "Disiplin",
-		"blurb": "Disiplin ve birlik senin için her şeyden önce gelir.",
-		"perk": "Partinde iç karışıklık ve sana atılan karalamalar daha az işler.",
-		"effects": {"turmoil_in": 0.75, "propaganda_in": 0.75}, "appeal": []},
-	"gazeteci": {"title": "Gazeteci", "tag": "Kaset ve karalama",
-		"blurb": "Yıllarca manşet attın; kimin dosyası nerede bilirsin.",
-		"perk": "Rakiplere attığın kaset ve karalamalar daha sert vurur.",
-		"effects": {"reputation_out": 1.25, "propaganda_out": 1.25}, "appeal": []},
-	"hukukcu": {"title": "Hukukçu", "tag": "Vekil koruma",
-		"blurb": "Davaları kazandın, sözleşmelerin her satırını okursun.",
-		"perk": "Partinden vekil koparmak daha zordur.",
-		"effects": {"steal_in": 0.75}, "appeal": []},
-	"aktivist": {"title": "Aktivist", "tag": "Sokak ve gençler",
-		"blurb": "Sokaktan geldin; eylemleri sen başlattın.",
-		"perk": "Mitinglerin daha etkili, gençler ve ilericiler sana ısınır; yasaların daha zayıf.",
-		"effects": {"miting": 1.25, "law": 0.75}, "appeal": ["genc", "ilerici"]},
-}
-const BACKGROUND_ORDER := ["sendikaci", "is_insani", "belediye_baskani", "emekli_subay",
-	"gazeteci", "hukukcu", "aktivist"]
-
-## Mesleğin hitap ettiği gruplarda kazanç çarpanı.
-const APPEAL_MULT := 1.1
-
-# --- Meslek özel başlangıçları ------------------------------------------------
-## İş insanı: ilk tur gelirinin (FUNDS_PER_ROUND) yarısı kadar ek başlangıç
-## parası + her tur ek gelir (milyon ¤).
-const BUSINESS_START_FUNDS := 15.0
-const BUSINESS_TURN_INCOME := 2.5
-## Belediye başkanı: il sayısının bu oranı kadar rastgele ilde (en az 1) teşkilat.
-const MAYOR_ORG_SHARE := 0.1
-const MAYOR_ORG_LEVEL := 1
-
-# --- Rastgele isim ----------------------------------------------------------------
-## CİNSİYET oyuncu tarafından seçilir ("m" erkek / "f" kadın); ad o cinsiyetin
-## listesinden + iki cinsiyette de kullanılan UNISEX_NAMES'ten gelir. Botların
-## cinsiyeti %75 erkek, %25 kadın (MALE_NAME_CHANCE).
 const MALE_NAME_CHANCE := 0.75
 const GENDERS := ["m", "f"]
 const MALE_NAMES := [
@@ -182,29 +130,14 @@ static func name_lang_title(lang: String) -> String:
 
 const NAME_MAX_LENGTH := 40
 
-static func is_valid_background(id: String) -> bool:
-	return BACKGROUNDS.has(id)
-
-static func background(id: String) -> Dictionary:
-	return L.tr_dict(BACKGROUNDS.get(id, {}))
-
-static func title(id: String) -> String:
-	if not PROFESSIONS_ENABLED:
-		return ""
-	return L.t(String(BACKGROUNDS.get(id, {}).get("title", "")))
-
-static func random_background(rng: RandomNumberGenerator = null) -> String:
-	var index := (rng.randi() if rng != null else randi()) % BACKGROUND_ORDER.size()
-	return String(BACKGROUND_ORDER[index])
-
 ## portrait: portre kimliği ("<paket>:<ad>"); biçimi bozuksa boş kalır.
-static func make(first_name: String, surname: String, background_id: String,
+static func make(first_name: String, surname: String, _legacy_background: String,
 		gender: String = "m", portrait: String = "", appearance: Variant = null) -> Dictionary:
 	first_name = first_name.strip_edges()
 	surname = surname.strip_edges()
 	var result := {"gender": gender if GENDERS.has(gender) else "m", "first_name": first_name, "surname": surname,
 		"name": ("%s %s" % [first_name, surname]).left(NAME_MAX_LENGTH),
-		"background": background_id, "portrait": clean_portrait(portrait)}
+		"portrait": clean_portrait(portrait)}
 	if appearance is Dictionary and not appearance.is_empty():
 		result["appearance"] = AvatarCatalog.clean(appearance, String(result.gender))
 	return result
@@ -221,8 +154,7 @@ static func clean_portrait(portrait: String) -> String:
 ## Kara liste (BANNED_SURNAMES) yalnız RASTGELE üretimde uygulanır (0.0.223):
 ## oyuncu elle istediği adı yazabilir, kendisi ya da botlar için.
 static func is_valid(data: Dictionary) -> bool:
-	return (not PROFESSIONS_ENABLED or is_valid_background(String(data.get("background", "")))) \
-		and String(data.get("first_name", "")) != "" and String(data.get("surname", "")) != ""
+	return String(data.get("first_name", "")) != "" and String(data.get("surname", "")) != ""
 
 ## ELLE YAZILAN İSİM: her kelimenin baş harfi büyük, gerisi küçük (Türkçe
 ## i/İ, ı/I kuralıyla). Harf, boşluk, kesme ve tire dışındakiler atılır.
@@ -347,9 +279,6 @@ static func display_name(peer_id: int) -> String:
 		return full
 	return String(MultiplayerManager.players.get(peer_id, {}).get("name", "?"))
 
-static func background_of(peer_id: int) -> String:
-	return String(of(peer_id).get("background", ""))
-
 static func portrait_of(peer_id: int) -> String:
 	return String(of(peer_id).get("portrait", ""))
 
@@ -358,40 +287,3 @@ static func initials(data: Dictionary) -> String:
 	var first := String(data.get("first_name", "")).strip_edges()
 	var last := String(data.get("surname", "")).strip_edges()
 	return (first.left(1) + last.left(1)) if first != "" or last != "" else "?"
-
-static func has_background(peer_id: int, id: String) -> bool:
-	return PROFESSIONS_ENABLED and background_of(peer_id) == id
-
-## PARTİ DÜZEYİ meslek: partinin herhangi bir üyesinde bu meslek var mı?
-static func party_has_background(party_or_peer: int, id: String) -> bool:
-	for member in PartyManager.members_of(PartyManager.party_of(party_or_peer)):
-		if has_background(int(member), id):
-			return true
-	return false
-
-## HAMLEYİ YAPAN siyasetçinin meslek çarpanı (bkz. etki anahtarları).
-static func effect(peer_id: int, key: String) -> float:
-	if not PROFESSIONS_ENABLED:
-		return 1.0
-	return float(BACKGROUNDS.get(background_of(peer_id), {}).get("effects", {}).get(key, 1.0))
-
-## PARTİNİN çarpanı: üyelerdeki her farklı meslek bir kez sayılır.
-static func party_effect(party_or_peer: int, key: String) -> float:
-	if not PROFESSIONS_ENABLED:
-		return 1.0
-	var backgrounds := {}
-	for member in PartyManager.members_of(PartyManager.party_of(party_or_peer)):
-		backgrounds[background_of(int(member))] = true
-	var mult := 1.0
-	for id in backgrounds.keys():
-		mult *= float(BACKGROUNDS.get(id, {}).get("effects", {}).get(key, 1.0))
-	return mult
-
-## Partinin bu gruba hitap çarpanı (bir üyenin mesleği o gruba hitap ediyorsa).
-static func group_appeal(party_or_peer: int, group: String) -> float:
-	if not PROFESSIONS_ENABLED:
-		return 1.0
-	for member in PartyManager.members_of(PartyManager.party_of(party_or_peer)):
-		if (BACKGROUNDS.get(background_of(int(member)), {}).get("appeal", []) as Array).has(group):
-			return APPEAL_MULT
-	return 1.0

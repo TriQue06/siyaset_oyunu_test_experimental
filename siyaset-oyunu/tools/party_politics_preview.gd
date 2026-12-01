@@ -135,38 +135,4 @@ func _initialize() -> void:
 	print("OY DÜĞMESİ ÜSTTE: %s (%s)" % [str(root.gui_get_hovered_control() == yes_button), str(root.gui_get_hovered_control())])
 	gm._set_phase(gm.Phase.IDLE)
 	await _frames(3)
-	# Kongre gecesi (benim partim, zayıf: dört aday, iki tur).
-	cm._congress_info(me)["share"] = float(cm.last_vote_shares.get(me, 0.0)) + 6.0
-	cm.turmoil[me] = 4.0
-	var shown := false
-	for attempt in 20:
-		var result: Dictionary = cm._compute_congress(me, "mandatory")
-		if (result["candidates"] as Array).size() == 4 and not (result["round2"] as Array).is_empty():
-			result["duration"] = 3.0
-			scene._on_congress_started(result)
-			shown = true
-			break
-	if shown:
-		var show_node: Node = scene.get_child(scene.get_child_count() - 1)
-		show_node._t = 0.8
-		await _frames(3)
-		_shot("party_politics_congress_round1")
-		show_node._t = 1.25
-		await _frames(3)
-		_shot("party_politics_congress_between")
-		show_node._t = 1.9
-		await _frames(3)
-		_shot("party_politics_congress_round2")
-		show_node._t = 2.6
-		await _frames(3)
-		_shot("party_politics_congress_result")
-		show_node._t = 3.0
-		await _frames(40)
-		print("KONGRE GAZETESİ: başladı %s, oynuyor %s" % [str(show_node._paper_started), str(show_node._event_fx.is_playing())])
-		_shot("party_politics_congress_paper")
-	# Parti kurma penceresi.
-	var dialog: Control = load("res://scripts/found_party_dialog.gd").new()
-	scene.add_child(dialog)
-	await _frames(10)
-	_shot("party_politics_found")
 	quit(0)

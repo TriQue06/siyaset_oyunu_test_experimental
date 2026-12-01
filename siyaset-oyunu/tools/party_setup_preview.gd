@@ -48,19 +48,14 @@ func _initialize() -> void:
 	check("eksikken hazir olunamaz", not scene._missing_steps().is_empty())
 	_shot("1_siyasetci")
 
-	scene._show_step(1)
-	scene._on_background_pressed("gazeteci")
-	await _frames(3)
-	check("meslek adimi tamam", scene._step_done(1))
-	_shot("2_meslek")
-
-	check("memleket adimi yok", not scene.STEP_TITLES.has("Memleket") and scene.STEP_COUNT == 4)
-	check("siyasetci tamamlaninca gonderildi", pm.politicians.has(me) and pm.politicians[me]["background"] == "gazeteci" and not pm.politicians[me].has("hometown"))
+	check("uc adim var, meslek adimi yok", scene.STEP_COUNT == 3 and not scene.STEP_TITLES.has("Meslek"))
+	check("siyasetci meslek veya memleket olmadan gonderildi", pm.politicians.has(me)
+		and not pm.politicians[me].has("background") and not pm.politicians[me].has("hometown"))
 	check("portre alani var (bos)", pm.politicians.get(me, {}).get("portrait", "x") == "")
 	check("adim aciklamasi yok", scene.get("_step_hint") == null)
 
 
-	scene._show_step(2)
+	scene._show_step(1)
 	scene._name_edit.text = "Deneme"
 	scene._on_party_name_changed("Deneme")
 	await _frames(3)
@@ -78,8 +73,8 @@ func _initialize() -> void:
 	check("logo secildi", int(pm.parties[me]["icon_index"]) == 6)
 	_shot("3_kimlik")
 
-	check("secmen adimi gorulmeden hazir olunamaz", not scene._step_done(3))
-	scene._show_step(3)
+	check("secmen adimi gorulmeden hazir olunamaz", not scene._step_done(2))
+	scene._show_step(2)
 	# Rastgele çekirdekte "genc" varsa basmak onu çıkarırdı: tek gruptan başla.
 	scene._core = ["isci"]
 	scene._on_core_pressed("genc")
@@ -97,12 +92,11 @@ func _initialize() -> void:
 	scene._name_edit.text = "Robotlar"
 	scene._on_party_name_changed("Robotlar")
 	scene._on_icon_selected(3)
-	scene._on_background_pressed("hukukcu")
 	await _frames(3)
 	var bot_party: Dictionary = pm.parties[edited_bot]
 	check("oda sahibi botun adini ve logosunu degistirdi", bot_party["name"] == "Robotlar" and int(bot_party["icon_index"]) == 3, str(bot_party))
 	var bot_pol: Dictionary = pm.politicians[edited_bot]
-	check("oda sahibi botun meslegini degistirdi", bot_pol["background"] == "hukukcu", str(bot_pol))
+	check("botun meslek verisi yok", not bot_pol.has("background"), str(bot_pol))
 	check("kendi partim degismedi", pm.parties[me]["name"] == my_before["name"] and int(pm.parties[me]["icon_index"]) == int(my_before["icon_index"]))
 	_shot("bot")
 	var changed := 0
@@ -117,8 +111,8 @@ func _initialize() -> void:
 	check("bot profili rastgele: cekirdek gruplar yenilendi", changed >= 4, "%d/5 degisti" % changed)
 	scene._start_editing(-1)
 	await _frames(3)
-	check("kendime donunce taslak geri geldi", scene._party_name == "Deneme" and scene._background_id == "gazeteci"
-		and scene._name_edit.text == "Deneme" and scene._step == 3)
+	check("kendime donunce taslak geri geldi", scene._party_name == "Deneme"
+		and scene._name_edit.text == "Deneme" and scene._step == 2)
 
 	# Hazır: siyasetçi + parti birlikte; kilitliyken içerik kapalı.
 	scene._on_next_pressed()
@@ -135,8 +129,7 @@ func _initialize() -> void:
 	var again: Node = (load("res://scenes/PartySetup.tscn") as PackedScene).instantiate()
 	root.add_child(again)
 	await _frames(4)
-	check("yeniden acilinca secimler yerinde", again._background_id == "gazeteci"
-		and again._party_name == "Deneme")
+	check("yeniden acilinca secimler yerinde", again._party_name == "Deneme")
 	mm.owner_id = 77
 	check("oda sahibi olmayan bot partisini degistiremez", (func():
 		pm.set_bot_party(edited_bot, "Hacker", 0, colors[1]); return pm.parties[edited_bot]["name"] == "Robotlar").call())

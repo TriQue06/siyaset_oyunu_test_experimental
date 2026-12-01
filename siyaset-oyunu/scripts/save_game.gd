@@ -94,7 +94,6 @@ static func _collect() -> Dictionary:
 			"round_end_pending": cm._round_end_pending, "last_agenda_pair": cm._last_agenda_pair,
 			"rng_state": cm._rng.state, "rng_seed": cm._rng.seed,
 			"crisis_rng_state": cm._crisis_rng.state, "crisis_rng_seed": cm._crisis_rng.seed,
-			"congress_time_left": cm._congress_time_left,
 			"event_log": cm.event_log,
 		},
 		"gm": GovernmentManager._pack_state(),
@@ -206,7 +205,6 @@ static func apply(data: Dictionary) -> void:
 	CardManager._rng.state = int(host.get("rng_state", CardManager._rng.state))
 	CardManager._crisis_rng.seed = int(host.get("crisis_rng_seed", CardManager._crisis_rng.seed))
 	CardManager._crisis_rng.state = int(host.get("crisis_rng_state", CardManager._crisis_rng.state))
-	CardManager._congress_time_left = float(host.get("congress_time_left", 0.0))
 	CardManager.event_log = host.get("event_log", [])
 	GovernmentManager._sync_state(data["gm"])
 	var gm_host: Dictionary = data.get("gm_host", {})

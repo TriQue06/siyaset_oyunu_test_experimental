@@ -13,9 +13,9 @@ extends Control
 ## partisini düzenler (her değişiklik anında gider); "Ben" ile kendine dönülür.
 ## Arayüz tamamen kodla kurulur (sahne sadece kök düğüm).
 
-const STEP_COUNT := 4
+const STEP_COUNT := 3
 ## 0.0.319: başlıkların altındaki açıklama metinleri kalktı.
-const STEP_TITLES := ["Siyasetçi", "Meslek", "Parti kimliği", "Seçmen"]
+const STEP_TITLES := ["Siyasetçi", "Parti kimliği", "Seçmen"]
 const SIDE_WIDTH := 350.0
 const PORTRAIT_SIZE := 76.0
 const LOGO_SIZE := 38.0
@@ -36,7 +36,6 @@ var _first_name: String = ""
 var _surname: String = ""
 ## Rastgele isimlerin dili; oyun diliyle başlar.
 var _name_lang: String = "en" if L.is_en() else "tr"
-var _background_id: String = ""
 var _portrait: String = ""
 var _appearance: Dictionary = {}
 var _avatar_editor: AvatarEditor
@@ -51,7 +50,6 @@ var _is_locked: bool = false
 ## Düzenlenen bot (-1 = kendim). Bot düzenlenirken kendi taslağım burada saklanır.
 var _edit_target: int = -1
 var _own_backup: Dictionary = {}
-var _hovered_profile: String = ""
 
 # --- Düğümler ---------------------------------------------------------------------
 var _title: Label
@@ -70,8 +68,6 @@ var _surname_edit: LineEdit
 var _lang_button: Button
 var _bot_random_button: Button
 # 2 meslek / kişilik
-var _profession_cards: Dictionary = {}
-var _detail_box: HBoxContainer
 # 3 parti kimliği
 var _name_edit: LineEdit
 var _name_hint: Label
@@ -134,14 +130,11 @@ func _politician_from(data: Dictionary) -> void:
 	_gender = String(data.get("gender", "m"))
 	_first_name = String(data.get("first_name", ""))
 	_surname = String(data.get("surname", ""))
-	_background_id = String(data.get("background", ""))
-	if not PoliticianPresets.is_valid_background(_background_id):
-		_background_id = ""
 	_portrait = String(data.get("portrait", ""))
 	_appearance = AvatarCatalog.clean(data.get("appearance", {}), _gender)
 
 func _draft_politician() -> Dictionary:
-	return PoliticianPresets.make(_first_name, _surname, _background_id, _gender, _portrait, _appearance)
+	return PoliticianPresets.make(_first_name, _surname, "", _gender, _portrait, _appearance)
 
 func _editing_bot() -> bool:
 	return _edit_target != -1 and _edit_target != multiplayer.get_unique_id()
@@ -217,8 +210,7 @@ func _build_step_panel() -> Control:
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(stack)
-	for page in [_build_politician_page(), _build_profile_page(),
-			_build_identity_page(), _build_voters_page()]:
+	for page in [_build_politician_page(), _build_identity_page(), _build_voters_page()]:
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		stack.add_child(page)
 		_pages.append(page)
@@ -347,112 +339,6 @@ func _name_field(placeholder: String) -> LineEdit:
 	return edit
 
 # --- 2 · Meslek ---------------------------------------------------------
-
-func _build_profile_page() -> Control:
-	var built := _scroll_page()
-	var page: VBoxContainer = built[1]
-	page.add_child(PopupKit.section(L.t("Meslek")))
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	page.add_child(grid)
-	for id in PoliticianPresets.BACKGROUND_ORDER:
-		var card := _choice_card(PoliticianPresets.background(String(id)), "b:" + String(id))
-		card.pressed.connect(_on_background_pressed.bind(String(id)))
-		grid.add_child(card)
-		_profession_cards[id] = card
-	_detail_box = HBoxContainer.new()
-	_detail_box.add_theme_constant_override("separation", 14)
-	page.add_child(_detail_box)
-	return built[0]
-
-## Seçim kartı: ad + kısa etiket; ayrıntı alttaki kutuda (üzerine gelince de).
-func _choice_card(info: Dictionary, hover_key: String) -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = Vector2(0, 62)
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.focus_mode = Control.FOCUS_NONE
-	button.toggle_mode = true
-	button.clip_contents = true
-	# 0.0.269 PÜRÜZSÜZ: bütün durumlar aynı geometride (kalkma / gömülme yok,
-	# yazı yerinden oynamaz); seçili kart hardal kenarlı, üstüne gelince açılır.
-	_style_choice(button, false)
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 10
-	box.offset_right = -8
-	box.offset_top = 8
-	box.offset_bottom = -6
-	box.add_theme_constant_override("separation", 2)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(box)
-	var t := UiTheme.mono_label(String(info.get("title", "")), 15, UiTheme.TEXT, true)
-	t.clip_text = true
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(t)
-	var tag := UiTheme.mono_label("• " + String(info.get("tag", "")), 12, UiTheme.GREEN)
-	tag.clip_text = true
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(tag)
-	button.mouse_entered.connect(func():
-		_hovered_profile = hover_key
-		_refresh_detail())
-	button.mouse_exited.connect(func():
-		if _hovered_profile == hover_key:
-			_hovered_profile = ""
-			_refresh_detail())
-	return button
-
-func _style_choice(button: Button, selected: bool) -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-		var hover: bool = state == "hover" or state == "hover_pressed"
-		var style: BoardBox
-		if selected:
-			style = UiSkin.card(Color("FFF4D6") if not hover else Color("FFF8E6"), UiTheme.GOLD, UiTheme.GOLD_DIM)
-			style.rings = [[0.0, UiTheme.d(4), UiTheme.GOLD]]
-		else:
-			style = UiSkin.card(UiTheme.PANEL_LIGHT if not hover else UiTheme.PANEL_LIGHT.lightened(0.35), UiTheme.PANEL_LIGHT.darkened(0.08))
-		button.add_theme_stylebox_override(state, style)
-
-## Alttaki ayrıntı: meslek (üzerine gelinen kart öne çıkar).
-func _refresh_detail() -> void:
-	for child in _detail_box.get_children():
-		_detail_box.remove_child(child)
-		child.queue_free()
-	var bg_id := _background_id
-	if _hovered_profile.begins_with("b:"):
-		bg_id = _hovered_profile.substr(2)
-	_detail_box.add_child(_detail_column(L.t("Meslek"), PoliticianPresets.background(bg_id),
-		PoliticianPresets.BACKGROUNDS.get(bg_id, {}).get("appeal", []), L.t("Bir meslek seç.")))
-
-func _detail_column(heading: String, info: Dictionary, appeal: Array, empty_text: String) -> Control:
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_stretch_ratio = 1.0
-	col.add_theme_constant_override("separation", 4)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(PopupKit.section(heading))
-	if info.is_empty():
-		col.add_child(PopupKit.note(empty_text, UiTheme.TEXT_DIM))
-		return col
-	col.add_child(UiTheme.mono_label(String(info.get("title", "")), 17, UiTheme.TEXT, true))
-	if not appeal.is_empty():
-		col.add_child(_appeal_row(appeal))
-	col.add_child(PopupKit.note(String(info.get("blurb", "")), UiTheme.TEXT_MUTED))
-	col.add_child(PopupKit.note("• " + String(info.get("perk", "")), UiTheme.GREEN))
-	return col
-
-func _appeal_row(appeal: Array) -> Control:
-	var row := HFlowContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("h_separation", 4)
-	for group in appeal:
-		row.add_child(VoterGroupIcon.make(String(group), 16.0))
-		row.add_child(PopupKit.chip(VoterGroups.title(String(group)), VoterGroups.color(String(group))))
-	return row
-
-# --- 3 · Parti kimliği -------------------------------------------------------------
 
 func _build_identity_page() -> Control:
 	var built := _scroll_page()
@@ -672,18 +558,6 @@ func _refresh_card() -> void:
 	var name_label := UiTheme.mono_label(full if full != "" else L.t("adsız"), 18, UiTheme.TEXT, true)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	who.add_child(name_label)
-	var chips := HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 4)
-	chips.add_theme_constant_override("v_separation", 4)
-	who.add_child(chips)
-	if PoliticianPresets.PROFESSIONS_ENABLED:
-		chips.add_child(PopupKit.chip(PoliticianPresets.title(_background_id) if _background_id != "" else L.t("meslek ?"),
-			UiTheme.GOLD if _background_id != "" else UiTheme.TEXT_DIM))
-	var perks: Array = []
-	if _background_id != "" and PoliticianPresets.PROFESSIONS_ENABLED:
-		perks.append(String(PoliticianPresets.background(_background_id).get("perk", "")))
-	if not perks.is_empty():
-		_card_box.add_child(PopupKit.note("• " + "\n• ".join(perks), UiTheme.GREEN))
 	_card_box.add_child(UiTheme.rule())
 	var party_row := HBoxContainer.new()
 	party_row.add_theme_constant_override("separation", 10)
@@ -779,8 +653,6 @@ func _refresh_players() -> void:
 		texts.add_child(party_label)
 		if not politician.is_empty():
 			var bits: Array = [String(politician.get("name", ""))]
-			if PoliticianPresets.title(String(politician.get("background", ""))) != "":
-				bits.append(PoliticianPresets.title(String(politician["background"])))
 			var leader := PopupKit.label(" · ".join(bits), 11, UiTheme.HEAD)
 			leader.clip_text = true
 			leader.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -809,44 +681,25 @@ func _refresh_players() -> void:
 
 # --- Adımlar -----------------------------------------------------------------------
 
-## Meslek adımı meslekler kapalıyken atlanır (bkz. PoliticianPresets.PROFESSIONS_ENABLED).
-func _step_enabled(index: int) -> bool:
-	return index != 1 or PoliticianPresets.PROFESSIONS_ENABLED
-
 ## Görünen sıra numarası (atlanan adım sayılmaz).
-func _step_number(index: int) -> int:
-	var n := 0
-	for i in index + 1:
-		if _step_enabled(i):
-			n += 1
-	return n
-
 ## Yöndeki ilk açık adım (yoksa aynı adım).
 func _neighbor_step(index: int, dir: int) -> int:
-	var i := index + dir
-	while i >= 0 and i < STEP_COUNT:
-		if _step_enabled(i):
-			return i
-		i += dir
-	return index
+	return clampi(index + dir, 0, STEP_COUNT - 1)
 
 func _show_step(index: int) -> void:
 	_step = clampi(index, 0, STEP_COUNT - 1)
-	if not _step_enabled(_step):
-		_step = _neighbor_step(_step, 1)
 	_visited[_step] = true
 	for i in _pages.size():
 		(_pages[i] as Control).visible = i == _step
-	_step_title.text = "%d · %s" % [_step_number(_step), L.t(STEP_TITLES[_step])]
+	_step_title.text = "%d · %s" % [_step + 1, L.t(STEP_TITLES[_step])]
 	_refresh()
 
 ## Adım tamam mı? (Seçmen adımı her zaman geçerli bir çiftle gelir: görülünce tamam.)
 func _step_done(index: int) -> bool:
 	match index:
 		0: return _first_name != "" and _surname != ""
-		1: return _background_id != "" or not PoliticianPresets.PROFESSIONS_ENABLED
-		2: return PartyManager.is_valid_name(_party_name)
-		3: return VoterGroups.is_valid_core(_core) and (_visited.has(3) or _editing_bot())
+		1: return PartyManager.is_valid_name(_party_name)
+		2: return VoterGroups.is_valid_core(_core) and (_visited.has(2) or _editing_bot())
 	return false
 
 func _missing_steps() -> Array:
@@ -860,8 +713,7 @@ func _refresh() -> void:
 	for i in _step_buttons.size():
 		var b: Button = _step_buttons[i]
 		var done := _step_done(i)
-		b.visible = _step_enabled(i)
-		b.text = "%d · %s%s" % [_step_number(i), L.t(STEP_TITLES[i]), "" if done else ""]
+		b.text = "%d · %s%s" % [i + 1, L.t(STEP_TITLES[i]), "" if done else ""]
 		var color := UiTheme.GOLD if i == _step else (UiTheme.GREEN_DARK if done else UiTheme.PANEL_LIGHT)
 		UiSkin.skin_color_button(b, color)
 		var font_color := UiSkin.text_on(color)
@@ -870,8 +722,6 @@ func _refresh() -> void:
 	_style_gender_buttons()
 	_lang_button.text = PoliticianPresets.name_lang_title(_name_lang)
 	_bot_random_button.visible = _editing_bot()
-	_mark_cards(_profession_cards, _background_id)
-	_refresh_detail()
 	_refresh_identity()
 	_build_core_buttons()
 	_refresh_card()
@@ -981,10 +831,6 @@ func _on_name_typed(text: String, edit: LineEdit) -> void:
 		_surname = fixed.strip_edges()
 	_politician_changed()
 
-func _on_background_pressed(id: String) -> void:
-	_background_id = id
-	_politician_changed()
-
 ## Bot düzenlenirken siyasetçi anında gider; kendi siyasetçim hazır olunca
 ## (ya da tamamlanınca, oda listesinde görünsün diye) gönderilir.
 func _politician_changed() -> void:
@@ -1012,12 +858,6 @@ func _on_bot_random_pressed() -> void:
 	_load_from_bot(_edit_target)
 	_load_fields()
 	_refresh()
-
-func _mark_cards(cards: Dictionary, selected: String) -> void:
-	for id in cards.keys():
-		var card: Button = cards[id]
-		card.button_pressed = id == selected
-		_style_choice(card, id == selected)
 
 # --- Etkileşim: parti ----------------------------------------------------------------
 
@@ -1091,7 +931,7 @@ func _on_parties_updated() -> void:
 
 func _own_snapshot() -> Dictionary:
 	return {"gender": _gender, "first_name": _first_name, "surname": _surname, "lang": _name_lang,
-		"background": _background_id, "portrait": _portrait, "appearance": _appearance.duplicate(true),
+		"portrait": _portrait, "appearance": _appearance.duplicate(true),
 		"party": _party_name, "icon": _icon_index, "color": _bg_color, "core": _core.duplicate(),
 		"step": _step, "visited": _visited.duplicate()}
 

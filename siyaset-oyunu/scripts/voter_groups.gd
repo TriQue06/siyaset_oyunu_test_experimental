@@ -359,8 +359,7 @@ static func groups_by_population(profile: Dictionary) -> Array:
 
 static func select_focus(focus: Array, ranked: Array, group: String, slots: int) -> void:
 	if focus.has(group):
-		if focus.size() > 1:
-			focus.erase(group)
+		focus.erase(group)
 		return
 	if focus.size() >= slots:
 		for i in range(ranked.size() - 1, -1, -1):

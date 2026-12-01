@@ -439,12 +439,7 @@ func stage_setup() -> void:
 		await _frames(1)
 	await _wait(0.3)
 	shot("setup_name_typed")
-	await click(find_button(s, "2 · Meslek"), "meslek sekmesi")
-	await _wait(0.4)
-	if s.get("_background_id") == "":
-		await click(find_button_deep(s, "Gazeteci"), "gazeteci")
-		await _wait(0.3)
-	await click(find_button(s, "5 · Seçmen"), "seçmen sekmesi")
+	await click(find_button(s, "3 · Seçmen"), "seçmen sekmesi")
 	await _wait(0.4)
 	if (s.get("_core") as Array).size() < 2:
 		for g in ["İşveren", "Milliyetçi"]:

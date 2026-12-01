@@ -90,9 +90,6 @@ func _play_game(g: int) -> void:
 			round_seen = cm.round_number
 			expected = cm.next_election_round()
 			band_year = GameRules.election_year(expected) if expected > 0 else -1
-		if cm.congress_active:
-			cm.tick(30.0)
-			continue
 		if gm.phase == gm.Phase.VOTING:
 			for bot in gm.eligible_voter_ids():
 				if not gm.has_voted(bot):

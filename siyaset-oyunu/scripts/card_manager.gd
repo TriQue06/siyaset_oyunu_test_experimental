@@ -63,8 +63,6 @@ signal event_logged(entry: Dictionary)
 ## SUNUM: her olay (host'ta ve istemcide) uygulandıktan SONRA bir kez; sürüm
 ## numarası olayın kimliğidir (EventFx aynı olayı iki kez oynatmaz).
 signal event_presented(event: Dictionary, version: int)
-## Kongre gösterisi başlıyor (herkes): data = CardManager._compute_congress sonucu.
-signal congress_started(data: Dictionary)
 ## EKONOMİ OLAYI (herkeste): {"kind": "tax", "from", "to"} vergi değişti,
 ## {"kind": "invest", "peer_id", "province", "cost", "before", "after"} hazineden
 ## yatırım, {"kind": "round", "revenue"} tur sonu geliri. Arayüz bununla
@@ -83,8 +81,7 @@ const PROVINCE_EVENT_LIMIT := 6
 ## önce isyan ve vekil çalma havuza girmez, kalanların payı kendiliğinden artar.
 const WEIGHT_PROPAGANDA := 12.0
 const WEIGHT_STEAL_WEAK := 15.0
-const WEIGHT_FUNDS_BONUS := 12.0
-const WEIGHT_FUNDS_BONUS_STRONG := 6.0
+const WEIGHT_FUNDS_BONUS := 18.0
 ## Olumsuz şans kartları (0.0.232).
 const WEIGHT_PENALTY := 8.0
 const WEIGHT_SELF_TURMOIL := 6.0
@@ -123,9 +120,7 @@ var turmoil: Dictionary = {}
 ## ERKEN SEÇİM önergesi bedelsiz (0.0.182): parti başına bir seçim aralığında
 ## (GameRules.ELECTION_INTERVAL tur) bir önerge. parti -> önerge turu.
 var early_requests: Dictionary = {}
-## Parti -> kongre yapıldığı son dönem (dönemde bir kongre).
-var congress_rounds: Dictionary = {}
-## Bir önceki seçimin oy oranları (kongrede "oy kaybı" ölçüsü).
+## Önceki seçimin oy oranları.
 var previous_vote_shares: Dictionary = {}
 ## MİTİNG YORGUNLUĞU (azalan getiri): parti -> {grup -> birikmiş kazanç}.
 ## Her tur sonunda PublicOpinion.MITING_FATIGUE_DECAY ile söner.
@@ -289,15 +284,13 @@ var enforce_turn_flow := true
 var last_gift_draws: Dictionary = {}
 
 ## Çekimlerdeki anında para kartlarının bu oyuncunun kasasına net etkisi (testler).
-func instant_funds_of(peer_id: int, draws: Array) -> float:
+func instant_funds_of(_peer_id: int, draws: Array) -> float:
 	var total := 0.0
 	for entry in draws:
 		if String(entry.get("result", "")) == "instant":
 			match String(entry.get("card", "")):
 				CardPresets.FUNDS_BONUS_CARD_TYPE:
-					total += funds_bonus_amount(peer_id, false)
-				CardPresets.FUNDS_BONUS_STRONG_CARD_TYPE:
-					total += funds_bonus_amount(peer_id, true)
+					total += GameRules.FUNDS_BONUS_AMOUNT
 				CardPresets.PENALTY_CARD_TYPE:
 					total -= float(entry.get("amount", 0.0))
 	return total
@@ -309,7 +302,7 @@ var _skip_stage_gate := false
 static func is_instant_card(card_type: String) -> bool:
 	# 0.0.323: popülizm artık ele girer (çift tıkla kullanılır).
 	return card_type in [CardPresets.FUNDS_BONUS_CARD_TYPE,
-		CardPresets.FUNDS_BONUS_STRONG_CARD_TYPE, CardPresets.PENALTY_CARD_TYPE,
+		CardPresets.PENALTY_CARD_TYPE,
 		CardPresets.SELF_TURMOIL_CARD_TYPE]
 
 ## Olumsuz şans kartı mı? (Sunumda kırmızı.)
@@ -417,9 +410,9 @@ func _apply_draw(peer_id: int, automatic: bool = false) -> void:
 ## ele giren kartları parti kasasından satın alır; sırada adet sınırı yok, el
 ## sınırı (MAX_HAND_SIZE) geçerli. Fiyat = taban + SEÇİM başına zam × yapılmış
 ## seçim sayısı (0.0.329); zam lobi ayarıdır (world_settings "card_price_step":
-## 0 / 10 / 20 milyon, varsayılan 10; 0.0.335).
-const SHOP_PRICES := {"karalama": 15.0, "kaset": 40.0, "isyan": 25.0, "steal_weak": 10.0,
-	"steal_strong": 45.0, "populizm": 15.0, "anket": 10.0}
+## 0 / 5 / 10 milyon, varsayılan 5).
+const SHOP_PRICES := {"karalama": 12.5, "kaset": 35.0, "isyan": 20.0, "steal_weak": 7.5,
+	"steal_strong": 37.5, "populizm": 15.0, "anket": 5.0}
 const SHOP_ORDER := ["karalama", "kaset", "isyan", "steal_weak", "steal_strong", "populizm", "anket"]
 
 func card_price_step() -> float:
@@ -523,45 +516,40 @@ func _apply_instant(peer_id: int, card_type: String, entry: Dictionary = {}) -> 
 			_add_turmoil(peer_id, PublicOpinion.TURMOIL_REBELLION)
 			return L.t("%s'da iç karışıklık çıktı: parti sarsıldı, ulusal desteği düştü.") % _party_name(peer_id)
 		CardPresets.FUNDS_BONUS_CARD_TYPE:
-			var weak_gain := funds_bonus_amount(peer_id, false)
-			funds[peer_id] = funds_of(peer_id) + weak_gain
-			return L.t("%s bağış kampanyası yaptı (+%s).") % [_party_name(peer_id), GameRules.cost_text(weak_gain)]
-		CardPresets.FUNDS_BONUS_STRONG_CARD_TYPE:
-			var strong_gain := funds_bonus_amount(peer_id, true)
-			funds[peer_id] = funds_of(peer_id) + strong_gain
-			return L.t("%s büyük bir bağış kampanyası yaptı (+%s).") % [_party_name(peer_id), GameRules.cost_text(strong_gain)]
+			var donation := GameRules.FUNDS_BONUS_AMOUNT
+			funds[peer_id] = funds_of(peer_id) + donation
+			entry["amount"] = donation
+			return L.t("%s bağış kampanyası yaptı (+%s).") % [_party_name(peer_id), GameRules.cost_text(donation)]
 	return ""
 
 ## ANKET KARTININ VERİSİ: şu an seçim olsa ülke geneli oy oranı ve vekil
-## sayısı, hafif gürültülü (her il POLL_ERROR_HIGH kadar). pid -> {"percent", "seats"}.
-func national_poll_snapshot(peer_id: int) -> Dictionary:
-	var eligible := projected_eligible()
+## sayısı, sapmasız. pid -> {"percent", "seats"}.
+func national_poll_snapshot(_peer_id: int) -> Dictionary:
 	var votes := {}
 	var seats := {}
 	var total := 0.0
-	for province_id in _province_ids:
-		var shares := expected_province_shares(province_id)
-		var noisy := {}
-		for pid in shares.keys():
-			noisy[pid] = {"percent": float(shares[pid])}
-		noisy = _noisy_poll(noisy, GameRules.POLL_ERROR_HIGH, "anket:%s:%d:%d" % [province_id, party_of(peer_id), round_number],
-			province_seat_count(province_id), eligible)
-		# Seçmen sayısı ilin vekil sayısıyla orantılı (bkz. VOTERS_PER_SEAT).
+	var parties_now := party_ids()
+	var projection := projection_all()
+	for province_id in projection:
+		var entry: Dictionary = projection[province_id]
 		var weight := float(province_seat_count(province_id))
-		for pid in noisy.keys():
-			votes[pid] = float(votes.get(pid, 0.0)) + float(noisy[pid]["percent"]) * weight
-			seats[pid] = int(seats.get(pid, 0)) + int(noisy[pid]["seats"])
+		for pid in parties_now:
+			votes[pid] = float(votes.get(pid, 0.0)) + float(entry[pid]["percent"]) * weight
+			seats[pid] = int(seats.get(pid, 0)) + int(entry[pid]["seats"])
 		total += weight
+	for pid in votes:
+		votes[pid] = float(votes[pid]) / maxf(total, 1.0)
+	var national_alloc := ElectionModel.allocate(votes, projected_eligible(), ElectionModel.NATIONAL_LIST_SEATS, true)
 	var result := {}
-	for pid in party_ids():
-		result[pid] = {"percent": float(votes.get(pid, 0.0)) / maxf(total, 0.0001), "seats": int(seats.get(pid, 0))}
+	for pid in parties_now:
+		result[pid] = {"percent": float(votes.get(pid, 0.0)), "seats": int(seats.get(pid, 0)) + int(national_alloc.get(pid, 0))}
 	return result
 
 ## Bu oyuncunun son anketi (yoksa boş): {"round", "parties"}.
 func my_poll(peer_id: int) -> Dictionary:
 	return polls.get(peer_id, {})
 
-## İL KARTI ANKETİ: 0.0.327'den beri yalnız 2. seviye teşkilatla (yoksa boş).
+## İL KARTI ANKETİ: 1. seviye teşkilattan itibaren (yoksa boş).
 func province_card_poll(peer_id: int, province_id: String) -> Dictionary:
 	return province_poll(peer_id, province_id)
 
@@ -713,10 +701,6 @@ func _election_rng(at_round: int) -> RandomNumberGenerator:
 func tick(delta: float) -> void:
 	if not _is_authority():
 		return
-	if congress_active:
-		_congress_time_left -= delta
-		if _congress_time_left <= 0.0:
-			_finish_congress_show()
 	if not turn_order.is_empty() and not game_finished and not is_turn_blocked():
 		var current := current_turn_peer_id()
 		if needs_turn_draw(current):
@@ -778,7 +762,7 @@ func member_count(peer_id: int) -> int:
 const VOTE_RETURN_MIN_SECONDS := 8.0
 
 func is_turn_blocked() -> bool:
-	return game_finished or congress_active \
+	return game_finished \
 		or GovernmentManager.phase == GovernmentManager.Phase.FORMING \
 		or GovernmentManager.phase == GovernmentManager.Phase.VOTING
 
@@ -805,7 +789,7 @@ static func funds_text(value: float) -> String:
 ## Sıradaki oyuncunun kalan süresi (saniye).
 func turn_seconds_left() -> float:
 	if is_turn_blocked() or needs_turn_draw(current_turn_peer_id()):
-		# Engel (oylama, kongre...) ve kart çekme sunumu sırasında sayaç DURUR.
+		# Engel (oylama...) ve kart çekme sunumu sırasında sayaç DURUR.
 		return maxf(0.0, _turn_time_left if _is_authority() else _turn_time_synced)
 	if _is_authority():
 		return maxf(0.0, _turn_time_left)
@@ -1387,6 +1371,19 @@ func can_miting(peer_id: int, province_id: String = "", state: float = -1.0, tie
 func miting_focus_slots(_peer_id: int, province_id: String) -> int:
 	return 2 if province_seat_count(province_id) >= average_province_seats() else 1
 
+func miting_preset_focus(peer_id: int, province_id: String, reinforce: bool) -> Array:
+	var groups := VoterGroups.groups_by_population(province_profile(province_id))
+	if reinforce:
+		var affinities := effective_groups(peer_id)
+		var by_population := groups.duplicate()
+		groups.sort_custom(func(a, b):
+			var a_appeal := float(affinities.get(a, 0.0))
+			var b_appeal := float(affinities.get(b, 0.0))
+			if a_appeal == b_appeal:
+				return by_population.find(a) < by_population.find(b)
+			return a_appeal > b_appeal)
+	return groups.slice(0, miting_focus_slots(peer_id, province_id))
+
 func average_province_seats() -> int:
 	if _province_seat_counts.is_empty():
 		return 0
@@ -1435,7 +1432,7 @@ func miting_group_gains(peer_id: int, province_id: String, focus: Array = [], ti
 
 func _miting_mult(peer_id: int, province_id: String) -> float:
 	var mult := PublicOpinion.miting_org_mult(organization_level(province_id, peer_id))
-	return mult * PoliticianPresets.effect(peer_id, "miting")
+	return mult
 
 ## Partinin herhangi bir ilde teskilati var mi? (miting/karalama on sarti)
 func has_organization_anywhere(peer_id: int) -> bool:
@@ -1636,12 +1633,12 @@ func tax_turn_effect(level: int = -1) -> float:
 	return Economy.tax_turn_effect(tax_level() if level < 0 else level, tax_cycle_mult())
 
 ## Bu partinin bir sıradaki vergi payı (hükümette değilse 0): bakanlık puanı
-## payı × meslek çarpanı.
+## payı.
 func tax_turn_effect_of(peer_id: int, level: int = -1) -> float:
 	var pid := party_of(peer_id)
 	if not GovernmentManager.has_government() or not GovernmentManager.government_party_ids().has(pid):
 		return 0.0
-	return tax_turn_effect(level) * quota_share(pid) * PoliticianPresets.party_effect(pid, "tax_mood")
+	return tax_turn_effect(level) * quota_share(pid)
 
 ## Her sıranın başında (host): vergi hükümet partilerine yazılır.
 func _apply_tax_tick() -> void:
@@ -1679,45 +1676,17 @@ func sees_province_groups(peer_id: int, province_id: String) -> bool:
 	return organization_level(province_id, peer_id) >= 1 or PartyManager.is_independent(peer_id)
 
 func sees_province_strength(peer_id: int, province_id: String) -> bool:
-	return organization_level(province_id, peer_id) >= 2
+	return organization_level(province_id, peer_id) >= 1
 
-## Anket sapması (−1: anket yok). Yalnız 2. seviye teşkilat anket verir.
+## Anket sapması (−1: anket yok). İlk seviye teşkilat sapmasız anket verir.
 func poll_error(peer_id: int, province_id: String) -> float:
 	return GameRules.POLL_ERROR_HIGH if sees_province_strength(peer_id, province_id) else -1.0
 
-## Teşkilat anketi: gerçek tahmin, seviyeye göre gürültülü. Aynı turda aynı
-## sonucu verir (her bakışta değişmez). Anket yoksa boş sözlük.
+## Anlık, sapmasız il tahmini. Anket henüz açılmadıysa boş sözlük.
 func province_poll(peer_id: int, province_id: String) -> Dictionary:
-	var error := poll_error(peer_id, province_id)
-	if error < 0.0:
+	if not sees_province_strength(peer_id, province_id):
 		return {}
-	var eligible := projected_eligible()
-	var shares := expected_province_shares(province_id)
-	var projection := {}
-	for pid in party_ids():
-		projection[pid] = {"percent": float(shares.get(pid, 0.0))}
-	return _noisy_poll(projection, error, "%s:%d:%d" % [province_id, party_of(peer_id), round_number], province_seat_count(province_id),
-		eligible)
-
-func _noisy_poll(projection: Dictionary, error: float, seed_text: String, seat_count: int, eligible: Array) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(seed_text)
-	var shares := {}
-	var total := 0.0
-	var ids: Array = projection.keys()
-	ids.sort()
-	for peer_id in ids:
-		var value: float = float(projection[peer_id]["percent"]) * (1.0 + rng.randf_range(-error, error))
-		shares[peer_id] = value
-		total += value
-	if total > 0.0:
-		for peer_id in ids:
-			shares[peer_id] = float(shares[peer_id]) / total * 100.0
-	var alloc := ElectionModel.allocate(shares, eligible, seat_count)
-	var result := {}
-	for peer_id in ids:
-		result[peer_id] = {"percent": float(shares[peer_id]), "seats": int(alloc.get(peer_id, 0))}
-	return result
+	return province_projection(province_id)
 
 ## Tahminlerde (güç haritası, anket) barajı geçmesi beklenen partiler: gürültüsüz
 ## beklenen ulusal oyu baraj ve üstü olanlar (seçimle aynı kural; kimse
@@ -1725,9 +1694,11 @@ func _noisy_poll(projection: Dictionary, error: float, seed_text: String, seat_c
 func projected_eligible() -> Array:
 	var national := {}
 	var total := 0.0
+	_vb_ensure()
+	var parties := _vb_parties()
 	for province_id in _province_ids:
 		var seats := float(province_seat_count(province_id))
-		var shares := expected_province_shares(province_id)
+		var shares := _expected_province_shares(province_id, parties)
 		for peer_id in shares.keys():
 			national[peer_id] = float(national.get(peer_id, 0.0)) + float(shares[peer_id]) * seats
 		total += seats
@@ -1743,7 +1714,9 @@ func projected_eligible() -> Array:
 ## sandığa giden kısmı eşit bölünür (bkz. ElectionModel.voter_shares).
 func expected_province_shares(province_id: String) -> Dictionary:
 	_vb_ensure()
-	var parties := _vb_parties()
+	return _expected_province_shares(province_id, _vb_parties())
+
+func _expected_province_shares(province_id: String, parties: Array) -> Dictionary:
 	var shares := ElectionModel.voter_shares(_vb_province_state(province_id, parties), parties, {})
 	for pid in shares.keys():
 		shares[pid] = float(shares[pid]) * 100.0
@@ -1786,29 +1759,23 @@ func province_projection(province_id: String) -> Dictionary:
 		result[peer_id] = {"percent": float(shares.get(peer_id, 0.0)), "seats": int(alloc.get(peer_id, 0))}
 	return result
 
-## Güç haritası: bu partinin ANKETİ olan illerde (teşkilat 2+) anlık seçim
+## Güç haritası: bu partinin ANKETİ olan illerde (teşkilat 1+) anlık seçim
 ## tahmini: province_id -> {peer_id -> {"percent", "seats", "quotient"},
 ## "seat_count"}. quotient: ildeki son kazanan D'Hondt bölümü (bir vekile ne
-## kadar yakın olunduğunu ölçmek için). peer_id = -1: tüm iller, gürültüsüz.
+## kadar yakın olunduğunu ölçmek için). viewer = -1: tüm iller, gürültüsüz.
 func projection_all(viewer: int = -1) -> Dictionary:
-	var eligible := projected_eligible()
+	var eligible: Array = []
 	var result := {}
+	var parties_now := party_ids()
 	for province_id in _province_ids:
-		var error := poll_error(viewer, province_id) if viewer != -1 else 0.0
-		if error < 0.0:
+		if viewer != -1 and not sees_province_strength(viewer, province_id):
 			continue
+		if eligible.is_empty():
+			eligible = projected_eligible()
 		var seat_count := province_seat_count(province_id)
 		var shares := expected_province_shares(province_id)
-		if viewer != -1:
-			var noisy := {}
-			for peer_id in shares.keys():
-				noisy[peer_id] = {"percent": float(shares[peer_id])}
-			noisy = _noisy_poll(noisy, error, "%s:%d:%d" % [province_id, viewer, round_number], seat_count, eligible)
-			for peer_id in noisy.keys():
-				shares[peer_id] = float(noisy[peer_id]["percent"])
 		var alloc := ElectionModel.allocate(shares, eligible, seat_count)
 		var last_quotient := INF
-		var parties_now := party_ids()
 		for peer_id in parties_now:
 			var won := int(alloc.get(peer_id, 0))
 			if won > 0:
@@ -1872,10 +1839,10 @@ func election_trend(pid: int) -> String:
 	return "%s %s%s." % [name, L.t("ağır bir kan kaybı yaşadı") if diff <= -5.0 else "geriledi", where]
 
 ## Eski sürüm kayıtlarındaki kart adları ve yeni karşılıkları.
-const OLD_CARD_TYPES := {"mana_bonusu": "bagis_kampanyasi", "mana_bonusu_guclu": "bagis_kampanyasi_guclu"}
+const OLD_CARD_TYPES := {"mana_bonusu": "bagis_kampanyasi", "mana_bonusu_guclu": "bagis_kampanyasi", "bagis_kampanyasi_guclu": "bagis_kampanyasi"}
 ## Oyundan kaldırılan kartlar: eski kayıttaki ellerden düşer (0.0.232: bonus kart).
 const REMOVED_CARD_TYPES := ["bonus_kart"]
-const PLAYER_HIDDEN_LOG_KINDS := ["bagis_kampanyasi", "bagis_kampanyasi_guclu"]
+const PLAYER_HIDDEN_LOG_KINDS := ["bagis_kampanyasi"]
 
 func log_event(text: String, peer_id: int = -1, province: String = "", kind: String = "system") -> void:
 	if text.strip_edges() == "":
@@ -1937,11 +1904,7 @@ func init_game() -> void:
 	tax_rounds = {}
 	constitution_rounds = {}
 	early_requests = {}
-	congress_rounds = {}
 	previous_vote_shares = {}
-	party_congress = {}
-	congress_active = false
-	_congress_time_left = 0.0
 	populism = {}
 	turmoil = {}
 	agenda = {}
@@ -1949,7 +1912,6 @@ func init_game() -> void:
 	_agenda_pairs = []
 	miting_fatigue = {}
 	election_groups = {}
-	former_parties = {}
 	axis_history = {}
 	game_stats = {}
 	economy = Economy.start_state()
@@ -1987,12 +1949,10 @@ func init_game() -> void:
 	_load_province_seat_counts()
 	province_profiles = VoterGroups.generate_profiles(_rng, _province_ids, _province_seat_counts, GameMap.electorate_counts())
 	organizations = {}
-	_apply_politician_starts()
 	# SEÇMEN TABANI: başlangıç hitabından (çekirdek gruplar, geçmiş) kurulur.
 	voter_base = {}
 	_vb_ready = false
 	_vb_ensure()
-	_grant_start_voters()
 	credibility = {}
 	for peer_id in MultiplayerManager.players.keys():
 		credibility[peer_id] = CREDIBILITY_START
@@ -2012,35 +1972,10 @@ func init_game() -> void:
 
 ## SİYASETÇİ PROFİLİ (bkz. PoliticianPresets): iş insanı ek para, belediye
 ## başkanı rastgele illerde teşkilat alır. (Memleket 0.0.319'da kalktı.)
-func _apply_politician_starts() -> void:
-	for peer_id in MultiplayerManager.players.keys():
-		if PoliticianPresets.of(peer_id).is_empty():
-			continue
-		if PoliticianPresets.has_background(peer_id, "is_insani"):
-			funds[peer_id] = funds_of(peer_id) + PoliticianPresets.BUSINESS_START_FUNDS
-		if PoliticianPresets.has_background(peer_id, "belediye_baskani"):
-			_grant_mayor_orgs(peer_id)
-
 ## Oyun başı: başlangıç teşkilatları (belediye başkanı) o illerde seçmen
 ## olarak yazılır (teşkilat kurmakla aynı kural, bkz. _apply_organization).
-func _grant_start_voters() -> void:
-	for province_id in organizations.keys():
-		for pid in organizations[province_id].keys():
-			_add_local(String(province_id), int(pid), PublicOpinion.org_activity(int(organizations[province_id][pid])) 				* PoliticianPresets.party_effect(int(pid), "org"))
-
 ## Belediye başkanı: il sayısının MAYOR_ORG_SHARE'i kadar (en az 1) rastgele
 ## ilde 1. seviye teşkilat (teşkilatlı iller hariç).
-func _grant_mayor_orgs(peer_id: int) -> void:
-	var pool: Array = []
-	for province_id in _province_ids:
-		if organization_level(String(province_id), peer_id) <= 0:
-			pool.append(String(province_id))
-	var count := mini(pool.size(), maxi(1, int(round(_province_ids.size() * PoliticianPresets.MAYOR_ORG_SHARE))))
-	for i in count:
-		var province_id := String(pool.pop_at(_rng.randi() % pool.size()))
-		organizations[province_id] = organizations.get(province_id, {})
-		organizations[province_id][peer_id] = PoliticianPresets.MAYOR_ORG_LEVEL
-
 func _pick_music_track() -> void:
 	var tracks: Array = AudioManager.GAME_TRACKS
 	music_track = String(tracks[_rng.randi() % tracks.size()])
@@ -2089,7 +2024,6 @@ func abandon_game() -> void:
 	province_profiles = {}
 	miting_fatigue = {}
 	election_groups = {}
-	former_parties = {}
 	economy = Economy.start_state()
 	organizations = {}
 	turmoil = {}
@@ -2120,7 +2054,6 @@ func _draw_weights(peer_id: int = -1) -> Dictionary:
 	if peer_id == -1 or populism_rounds_left(peer_id) <= 0:
 		weights[CardPresets.POPULISM_CARD_TYPE] = WEIGHT_POPULISM
 	weights[CardPresets.FUNDS_BONUS_CARD_TYPE] = WEIGHT_FUNDS_BONUS
-	weights[CardPresets.FUNDS_BONUS_STRONG_CARD_TYPE] = WEIGHT_FUNDS_BONUS_STRONG
 	weights[CardPresets.PENALTY_CARD_TYPE] = WEIGHT_PENALTY
 	weights[CardPresets.SELF_TURMOIL_CARD_TYPE] = WEIGHT_SELF_TURMOIL
 	# Anket oyunun ilk turunda ve seçimden sonraki ilk turda gelmez.
@@ -2302,11 +2235,11 @@ func _apply_organization(peer_id: int, province_id: String) -> void:
 	var verb := L.t("kurdu") if level == 1 else L.t("geliştirdi")
 	_log_province(province_id, L.t("%s teşkilat %s (seviye %d)") % [_party_name(peer_id), verb, level])
 	# TEŞKİLAT SEÇMENİ: kurulunca / geliştirilince ilde seçmen kazanılır
-	# (seviye farkı kadar puan, meslek çarpanıyla; popülizm büyütür).
-	var org_gain := (PublicOpinion.org_activity(level) - PublicOpinion.org_activity(level - 1)) 		* PoliticianPresets.party_effect(peer_id, "org")
-	_add_local(province_id, peer_id, org_gain, true)
-	# Teşkilat parti içini toparlar.
-	_ease_turmoil(peer_id, PublicOpinion.TURMOIL_EASE_ORG)
+	# (popülizm etkisini büyütür).
+	if level == 1:
+		var org_gain := PublicOpinion.org_activity(level)
+		_add_local(province_id, peer_id, org_gain, true)
+		_ease_turmoil(peer_id, PublicOpinion.TURMOIL_EASE_ORG)
 	_push_state({"type": "organization", "peer_id": peer_id, "province": province_id,
 		"message": L.t("%s, %s'da teşkilat %s (seviye %d).") % [_actor_name(peer_id), _province_name(province_id), verb, level]})
 
@@ -2399,10 +2332,6 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 			_add_turmoil(target_peer_id, PublicOpinion.TURMOIL_REBELLION)
 			# ANONİM: iç karışıklığı kimin kışkırttığı hiçbir yerde gösterilmez.
 			_event_message = L.t("%s'da iç karışıklık çıktı: parti sarsıldı, ulusal desteği düştü.") % _party_name(target_peer_id)
-		CardPresets.FUNDS_BONUS_STRONG_CARD_TYPE:
-			var strong_gain := funds_bonus_amount(peer_id, true)
-			funds[peer_id] = funds_of(peer_id) + strong_gain
-			_event_message = L.t("%s büyük bir bağış kampanyası yaptı (+%s).") % [_party_name(peer_id), GameRules.cost_text(strong_gain)]
 		CardPresets.EARLY_ELECTION_CARD_TYPE:
 			GovernmentManager.submit_early_election(peer_id)
 			_event_message = L.t("%s erken seçim önergesi verdi.") % _party_name(peer_id)
@@ -2410,9 +2339,9 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 			populism[party_of(peer_id)] = round_number + GameRules.POPULISM_ROUNDS
 			_event_message = L.t("%s popülizme başladı: bu dönem hamleleri daha etkili.") % _party_name(peer_id)
 		CardPresets.FUNDS_BONUS_CARD_TYPE:
-			var weak_gain := funds_bonus_amount(peer_id, false)
-			funds[peer_id] = funds_of(peer_id) + weak_gain
-			_event_message = L.t("%s bağış kampanyası yaptı (+%s).") % [_party_name(peer_id), GameRules.cost_text(weak_gain)]
+			var donation := GameRules.FUNDS_BONUS_AMOUNT
+			funds[peer_id] = funds_of(peer_id) + donation
+			_event_message = L.t("%s bağış kampanyası yaptı (+%s).") % [_party_name(peer_id), GameRules.cost_text(donation)]
 		CardPresets.PROPAGANDA_CARD_TYPE:
 			_apply_propaganda(peer_id, target_peer_id, target_province)
 		CardPresets.POLL_CARD_TYPE:
@@ -2603,14 +2532,11 @@ func _advance_economy() -> String:
 
 ## KARALAMA: hedefin bu ildeki seçmeninin PROPAGANDA_DEMOTE kadarı bir seviye
 ## düşer (en zayıf bağlılar kararsızlaşır); karalayan ilde PROPAGANDA_GAIN kadar
-## seçmen kazanır. Meslek ve teşkilat çarpanları uygulanır.
+## seçmen kazanır. Teşkilat çarpanı uygulanır.
 func _apply_propaganda(peer_id: int, target_peer_id: int, province_id: String) -> void:
 	stat_add(target_peer_id, "bad")
-	# Meslek: atanın karalama gücü × hedefin karalamaya direnci.
-	var profile_mult := PoliticianPresets.effect(peer_id, "propaganda_out") \
-		* PoliticianPresets.party_effect(target_peer_id, "propaganda_in")
 	var org_mult := PublicOpinion.org_action_mult(organization_level(province_id, peer_id))
-	var demote := clampf(PublicOpinion.PROPAGANDA_DEMOTE * profile_mult * org_mult \
+	var demote := clampf(PublicOpinion.PROPAGANDA_DEMOTE * org_mult \
 		* (PublicOpinion.POPULISM_GOOD_MULT if populism_rounds_left(peer_id) > 0 else 1.0), 0.0, 1.0)
 	var before := float(vb_province_state(province_id)["attached"].get(party_of(target_peer_id), 0.0))
 	_vb_scandal(target_peer_id, province_id, demote)
@@ -2646,8 +2572,7 @@ func apply_law_result(proposer: int, law_type: String, votes: Dictionary, passed
 	var proposer_party := party_of(proposer)
 	var proposer_in_gov := gov_ids.has(proposer_party)
 	var party_votes := _party_vote_shares(votes)
-	var law_mult := PoliticianPresets.effect(proposer, "law")
-	var gain := (PublicOpinion.LAW_GROUP_GAIN_PASSED if passed else PublicOpinion.LAW_GROUP_GAIN_REJECTED) * law_mult
+	var gain := (PublicOpinion.LAW_GROUP_GAIN_PASSED if passed else PublicOpinion.LAW_GROUP_GAIN_REJECTED)
 	# GÜNDEM: gündemdeki gruba yasa sunana daha güçlü yazar (karşıt kayıp da büyür).
 	if crisis_group() == group:
 		gain *= PublicOpinion.AGENDA_LAW_MULT
@@ -2718,8 +2643,8 @@ func apply_law_result(proposer: int, law_type: String, votes: Dictionary, passed
 const TAX_PROPOSER_TURNS := 3
 const TAX_VOTER_TURNS := 1
 
-func tax_stance_effect(peer_id: int, level: int, turns: int) -> float:
-	return tax_turn_effect(level) * float(turns) * PoliticianPresets.party_effect(party_of(peer_id), "tax_mood")
+func tax_stance_effect(_peer_id: int, level: int, turns: int) -> float:
+	return tax_turn_effect(level) * float(turns)
 
 func _apply_tax_stance(proposer: int, level: int, votes: Dictionary) -> void:
 	var proposer_party := party_of(proposer)
@@ -2920,6 +2845,7 @@ func _shift_voters(peer_id: int, province_id: String, points: float, own: bool =
 				arr[i] += minf(_vb_count(pi, gi) * points * PublicOpinion.VOTER_GAIN, _vb_undecided(pi, gi))
 			else:
 				var lose := (arr[i] + arr[i + 1] + arr[i + 2]) * minf(1.0, -points * PublicOpinion.VOTER_LOSS)
+				lose *= _vb_upgrade_loss_mult(pid, pi)
 				for level in VB_LEVELS:
 					var take := minf(arr[i + level], lose)
 					arr[i + level] -= take
@@ -2966,7 +2892,6 @@ func _log_province(province_id: String, text: String) -> void:
 ## genelindeki bağlı payı (bkz. _vb_sync_groups).
 const VB_GROUPS := 8
 const VB_LEVELS := 3
-const UNDECIDED_TURNOUT := 0.6
 const MITING_PULL := 0.04
 const MITING_FOCUS_WEIGHT := 3.0
 const VB_FROM_UNDECIDED := 0.5
@@ -3136,7 +3061,7 @@ func _vb_press_rivals(pid: int, pi: int, gi: int, pressure: float, steal: Array,
 		var shield: float = float(VB_ORG_SHIELD[clampi(organization_level(String(_province_ids[pi]), other), 0, 2)])
 		var size := vb_size_factor(pi)
 		var i := _vb_i(pi, gi, 0)
-		var s1 := minf(arr[i], p * float(steal[0]))
+		var s1 := minf(arr[i], p * float(steal[0]) * _vb_upgrade_loss_mult(other, pi))
 		arr[i] -= s1
 		var left := maxf(0.0, p - s1)
 		var s2 := minf(arr[i + 1], left * float(steal[1]) * (1.0 - shield))
@@ -3192,13 +3117,17 @@ func _vb_demote_own(pid: int, pi: int, gi: int, amount: float, shielded: bool = 
 	arr[i + 2] -= m3
 	voter_base[pid] = arr
 
+## Doğrudan seçmen kaybı ve skandallarda ikinci seviye koruması.
+func _vb_upgrade_loss_mult(pid: int, pi: int) -> float:
+	return 1.0 - VB_ORG_SHIELD[2] if organization_level(String(_province_ids[pi]), pid) >= 2 else 1.0
+
 ## Bir hücrenin seçmeninin frac kadarı bir seviye düşer (skandal).
 func _vb_demote_fraction(pid: int, pi: int, gi: int, frac: float) -> void:
 	if not voter_base.has(pid):
 		return
 	var arr: PackedFloat32Array = voter_base[pid]
 	var i := _vb_i(pi, gi, 0)
-	_vb_demote_own(pid, pi, gi, (arr[i] + arr[i + 1] + arr[i + 2]) * frac, false)
+	_vb_demote_own(pid, pi, gi, (arr[i] + arr[i + 1] + arr[i + 2]) * frac * _vb_upgrade_loss_mult(pid, pi), false)
 
 ## Kendi seçmenini yükseltir: r1 kadar 1->2, r2 kadar 2->3. Yeni 3. seviye,
 ## zıt gruptaki 3. seviyeyi 2'ye indirir (iki zıt grupta aynı anda tutulamaz).
@@ -3262,8 +3191,7 @@ func _vb_miting(pid: int, province_id: String, focus: Array, mult: float) -> Dic
 	var fatigue: Dictionary = miting_fatigue.get(pid, {})
 	for gi in VB_GROUPS:
 		var group := String(VoterGroups.GROUP_IDS[gi])
-		var amount: float = total * float(weights[gi]) / weight_total * PublicOpinion.miting_fatigue_mult(float(fatigue.get(group, 0.0))) \
-			* PoliticianPresets.group_appeal(pid, group)
+		var amount: float = total * float(weights[gi]) / weight_total * PublicOpinion.miting_fatigue_mult(float(fatigue.get(group, 0.0)))
 		result[group] = _vb_pull(pid, pi, gi, amount, MITING_STEAL, MITING_DEMOTE)
 	# 0.0.316: önce bütün kazançlar, sonra zıt grup kayıpları: zıt iki grup
 	# birlikte hedeflenince sıra fark etmez (işveren 5 / işçi 5 -> ikisinde +2).
@@ -3323,8 +3251,6 @@ func _vb_national_group(pid: int, group: String, amount: float, promote: Array =
 	if gi < 0 or not voter_base.has(pid):
 		return 0.0
 	var before := float(PartyManager.groups_of(pid).get(group, 0.0))
-	if amount > 0.0:
-		amount *= PoliticianPresets.group_appeal(pid, group)
 	for pi in _province_ids.size():
 		if amount > 0.0:
 			var got := _vb_pull(pid, pi, gi, _vb_count(pi, gi) * amount / 100.0 * NATIONAL_PULL_MULT, NATIONAL_STEAL, NATIONAL_DEMOTE)
@@ -3471,8 +3397,6 @@ func _add_turmoil(peer_id: int, amount: float) -> void:
 	if peer_id == -1 or not _is_authority():
 		return
 	peer_id = party_of(peer_id)
-	if amount > 0.0:
-		amount *= PoliticianPresets.party_effect(peer_id, "turmoil_in")
 	var value := float(turmoil.get(peer_id, 0.0)) + amount
 	if is_zero_approx(value):
 		turmoil.erase(peer_id)
@@ -3542,8 +3466,7 @@ func _apply_steal(peer_id: int, target_peer_id: int, card_type: String) -> bool:
 	if populism_rounds_left(peer_id) > 0:
 		wanted = int(round(wanted * PublicOpinion.POPULISM_STEAL_MULT))
 	# Meclis dışı parti yarı verimle çalar; hukukçunun partisinden daha az koparılır.
-	wanted = maxi(1, int(round(wanted * steal_efficiency(peer_id)
-		* PoliticianPresets.party_effect(target_peer_id, "steal_in"))))
+	wanted = maxi(1, int(round(wanted * steal_efficiency(peer_id))))
 	var amount: int = mini(wanted, int(last_seats.get(party_of(target_peer_id), 0)))
 	if amount <= 0:
 		return false
@@ -3568,7 +3491,6 @@ func _apply_reputation(peer_id: int, target_peer_id: int) -> void:
 	var damage := PublicOpinion.REPUTATION_NATIONAL_DAMAGE
 	if populism_rounds_left(peer_id) > 0:
 		damage *= PublicOpinion.POPULISM_GOOD_MULT
-	damage *= PoliticianPresets.effect(peer_id, "reputation_out")
 	_add_turmoil(target_peer_id, PublicOpinion.TURMOIL_REPUTATION)
 	_add_national(target_peer_id, -damage)
 	# 0.0.284: kaset bütün illerde seçmenin KASET_DEMOTE kadarını bir seviye
@@ -3579,16 +3501,10 @@ func _apply_reputation(peer_id: int, target_peer_id: int) -> void:
 		_party_name(target_peer_id), EffectWords.change(-damage)]
 
 ## GovernmentManager, hükümet güvenoyu alınca çağırır: hükümet partilerine para.
-func grant_government_funds(peer_ids: Array) -> void:
+func on_government_formed(peer_ids: Array) -> void:
 	if not _is_authority():
 		return
 	for peer_id in peer_ids:
-		# İki kişilik partide iki oyuncu da hükümet kasasını alır.
-		var members: Array = PartyManager.members_of(party_of(int(peer_id)))
-		for member in members:
-			if funds.has(member):
-				funds[member] = funds_of(member) + float(GameRules.GOVERNMENT_FUNDS_BONUS)
-		# Hükümete girmek parti içini toparlar.
 		_ease_turmoil(int(peer_id), PublicOpinion.TURMOIL_EASE_GOVERNMENT)
 	_push_state({"type": "funds"})
 
@@ -3617,10 +3533,9 @@ func _advance_turn() -> bool:
 		turn_flow = {}
 		return wrapped
 	_grant_turn_income()
-	_maybe_mandatory_congress()
 	return wrapped
 
-## Tur kapanırken ertelenen ilk oyuncu geliri / kartı / zorunlu kongre.
+## Tur kapanırken ertelenen ilk oyuncu geliri / kartı.
 var _income_deferred := false
 
 func _begin_round_turn() -> void:
@@ -3628,7 +3543,6 @@ func _begin_round_turn() -> void:
 		return
 	_income_deferred = false
 	_grant_turn_income()
-	_maybe_mandatory_congress()
 
 ## SIRALAMA (0.0.188): her seçimden sonra oynama sırası partilerin SON OY
 ## ORANINA göre (büyükten küçüğe) dizilir; iki kişilik partide genel başkan ve
@@ -3689,11 +3603,10 @@ func _peek_turn_card(peer_id: int) -> String:
 		return ""  # üye kart oynayamaz: kart da almaz
 	return CardPresets.weighted_pick(_draw_weights(peer_id), _rng)
 
-## Tur geliri: hükümette görevi olan partiler bir fazla para alır.
+## Sıra geliri: temel gelir, teşkilat ve oy gelirleri.
 func turn_income(peer_id: int) -> float:
-	var base := float(GameRules.FUNDS_PER_ROUND_GOVERNMENT if is_government_party(peer_id) else GameRules.FUNDS_PER_ROUND)
-	var business := PoliticianPresets.BUSINESS_TURN_INCOME if PoliticianPresets.has_background(peer_id, "is_insani") else 0.0
-	return maxf(0.0, base - bot_funds_penalty(peer_id)) + org_income(peer_id) + business + vote_income(peer_id)
+	var base := float(GameRules.FUNDS_PER_ROUND)
+	return maxf(0.0, base - bot_funds_penalty(peer_id)) + org_income(peer_id) + vote_income(peer_id)
 
 ## OY GELİRİ (0.0.323): her sırada önceki seçimdeki oy oranının beşte biri
 ## kadar milyon (%20 -> 4 milyon). İlk seçimden önce her parti eşit oy almış
@@ -3718,7 +3631,7 @@ func org_cost_for(peer_id: int, province_id: String = "") -> float:
 	var level := organization_level(province_id, peer_id) if province_id != "" else 0
 	return GameRules.org_cost(level, org_count(peer_id))
 
-## Partinin teşkilatlarının tur başı geliri (1. seviye +2,5, 2. seviye +8 / il; sınırsız).
+## Partinin teşkilatlarının sıra başı geliri (il başına 1. seviye +1,5 / 2. seviye +5 milyon).
 func org_income(peer_id: int) -> float:
 	var pid := party_of(peer_id)
 	var total := 0.0
@@ -3727,14 +3640,9 @@ func org_income(peer_id: int) -> float:
 		total += float(GameRules.ORG_INCOME[clampi(level, 0, GameRules.ORG_INCOME.size() - 1)])
 	return total
 
-## Lobi kuralı: botlar tur başında ve bağış kampanyalarından bu kadar az para alır.
+## Lobi kuralı: botların temel sıra gelirinden bu tutar düşer.
 func bot_funds_penalty(peer_id: int) -> float:
 	return MultiplayerManager.bot_funds_penalty if MultiplayerManager.is_bot(peer_id) else 0.0
-
-## Bağış kampanyası kartının bu oyuncuya verdiği para (botlara zayıflatma uygulanır).
-func funds_bonus_amount(peer_id: int, strong: bool) -> float:
-	var base := float(GameRules.FUNDS_BONUS_STRONG if strong else GameRules.FUNDS_BONUS_WEAK)
-	return maxf(0.0, base - bot_funds_penalty(peer_id))
 
 # --- Tur sonu / seçim / oyun sonu -------------------------------------------
 
@@ -4016,7 +3924,6 @@ func _hold_election(finished_round: int, early: bool) -> void:
 	elections_held += 1
 	# Anketler seçimle sıfırlanır: yeni anket yaptırılana kadar boş.
 	polls = {}
-	_count_congress_elections()
 	last_election_was_early = early
 	_order_turns_by_votes()
 	_begin_round_turn()
@@ -4217,56 +4124,12 @@ func remove_player(peer_id: int) -> void:
 	_finish_round_if_needed(wrapped)
 
 # --- Parti siyaseti ------------------------------------------------------------------
-## HER PARTİNİN TEK GENEL BAŞKANI VAR (beraber oynama yok). Oyuncu ya bir
-## partinin genel başkanı, ya bir bot başkanın partisinde ÜYE (kongreyi
-## kaybetmiş eski başkan; teknik olarak parti kaydındaki "deputy" alanı), ya da
-## bağımsızdır.
-##   FESİH (genel başkan): vekillerin yarısı Bağımsızlar bloğuna, yarısı seçmen grupları
-##     en yakın partilere dağılır; siyasetçi BAĞIMSIZ olur.
-##   İSTİFA (üye): partiden ayrılır, BAĞIMSIZ olur.
-##   YENİ PARTİ (bağımsız): FOUND_PARTY_COST para. Bağımsızken toplanan ulusal
-##     destek partiye geçer; miting yaptığı en güçlü illerde 1. seviye teşkilatla
-##     başlar (güvenilirliği ne kadar yüksekse o kadar çok il).
-##   ÜYE: sadece MİTİNG yapar (partisine ve kendi güvenilirliğine yazar) ya da
-##     kongre ister / istifa eder. Parti hükümetteyse makam puanını başkanla
-##     aynı miktarda alır.
-##
-## KONGRE (bkz. "Kongre" bölümü): genel başkan en geç CONGRESS_MAX_ELECTIONS
-## seçimde bir kongreye gider; gitmezse sırası gelince kongre kendiliğinden
-## olur. Başkan isterse (en az bir seçim geçtiyse) kendi sırasında kongreye
-## gidebilir. Adaylar ve sonuç önceden hesaplanır, herkesin ekranında seçim
-## gecesi tarzında oynatılır.
-const FOUND_PARTY_COST := 80
+## Bağımsız ve parti üyesi statüleri eski kayıtlar için de desteklenir.
 const DISSOLVE_ENABLED := false
 const DISSOLVE_CREDIBILITY := 8.0
 const DISSOLVE_BLOC_SHARE := 0.5
 ## Bağımsız ya da üye mitingi güvenilirlik kazandırır.
 const MITING_CREDIBILITY := 3.0
-## Yeni parti: güvenilirliğin her FOUND_ORG_PER_CREDIBILITY puanı için miting
-## yapılan en güçlü illerden birinde 1. seviye teşkilat (en fazla FOUND_ORG_MAX).
-const FOUND_ORG_PER_CREDIBILITY := 25.0
-const FOUND_ORG_MAX := 4
-## ESKİ PARTİDEN TEŞKİLAT GEÇİŞİ: partisinden istifa eden ya da partisini
-## feshedip bağımsız kalan siyasetçi yeni parti kurunca eski partisinin
-## teşkilatlarının bir kısmı (seviyeleriyle) yeni partiye geçer:
-##   pay = 0,5 + süre + başarı + güvenilirlik (%10..%90)
-##   süre       : +0,2 − 0,05 × ayrılıştan beri geçen tur (en az −0,25)
-##   başarı     : siyasetçinin puanı / 100 (en fazla +0,25)
-##   güvenilirlik: (güvenilirlik − 50) / 500 (−0,1..+0,1)
-## Eski parti sürüyorsa teşkilatlar ondan KOPAR (taşınır); feshedildiyse
-## dağılan teşkilatlar yeniden toplanır.
-const FORMER_ORG_BASE := 0.5
-const FORMER_ORG_FRESH := 0.2
-const FORMER_ORG_PER_ROUND := 0.05
-const FORMER_ORG_TIME_MIN := -0.25
-const FORMER_ORG_SCORE_DIV := 100.0
-const FORMER_ORG_SCORE_MAX := 0.25
-const FORMER_ORG_MIN := 0.1
-const FORMER_ORG_MAX := 0.9
-## Bağımsız siyasetçi -> {"party": eski parti, "name": adı, "round": ayrıldığı
-## tur, "orgs": {il: seviye} (sadece parti feshedildiyse: dağılan teşkilatlar)}.
-var former_parties: Dictionary = {}
-
 # Sorgular (arayüz ve host doğrulaması) -------------------------------------------
 
 func is_party_member(peer_id: int) -> bool:
@@ -4282,74 +4145,13 @@ func can_dissolve(peer_id: int) -> bool:
 func can_resign(peer_id: int) -> bool:
 	return can_choose_main_action(peer_id) and is_party_member(peer_id)
 
-func can_found_party(peer_id: int) -> bool:
-	return can_choose_main_action(peer_id) and PartyManager.is_independent(peer_id) and funds_of(peer_id) >= FOUND_PARTY_COST
-
 ## Yeni parti kurulursa eski partiden geçecek teşkilat payı (0 = eski parti yok).
-func former_org_share(peer_id: int) -> float:
-	var info: Dictionary = former_parties.get(peer_id, {})
-	if info.is_empty() or former_org_source(peer_id).is_empty():
-		return 0.0
-	var rounds := maxi(0, round_number - int(info.get("round", round_number)))
-	var share := FORMER_ORG_BASE
-	share += maxf(FORMER_ORG_TIME_MIN, FORMER_ORG_FRESH - FORMER_ORG_PER_ROUND * rounds)
-	share += clampf(float(GovernmentManager.score_of(peer_id)) / FORMER_ORG_SCORE_DIV, 0.0, FORMER_ORG_SCORE_MAX)
-	share += clampf((credibility_of(peer_id) - 50.0) / 500.0, -0.1, 0.1)
-	return clampf(share, FORMER_ORG_MIN, FORMER_ORG_MAX)
-
 ## Eski partinin şu an devralınabilecek teşkilatları: il -> seviye.
-func former_org_source(peer_id: int) -> Dictionary:
-	var info: Dictionary = former_parties.get(peer_id, {})
-	if info.is_empty():
-		return {}
-	if info.has("orgs"):
-		return info["orgs"]
-	var pid := int(info.get("party", -1))
-	if not PartyManager.parties.has(pid) or PartyManager.is_independent(pid):
-		return {}
-	var result := {}
-	for province_id in organizations.keys():
-		var level := int(organizations[province_id].get(pid, 0))
-		if level > 0:
-			result[province_id] = level
-	return result
-
 ## Yeni parti kurulunca geçecek teşkilat sayısı (arayüz önizlemesi için).
-func former_org_count(peer_id: int) -> int:
-	var total := former_org_source(peer_id).size()
-	if total == 0:
-		return 0
-	return clampi(int(round(former_org_share(peer_id) * total)), 1, total)
-
 ## Ayrılan siyasetçinin eski partisini kaydeder. dissolved_orgs: fesihte
 ## dağılan teşkilatlar (parti sürüyorsa boş).
-func _remember_former_party(peer_id: int, pid: int, dissolved_orgs: Dictionary = {}) -> void:
-	var info := {"party": pid, "name": _party_name(pid), "round": round_number}
-	if not dissolved_orgs.is_empty() or pid == peer_id:
-		info["orgs"] = dissolved_orgs
-	former_parties[peer_id] = info
-
 ## Eski partinin teşkilatlarından payı kadarını yeni partiye taşır.
 ## Dönüş: [geçen sayı, toplam, pay].
-func _transfer_former_orgs(peer_id: int) -> Array:
-	var source := former_org_source(peer_id)
-	var share := former_org_share(peer_id)
-	var count := former_org_count(peer_id)
-	var info: Dictionary = former_parties.get(peer_id, {})
-	var old_pid := int(info.get("party", -1))
-	var dissolved := info.has("orgs")
-	var ids: Array = source.keys()
-	ids.sort()
-	_shuffle(ids)
-	for i in count:
-		var province_id := String(ids[i])
-		if not organizations.has(province_id):
-			organizations[province_id] = {}
-		organizations[province_id][peer_id] = maxi(int(organizations[province_id].get(peer_id, 0)), int(source[province_id]))
-		if not dissolved:
-			organizations[province_id].erase(old_pid)
-	return [count, source.size(), share]
-
 func credibility_add(peer_id: int, amount: float) -> void:
 	credibility[peer_id] = clampf(credibility_of(peer_id) + amount, 0.0, CREDIBILITY_MAX)
 
@@ -4374,24 +4176,6 @@ func resign_from_party() -> void:
 		_request_resign.rpc_id(1)
 
 ## data: {"name", "icon_index", "bg_color"}
-func found_party(data: Dictionary) -> void:
-	var me := multiplayer.get_unique_id()
-	if not can_found_party(me):
-		return
-	if _is_authority():
-		_apply_found(me, data)
-	else:
-		_request_found.rpc_id(1, data)
-
-func request_congress() -> void:
-	var me := multiplayer.get_unique_id()
-	if not can_call_congress(me):
-		return
-	if _is_authority():
-		_apply_congress(me)
-	else:
-		_request_congress.rpc_id(1)
-
 @rpc("any_peer", "reliable")
 func _request_dissolve() -> void:
 	if MultiplayerManager.is_host:
@@ -4401,16 +4185,6 @@ func _request_dissolve() -> void:
 func _request_resign() -> void:
 	if MultiplayerManager.is_host:
 		_apply_resign(multiplayer.get_remote_sender_id())
-
-@rpc("any_peer", "reliable")
-func _request_found(data: Dictionary) -> void:
-	if MultiplayerManager.is_host:
-		_apply_found(multiplayer.get_remote_sender_id(), data)
-
-@rpc("any_peer", "reliable")
-func _request_congress() -> void:
-	if MultiplayerManager.is_host:
-		_apply_congress(multiplayer.get_remote_sender_id())
 
 # Host: uygulama ------------------------------------------------------------------------
 
@@ -4429,15 +4203,10 @@ func _apply_dissolve(peer_id: int) -> void:
 	last_vote_shares.erase(pid)
 	previous_vote_shares.erase(pid)
 	passed_threshold.erase(pid)
-	var dissolved_orgs := {}
 	for province_id in organizations.keys():
-		if int(organizations[province_id].get(pid, 0)) > 0:
-			dissolved_orgs[province_id] = int(organizations[province_id][pid])
 		organizations[province_id].erase(pid)
-	_remember_former_party(peer_id, pid, dissolved_orgs)
 	populism.erase(pid)
 	turmoil.erase(pid)
-	party_congress.erase(pid)
 	_make_independent(peer_id, groups)
 	PartyManager.broadcast()
 	var gov_note := GovernmentManager.party_dissolved(pid)
@@ -4452,7 +4221,6 @@ func _apply_resign(peer_id: int) -> void:
 	var pid := party_of(peer_id)
 	var party_name := _party_name(pid)
 	var groups := PartyManager.groups_of(pid).duplicate()
-	_remember_former_party(peer_id, pid)
 	PartyManager.parties[pid].erase("deputy")
 	_make_independent(peer_id, groups)
 	PartyManager.broadcast()
@@ -4486,22 +4254,6 @@ func _scatter_seats(pid: int) -> Array:
 	return [to_bloc, rest]
 
 ## Botun yeni partisi için rastgele ad, logo ve boşta bir renk.
-func _random_party_info(peer_id: int) -> Dictionary:
-	var used: Array = []
-	var colors: Array = []
-	for party in PartyManager.parties.values():
-		used.append(String(party.get("name", "")))
-		colors.append(Color(party.get("bg_color", Color.TRANSPARENT)))
-	return {
-		"name": PartyManager._bot_party_name(used),
-		"icon_index": PartyPresets.random_icon_index(),
-		"icon_color": Color.WHITE,
-		"bg_color": PartyManager._pick_distinct_color(colors),
-		"ready": true,
-		"founded_round": round_number,
-	}
-
-
 ## Siyasetçiyi bağımsız kayda çevirir (gri, kullanıcı simgeli, adıyla).
 func _make_independent(peer_id: int, groups: Dictionary) -> void:
 	PartyManager.parties[peer_id] = {
@@ -4528,69 +4280,6 @@ func _ensure_bloc() -> void:
 	}
 
 ## Parti verisi geçerli mi? (ad, ikon, renk; başka partide olmayan renk.)
-func _valid_party_data(peer_id: int, data: Dictionary) -> bool:
-	var party_name := String(data.get("name", "")).strip_edges()
-	if not PartyManager.is_valid_name(party_name):
-		return false
-	for other in PartyManager.parties.keys():
-		if int(other) != peer_id and String(PartyManager.parties[other].get("name", "")) == party_name:
-			return false
-	var icon := int(data.get("icon_index", -1))
-	if icon < 0 or icon >= PartyPresets.icon_count():
-		return false
-	var color: Color = data.get("bg_color", Color.WHITE)
-	if color.is_equal_approx(Color.WHITE) or not PartyPresets.COLORS.has(color):
-		return false
-	return PartyManager.color_owner(color, peer_id) == -1
-
-## YENİ PARTİ: bağımsız kurar (FOUND_PARTY_COST). Bağımsızken toplanan ulusal
-## destek partiye geçer; güvenilirliğe göre miting yaptığı en güçlü illerde
-## 1. seviye teşkilatla başlar.
-func _apply_found(peer_id: int, data: Dictionary) -> void:
-	if not can_found_party(peer_id) or not _valid_party_data(peer_id, data):
-		return
-	var info := {
-		"name": String(data["name"]).strip_edges(),
-		"icon_index": int(data["icon_index"]),
-		"icon_color": Color.WHITE,
-		"bg_color": Color(data["bg_color"]),
-		"ready": true,
-		"founded_round": round_number,
-	}
-	funds[peer_id] = funds_of(peer_id) - FOUND_PARTY_COST
-	info["groups"] = PartyManager.groups_of(peer_id).duplicate()
-	PartyManager.parties[peer_id] = info
-	party_congress[peer_id] = {"elections": 0, "share": float(last_vote_shares.get(peer_id, 0.0))}
-	# Seçmeni en çok olan (miting yapılan) illerde teşkilat.
-	var count := mini(FOUND_ORG_MAX, int(credibility_of(peer_id) / FOUND_ORG_PER_CREDIBILITY))
-	var ranked: Array = []
-	for province_id in _province_ids:
-		var points := float(vb_province_state(province_id)["attached"].get(peer_id, 0.0))
-		if points > 0.0:
-			ranked.append([points, province_id])
-	ranked.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
-	var opened: Array = []
-	for i in mini(count, ranked.size()):
-		var province_id := String(ranked[i][1])
-		if not organizations.has(province_id):
-			organizations[province_id] = {}
-		if int(organizations[province_id].get(peer_id, 0)) < 1:
-			organizations[province_id][peer_id] = 1
-			opened.append(_province_name(province_id))
-	# Eski partinin teşkilatlarından bir kısmı yeni partiye geçer.
-	var former: Dictionary = former_parties.get(peer_id, {})
-	var moved := _transfer_former_orgs(peer_id) if not former.is_empty() else [0, 0, 0.0]
-	former_parties.erase(peer_id)
-	PartyManager.broadcast()
-	var text := L.t("%s, %s'yi kurdu. Bağımsızken kazandığı destek yeni partisine geçti.") % [
-		PoliticianPresets.display_name(peer_id), info["name"]]
-	if int(moved[0]) > 0:
-		text += L.t(" %s'nin %d teşkilatından %d tanesi (%%%d) yeni partiye geçti.") % [String(former.get("name", L.t("eski parti"))),
-			int(moved[1]), int(moved[0]), int(round(float(moved[2]) * 100.0))]
-	if not opened.is_empty():
-		text += L.t(" Miting yaptığı illerde teşkilatla başlıyor: %s.") % ", ".join(PackedStringArray(opened))
-	_push_state({"type": "party_change", "peer_id": peer_id, "message": text}, true)
-
 func _shuffle(list: Array) -> void:
 	for i in range(list.size() - 1, 0, -1):
 		var j := _rng.randi_range(0, i)
@@ -4598,275 +4287,8 @@ func _shuffle(list: Array) -> void:
 		list[i] = list[j]
 		list[j] = tmp
 
-# --- Kongre --------------------------------------------------------------------------
-## Parti -> {"elections": son kongreden beri seçim sayısı, "share": son kongredeki
 ## (ya da bot başkanın göreve geldiği andaki) oy oranı, "member_share": bot başkan
 ## eski başkandan (oyuncudan) devraldığında partinin oy oranı}.
-var party_congress: Dictionary = {}
-## Sadece host: süren kongre gösterisinin kalan süresi (bu sürede tur akışı durur).
-var _congress_time_left: float = 0.0
-## Herkes: kongre gösterisi sürüyor mu (tur akışı durur).
-var congress_active: bool = false
-
-## KONGRE ŞİMDİLİK KAPALI (0.0.260): kodu duruyor, ileride geri açılmak üzere.
-## Kapalıyken ne hamle, ne istek, ne zorunlu kongre olur (testler açabilir).
-var congress_enabled := false
-const CONGRESS_MAX_ELECTIONS := 3
-const CONGRESS_COST := 10
-const CONGRESS_REQUEST_COST := 20
-const CONGRESS_DELEGATES := 1200
-## Gösteri süreleri (sonuç gazetesi hariç): oyuncunun partisi seçim gecesinin
-## 0,4'ü (~8,8 sn), bot partisi dörtte biri (~5,5 sn).
-static func congress_duration(has_human: bool) -> float:
-	return (GameRules.ELECTION_NIGHT_SECONDS + GameRules.ELECTION_NIGHT_HOLD) * (0.4 if has_human else 0.25)
-
-func _congress_info(pid: int) -> Dictionary:
-	if not party_congress.has(pid):
-		party_congress[pid] = {"elections": 0, "share": float(last_vote_shares.get(pid, 0.0))}
-	return party_congress[pid]
-
-## Bot, son seçimden olumlu çıktı: sırası gelince kongreye gidecek.
-func bot_congress_due(pid: int) -> bool:
-	return bool(party_congress.get(pid, {}).get("bot_due", false))
-
-func elections_since_congress(pid: int) -> int:
-	return int(party_congress.get(pid, {}).get("elections", 0))
-
-## Genel başkan isteğe bağlı kongreye gidebilir mi? (Son kongreden beri en az
-## bir seçim geçmiş olmalı.)
-func can_hold_congress(peer_id: int) -> bool:
-	return congress_enabled and can_choose_main_action(peer_id) and PartyManager.is_leader(peer_id) and not PartyManager.is_independent(peer_id) \
-		and elections_since_congress(peer_id) >= 1 and funds_of(peer_id) >= CONGRESS_COST
-
-## Üye (eski başkan) kongre isteyebilir mi? Son kongreden beri bir seçim
-## geçmiş olmalı VE bot başkanın döneminde partinin oyu DÜŞMÜŞ olmalı.
-func can_request_congress(peer_id: int) -> bool:
-	if not congress_enabled or not can_choose_main_action(peer_id) or not is_party_member(peer_id):
-		return false
-	var pid := party_of(peer_id)
-	return elections_since_congress(pid) >= 1 and funds_of(peer_id) >= CONGRESS_REQUEST_COST and member_vote_drop(pid) > 0.0
-
-## Bot başkanın döneminde partinin oy kaybı (puan; 0 = kayıp yok).
-func member_vote_drop(pid: int) -> float:
-	var info: Dictionary = party_congress.get(pid, {})
-	if not info.has("member_share") or not last_vote_shares.has(pid):
-		return 0.0
-	return maxf(0.0, float(info["member_share"]) - float(last_vote_shares[pid]))
-
-func can_call_congress(peer_id: int) -> bool:
-	return can_hold_congress(peer_id) or can_request_congress(peer_id)
-
-## Neden kongre yapılamıyor? (arayüz)
-func congress_block_reason(peer_id: int) -> String:
-	var pid := party_of(peer_id)
-	if is_party_member(peer_id):
-		if elections_since_congress(pid) < 1:
-			return L.t("Son kongreden beri seçim olmadı: bir sonraki seçimden sonra isteyebilirsin.")
-		if member_vote_drop(pid) <= 0.0:
-			return L.t("%s döneminde parti oy kaybetmedi: kongreyi kazanmanın yolu yok.") % PoliticianPresets.display_name(pid)
-		if funds_of(peer_id) < CONGRESS_REQUEST_COST:
-			return L.t("Parti kasası yetmiyor (%s gerekir).") % GameRules.cost_text(CONGRESS_REQUEST_COST)
-	elif elections_since_congress(pid) < 1:
-		return L.t("Son kongreden beri seçim olmadı.")
-	elif funds_of(peer_id) < CONGRESS_COST:
-		return L.t("Parti kasası yetmiyor (%s gerekir).") % GameRules.cost_text(CONGRESS_COST)
-	if not can_choose_main_action(peer_id):
-		return L.t("Sıran değil.")
-	return ""
-
-## GENEL BAŞKANIN GÜCÜ (0..100): kongrede alacağı delege payının merkezi.
-##   50 + son kongreden beri oy değişimi (artışta puan başına +3, en fazla +18;
-##   düşüşte puan başına −4) + hükümette +10 (başbakanlık +5) − karışıklık
-##   (en fazla −15) + güvenilirlik (−5..+10) − barajın altında 15.
-func congress_strength(pid: int) -> float:
-	var info := _congress_info(pid)
-	var strength := 50.0
-	if last_vote_shares.has(pid):
-		var change := float(last_vote_shares[pid]) - float(info.get("share", last_vote_shares[pid]))
-		strength += minf(18.0, change * 3.0) if change > 0.0 else change * 4.0
-		if not passed_threshold.has(pid):
-			strength -= 15.0
-	if is_government_party(pid):
-		strength += 10.0
-		if GovernmentManager.main_gov_peer_id == pid:
-			strength += 5.0
-	strength -= clampf(turmoil_of(pid) * 3.0, 0.0, 15.0)
-	strength += lerpf(-5.0, 10.0, credibility_of(pid) / CREDIBILITY_MAX)
-	return clampf(strength, 5.0, 95.0)
-
-## Gücüne göre rakip aday sayısı (en fazla 3; başkanla en fazla 4 aday).
-func _challenger_count(strength: float) -> int:
-	if strength >= 75.0:
-		return _rng.randi_range(0, 1)
-	if strength >= 55.0:
-		return _rng.randi_range(1, 2)
-	if strength >= 40.0:
-		return _rng.randi_range(2, 3)
-	return 3
-
-## KONGRE SONUCU (host önceden hesaplar, herkes animasyonla izler):
-## {"pid", "party", "color", "kind", "candidates": [{"name", "background",
-##  "peer" (oyuncu/başkan peer'i, yeni bot için -1), "incumbent", "human"}],
-##  "round1": [delege], "round2": [] ya da [aday1, aday2, delege1, delege2],
-##  "winner": aday indeksi, "strength"}
-func _compute_congress(pid: int, kind: String, requester: int = -1) -> Dictionary:
-	var strength := congress_strength(pid)
-	var candidates: Array = [{"name": PoliticianPresets.display_name(pid), "peer": pid, "incumbent": true,
-		"human": not MultiplayerManager.is_bot(pid),
-		"background": PoliticianPresets.title(String(PoliticianPresets.of(pid).get("background", "")))}]
-	var weights: Array = []
-	if requester != -1:
-		candidates.append({"name": PoliticianPresets.display_name(requester), "peer": requester, "incumbent": false,
-			"human": true, "background": PoliticianPresets.title(String(PoliticianPresets.of(requester).get("background", "")))})
-		# Oy düşüşü ne kadar büyükse eski başkanın şansı o kadar yüksek.
-		weights.append(2.0 + member_vote_drop(pid) * 0.6 + credibility_of(requester) / CREDIBILITY_MAX)
-	var used: Array = PoliticianPresets.used_surnames()
-	var extra := _challenger_count(strength) - (1 if requester != -1 else 0)
-	for i in maxi(0, extra):
-		var person := PoliticianPresets.random_name(used, _rng)
-		used.append(String(person["surname"]))
-		var background := PoliticianPresets.random_background(_rng)
-		candidates.append({"name": "%s %s" % [person["first_name"], person["surname"]], "peer": -1, "incumbent": false,
-			"human": false, "background": PoliticianPresets.title(background), "_person": person, "_background": background})
-		weights.append(_rng.randf_range(0.6, 1.4))
-	var round1: Array = []
-	var incumbent_share := clampf(strength + _rng.randf_range(-8.0, 8.0), 5.0, 92.0) if candidates.size() > 1 else 100.0
-	round1.append(incumbent_share)
-	var total_weight := 0.0
-	for w in weights:
-		total_weight += float(w)
-	for w in weights:
-		round1.append((100.0 - incumbent_share) * float(w) / maxf(0.001, total_weight))
-	var delegates := _to_delegates(round1)
-	var result := {"pid": pid, "party": _party_name(pid), "color": PartyManager.data_of(pid).get("bg_color", Color.GRAY),
-		"kind": kind, "candidates": candidates, "round1": delegates, "round2": [], "strength": strength}
-	var order: Array = range(candidates.size())
-	order.sort_custom(func(a, b): return int(delegates[a]) > int(delegates[b]))
-	if int(delegates[order[0]]) * 2 > CONGRESS_DELEGATES:
-		result["winner"] = int(order[0])
-		return result
-	# 2. TUR: ilk iki aday. Elenenlerin delegeleri bölünür; başkan güç
-	# oranında pay alır.
-	var a := int(order[0])
-	var b := int(order[1])
-	var freed := 0
-	for i in candidates.size():
-		if i != a and i != b:
-			freed += int(delegates[i])
-	var a_take := strength / 100.0 if a == 0 else (1.0 - strength / 100.0 if b == 0 else 0.5)
-	a_take = clampf(a_take + _rng.randf_range(-0.1, 0.1), 0.05, 0.95)
-	var da := int(delegates[a]) + int(round(freed * a_take))
-	var db := CONGRESS_DELEGATES - da
-	if da == db:
-		da += 1 if a == 0 else -1
-		db = CONGRESS_DELEGATES - da
-	result["round2"] = [a, b, da, db]
-	result["winner"] = a if da > db else b
-	return result
-
-func _to_delegates(percents: Array) -> Array:
-	var out: Array = []
-	var sum := 0
-	for p in percents:
-		var n := int(round(float(p) / 100.0 * CONGRESS_DELEGATES))
-		out.append(n)
-		sum += n
-	if not out.is_empty():
-		out[0] = int(out[0]) + CONGRESS_DELEGATES - sum
-	return out
-
-## Kongre: hamle (başkan ya da üye ister) ya da zorunlu (otomatik).
-func _apply_congress(peer_id: int) -> void:
-	if can_hold_congress(peer_id):
-		funds[peer_id] = funds_of(peer_id) - CONGRESS_COST
-		_run_congress(peer_id, "voluntary")
-	elif can_request_congress(peer_id):
-		funds[peer_id] = funds_of(peer_id) - CONGRESS_REQUEST_COST
-		_run_congress(party_of(peer_id), "request", peer_id)
-
-## Sırası gelen partinin başkanı CONGRESS_MAX_ELECTIONS seçimdir kongreye
-## gitmediyse kongre kendiliğinden başlar.
-func _maybe_mandatory_congress() -> void:
-	var peer_id := current_turn_peer_id()
-	if not congress_enabled or peer_id == -1 or game_finished or congress_active or not PartyManager.is_leader(peer_id):
-		return
-	if PartyManager.is_independent(peer_id):
-		return
-	if elections_since_congress(peer_id) >= CONGRESS_MAX_ELECTIONS:
-		_run_congress(peer_id, "mandatory")
-
-func _run_congress(pid: int, kind: String, requester: int = -1) -> void:
-	var result := _compute_congress(pid, kind, requester)
-	var candidates: Array = result["candidates"]
-	var winner: Dictionary = candidates[int(result["winner"])]
-	var party_name := String(result["party"])
-	var old_leader := pid
-	var member := PartyManager.deputy_of(pid)
-	var has_human := not MultiplayerManager.is_bot(pid) or member != -1
-	var text := ""
-	if bool(winner.get("incumbent", false)):
-		text = L.t("%s KONGRESİ: %s genel başkanlığını korudu.") % [party_name, PoliticianPresets.display_name(pid)]
-		_congress_info(pid)["elections"] = 0
-		_congress_info(pid).erase("bot_due")
-		_congress_info(pid)["share"] = float(last_vote_shares.get(pid, 0.0))
-		if requester != -1:
-			text += L.t(" Kongre isteyen %s kaybetti.") % PoliticianPresets.display_name(requester)
-	elif int(winner.get("peer", -1)) == requester and requester != -1:
-		# Eski başkan (oyuncu) geri döndü: bot başkan siyasetten çekilir.
-		_rekey_party(old_leader, requester, -1)
-		_remove_bot_leader(old_leader)
-		_congress_info(requester)["elections"] = 0
-		_congress_info(requester)["share"] = float(last_vote_shares.get(requester, 0.0))
-		_congress_info(requester).erase("member_share")
-		text = L.t("%s KONGRESİ: %s genel başkanlığa geri döndü!") % [party_name, PoliticianPresets.display_name(requester)]
-	else:
-		var person: Dictionary = winner["_person"]
-		var new_politician := PoliticianPresets.make(person["first_name"], person["surname"], String(winner["_background"]),
-			person["gender"],
-			"", AvatarCatalog.random(person["gender"], _rng.randi()))
-		if MultiplayerManager.is_bot(old_leader):
-			# Bot başkan değişti: aynı bot yeni bir siyasetçi olur.
-			PartyManager.set_politician_host(old_leader, new_politician)
-			GovernmentManager.scores[old_leader] = 0
-			credibility[old_leader] = CREDIBILITY_START
-			_congress_info(old_leader)["elections"] = 0
-			_congress_info(old_leader)["share"] = float(last_vote_shares.get(old_leader, 0.0))
-			text = L.t("%s KONGRESİ: %s yeni genel başkan seçildi.") % [party_name, PoliticianPresets.display_name(old_leader)]
-		else:
-			# Oyuncu başkanlığı kaybetti: yeni bot başkan gelir, oyuncu ÜYE olur.
-			var bot := MultiplayerManager.add_leader_bot(String(winner["name"]))
-			PartyManager.set_politician_host(bot, new_politician)
-			turn_order.append(bot)
-			_place_after(bot, old_leader)
-			inventories[bot] = []
-			funds[bot] = float(GameRules.FUNDS_PER_ROUND)
-			credibility[bot] = CREDIBILITY_START
-			var share := float(last_vote_shares.get(old_leader, 0.0))
-			_rekey_party(old_leader, bot, old_leader)
-			_congress_info(bot)["elections"] = 0
-			_congress_info(bot)["share"] = share
-			_congress_info(bot)["member_share"] = share
-			text = L.t("%s KONGRESİ: %s genel başkanlığı kaybetti! Yeni genel başkan %s. %s partide üye olarak kalıyor.") % [
-				party_name, PoliticianPresets.display_name(old_leader), PoliticianPresets.display_name(bot),
-				PoliticianPresets.display_name(old_leader)]
-	for key in party_congress.keys():
-		if int(key) == pid or int(key) == party_of(pid):
-			party_congress[key].erase("bot_due")
-	# Gösteri herkesin ekranında oynar; o süre boyunca (sonuç gazetesi dahil)
-	# tur akışı durur.
-	var duration := congress_duration(has_human)
-	_congress_time_left = duration + GameRules.ELECTION_NIGHT_PAPER
-	congress_active = true
-	var show := result.duplicate(true)
-	for c in show["candidates"]:
-		c.erase("_person")
-		c.erase("_background")
-	show["duration"] = duration
-	PartyManager.broadcast()
-	_push_state({"type": "congress", "peer_id": int(result["pid"]) if PartyManager.parties.has(int(result["pid"])) else -1,
-		"congress": show, "message": text}, true)
-
-## YENİDEN KATILMA: oyuncunun bütün kayıtları eski peer id'den yenisine taşınır.
 func rekey_player(old_id: int, new_id: int) -> void:
 	if PartyManager.parties.has(old_id):
 		_rekey_party(old_id, new_id, PartyManager.deputy_of(old_id))
@@ -4896,46 +4318,7 @@ func send_full_state(peer_id: int) -> void:
 	if MultiplayerManager.is_host and not _is_local_only():
 		_receive_state.rpc_id(peer_id, _pack_state(true), {"type": "full"})
 
-## Kongreyi kaybeden bot başkan oyundan çıkar (parti oyuncuya döndü).
-func _remove_bot_leader(bot: int) -> void:
-	for table in [inventories, funds, credibility]:
-		table.erase(bot)
-	var idx := turn_order.find(bot)
-	if idx != -1:
-		_remove_from_turn_order(idx)
-	PartyManager.politicians.erase(bot)
-	MultiplayerManager.remove_leader_bot(bot)
-
-## Seçimden sonra: her partinin son kongreden beri geçen seçim sayısı artar.
-func _count_congress_elections() -> void:
-	for pid in party_ids():
-		if PartyManager.is_independent(int(pid)):
-			continue
-		var info := _congress_info(int(pid))
-		info["elections"] = int(info.get("elections", 0)) + 1
-		# BOT, SEÇİMDEN OLUMLU ÇIKTIYSA (oyu arttıysa) sırası gelince kongreye
-		# gider: başarının ardından iktidarını tazeler.
-		var gained := float(last_vote_shares.get(pid, 0.0)) > float(previous_vote_shares.get(pid, INF))
-		info["bot_due"] = MultiplayerManager.is_bot(int(pid)) and gained
-
-## Kongre gösterisi bitti: tur akışı yeniden başlar.
-func _finish_congress_show() -> void:
-	_congress_time_left = 0.0
-	congress_active = false
-	_push_state({"type": "congress_end"})
-
 ## Sıradaki yerini değiştirir: peer, anchor'un hemen ardından oynar.
-func _place_after(peer_id: int, anchor: int) -> void:
-	var current := current_turn_peer_id()
-	var idx := turn_order.find(peer_id)
-	if idx == -1:
-		return
-	turn_order.remove_at(idx)
-	turn_order.insert(turn_order.find(anchor) + 1, peer_id)
-	var now := turn_order.find(current)
-	if now != -1:
-		current_turn_index = now
-
 func _remove_from_turn_order(idx: int) -> void:
 	var was_current := idx == current_turn_index
 	turn_order.remove_at(idx)
@@ -4958,9 +4341,9 @@ func _rekey_party(old_id: int, new_id: int, new_member: int) -> void:
 	if voter_base.has(old_id):
 		voter_base[new_id] = voter_base[old_id]
 		voter_base.erase(old_id)
-	for table in [populism, turmoil, law_rounds, congress_rounds,
+	for table in [populism, turmoil, law_rounds,
 			miting_fatigue, election_groups,
-			national_list, last_seats, election_seats, last_vote_shares, previous_vote_shares, party_congress]:
+			national_list, last_seats, election_seats, last_vote_shares, previous_vote_shares]:
 		if table.has(old_id):
 			table[new_id] = table[old_id]
 			table.erase(old_id)
@@ -4973,9 +4356,6 @@ func _rekey_party(old_id: int, new_id: int, new_member: int) -> void:
 			if entry.has(old_id):
 				entry[new_id] = entry[old_id]
 				entry.erase(old_id)
-	for politician in former_parties.keys():
-		if int(former_parties[politician].get("party", -1)) == old_id:
-			former_parties[politician]["party"] = new_id
 	for entry in economy.get("investments", []):
 		if int(entry.get("party", -1)) == old_id:
 			entry["party"] = new_id
@@ -5001,10 +4381,7 @@ func _pack_state(include_results: bool) -> Dictionary:
 		"constitution_rounds": constitution_rounds,
 		"populism": populism,
 		"early_requests": early_requests,
-		"congress_rounds": congress_rounds,
 		"previous_vote_shares": previous_vote_shares,
-		"party_congress": party_congress,
-		"congress_active": congress_active,
 		"agenda": agenda,
 		"crisis": crisis,
 		"polls": polls,
@@ -5030,7 +4407,6 @@ func _pack_state(include_results: bool) -> Dictionary:
 		"province_profiles": province_profiles,
 		"miting_fatigue": miting_fatigue,
 		"election_groups": election_groups,
-		"former_parties": former_parties,
 		"economy": economy,
 		"disaster": disaster,
 		"approval": approval,
@@ -5071,10 +4447,7 @@ func _apply_state(state: Dictionary) -> void:
 	constitution_rounds = state.get("constitution_rounds", {})
 	populism = state.get("populism", {})
 	early_requests = state.get("early_requests", {})
-	congress_rounds = state.get("congress_rounds", {})
 	previous_vote_shares = state.get("previous_vote_shares", {})
-	party_congress = state.get("party_congress", {})
-	congress_active = bool(state.get("congress_active", false))
 	agenda = state.get("agenda", {})
 	crisis = state.get("crisis", {})
 	polls = state.get("polls", {})
@@ -5103,7 +4476,6 @@ func _apply_state(state: Dictionary) -> void:
 	organizations = state.get("organizations", {})
 	miting_fatigue = state.get("miting_fatigue", {})
 	election_groups = state.get("election_groups", {})
-	former_parties = state.get("former_parties", {})
 	# Eski sürüm durumunda ekonomi yoktur: güvenli başlangıç değerleri.
 	economy = Economy.normalized(state.get("economy", {}))
 	disaster = state.get("disaster", {})
@@ -5189,8 +4561,6 @@ func _emit_post_event(event: Dictionary) -> void:
 	if type == "election":
 		GameLog.note_election()
 		election_completed.emit()
-	if type == "congress":
-		congress_started.emit(event.get("congress", {}))
 	inventories_updated.emit()
 	if type in ["full", "player_left", "player_away", "player_back", "party_change"]:
 		turn_order_updated.emit()

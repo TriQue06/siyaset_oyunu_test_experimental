@@ -8,7 +8,7 @@ extends Node
 ##     iyi etkisi artar, kötüsü azalır.
 ##   - OLUMSUZ (0.0.232): PARA CEZASI kasanın PENALTY_SHARE'ini siler; PARTİ İÇİ
 ##     KARIŞIKLIK oyuncunun kendi partisinde iç karışıklık çıkarır.
-##   - PARA BONUSU     : zayıf +FUNDS_BONUS_WEAK, güçlü +FUNDS_BONUS_STRONG para.
+##   - BAĞIŞ KAMPANYASI: tek kart, kasaya FUNDS_BONUS_AMOUNT ekler.
 ## MİTİNG, YATIRIM, GENSORU kart değil, hamle; türleri hamlenin kimliği olarak durur.
 ##   - MİTİNG    : seçilen ilde seçmen kazandırır.
 ##   - YATIRIM   : sadece hükümet partilerine gelir; seçilen ile yatırım.
@@ -46,7 +46,6 @@ const EARLY_ELECTION_CARD_TYPE := "erken_secim"
 ## Hedefsiz kartlar: çift tıkla oynanır (0.0.323).
 const POPULISM_CARD_TYPE := "populizm"
 const FUNDS_BONUS_CARD_TYPE := "bagis_kampanyasi"
-const FUNDS_BONUS_STRONG_CARD_TYPE := "bagis_kampanyasi_guclu"
 ## Şans kartının olumsuz türleri (çekildiği an uygulanır).
 const PENALTY_CARD_TYPE := "para_cezasi"
 const SELF_TURMOIL_CARD_TYPE := "parti_ici_karisiklik"
@@ -89,7 +88,6 @@ const CARD_TYPES: Array[String] = [
 	"karalama",
 	"populizm",
 	"bagis_kampanyasi",
-	"bagis_kampanyasi_guclu",
 	"para_cezasi",
 	"parti_ici_karisiklik",
 	"anket",
@@ -128,7 +126,6 @@ const CARD_ART_ALIAS := {
 	"kaset": "steal_medium",
 	"isyan": "gensoru",
 	"erken_secim": "gensoru",
-	"bagis_kampanyasi_guclu": "bagis_kampanyasi",
 	"para_cezasi": "steal_medium",
 	"parti_ici_karisiklik": "gensoru",
 }
@@ -232,7 +229,7 @@ func needs_province_target(card_type: String) -> bool:
 
 ## Hedef gerektirmeyen bonus kart mı? (popülizm, bağış kampanyası)
 func is_self_card(card_type: String) -> bool:
-	return card_type in [POPULISM_CARD_TYPE, FUNDS_BONUS_CARD_TYPE, FUNDS_BONUS_STRONG_CARD_TYPE,
+	return card_type in [POPULISM_CARD_TYPE, FUNDS_BONUS_CARD_TYPE,
 		EARLY_ELECTION_CARD_TYPE, POLL_CARD_TYPE]
 
 ## Meclise sunulan (oylanan) kart mı?
@@ -350,8 +347,6 @@ func card_short_title(card_type: String) -> String:
 			return L.t("POPÜLİZM\nBONUSU")
 		"bagis_kampanyasi":
 			return L.t("BAĞIŞ\nKAMPANYASI")
-		"bagis_kampanyasi_guclu":
-			return L.t("BÜYÜK BAĞIŞ\nKAMPANYASI")
 		"para_cezasi":
 			return L.t("PARA\nCEZASI")
 		"parti_ici_karisiklik":
@@ -392,8 +387,6 @@ func card_title(card_type: String) -> String:
 			return L.t("Parti İçi Karışıklık")
 		"anket":
 			return L.t("Anket")
-		"bagis_kampanyasi_guclu":
-			return L.t("Büyük Bağış Kampanyası")
 		"gensoru":
 			return L.t("Gensoru")
 		"miting":
@@ -457,8 +450,6 @@ func _card_effect_text(card_type: String) -> String:
 			return L.t("OLUMSUZ, ANINDA ETKİ: kendi partinde iç karışıklık çıkar; ulusal desteğin düşer, karışıklık birikirse parti bölünebilir.")
 		POLL_CARD_TYPE:
 			return L.t("Ülke geneli anket: kullandığın an partilerin oy oranlarını yalnız sen görürsün; partilere dokunup \"Son anket\"e bak. Seçime kadar kalır.\nSeçmek için dokun, tekrar dokun: kullan.")
-		FUNDS_BONUS_STRONG_CARD_TYPE:
-			return L.t("ANINDA ETKİ: büyük bir bağış kampanyası, kasana hemen %s girer.") % GameRules.cost_text(GameRules.FUNDS_BONUS_STRONG)
 		EARLY_ELECTION_CARD_TYPE:
 			return L.t("Meclise erken seçim önerisi sunarsın; kabul edilirse dönem sonunda sandığa gidilir.\nSeçmek için dokun, tekrar dokun: kullan.")
 		CENSURE_CARD_TYPE:
@@ -473,5 +464,5 @@ func _card_effect_text(card_type: String) -> String:
 		POPULISM_CARD_TYPE:
 			return L.t("Kullandığın an başlar: bu dönem boyunca hamlelerin çok daha etkili, kötü sonuçlar hafifler.")
 		FUNDS_BONUS_CARD_TYPE:
-			return L.t("ANINDA ETKİ: bağış kampanyası, kasana hemen %s girer.") % GameRules.cost_text(GameRules.FUNDS_BONUS_WEAK)
+			return L.t("ANINDA ETKİ: bağış kampanyası, kasana hemen %s girer.") % GameRules.cost_text(GameRules.FUNDS_BONUS_AMOUNT)
 	return ""

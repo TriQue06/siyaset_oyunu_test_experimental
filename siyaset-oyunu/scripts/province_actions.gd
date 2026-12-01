@@ -59,6 +59,7 @@ var province_id := ""
 var tab := ""
 var _miting_tier := CardManager.DEFAULT_MITING_TIER
 var _focus: Array = []
+var _focus_initialized := false
 ## Karalama kararı: -1 = sakla (karalama ayrı kart, bkz. 0.0.237).
 var _smear := -1
 var _invest_tier := CardManager.DEFAULT_TIER
@@ -132,6 +133,7 @@ func open(p_province: String) -> void:
 func _reset_miting() -> void:
 	_miting_tier = CardManager.DEFAULT_MITING_TIER
 	_focus = []
+	_focus_initialized = false
 	_smear = -1
 
 func close() -> void:
@@ -528,8 +530,26 @@ func _build_miting() -> void:
 	var slots := CardManager.miting_focus_slots(me, province_id)
 	var profile := CardManager.province_profile(province_id)
 	var ranked := VoterGroups.groups_by_population(profile)
-	if _focus.is_empty():
+	if not _focus_initialized:
 		_focus = ranked.slice(0, slots)
+		_focus_initialized = true
+	var presets := HBoxContainer.new()
+	presets.add_theme_constant_override("separation", 5)
+	for reinforce in [false, true]:
+		var button := _button()
+		button.custom_minimum_size = Vector2(0, 30)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var preset := CardManager.miting_preset_focus(me, province_id, reinforce)
+		var active := _focus.size() == slots and preset.all(func(group): return _focus.has(group))
+		var color := C_TEAL if active else C_SLOT
+		_skin(button, color, color.darkened(0.25), 8, 2, active)
+		var title := L.t("Tabanını sağlamlaştır") if reinforce else L.t("Yeni seçmen kazan")
+		_two_lines(button, title, 11, Color.WHITE if active else C_INK, "", 0, C_INK, false)
+		button.pressed.connect(func():
+			_focus = preset.duplicate()
+			refresh())
+		presets.add_child(button)
+	_body.add_child(presets)
 	var counter := HBoxContainer.new()
 	counter.add_theme_constant_override("separation", 4)
 	counter.size_flags_vertical = Control.SIZE_SHRINK_CENTER

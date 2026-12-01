@@ -423,13 +423,13 @@ func _initialize() -> void:
 	print("")
 	print("=== 10) YENI KARTLAR VE KURALLAR ===")
 	new_game({1: groups(["isveren", "dindar"]), 2: groups(["isci", "ilerici"])})
-	check("tur basina para 30 (hukumet 40)", GameRules.FUNDS_PER_ROUND == 30 and GameRules.FUNDS_PER_ROUND_GOVERNMENT == 40)
+	check("temel sira geliri 30", GameRules.FUNDS_PER_ROUND == 30)
 	check("yasa gecirmek +5 puan", cm.law_pass_score(false) == 5 and cm.law_pass_score(true) == 5)
 	check("bakanlik +1, yardimcilik +2, basbakanlik +3", GovernmentPresets.MINISTRY_POINTS == 1 \
 		and GovernmentPresets.DEPUTY_PM_POINTS == 2 and GovernmentPresets.PM_POINTS == 3)
 	cm.funds[1] = 0.0
-	cm._apply_card_effect(1, "bagis_kampanyasi_guclu")
-	check("guclu bagis kampanyasi +60", near(cm.funds_of(1), cm.funds_bonus_amount(1, true)) and GameRules.FUNDS_BONUS_STRONG == 60)
+	cm._apply_instant(1, "bagis_kampanyasi")
+	check("tek bagis kampanyasi +25", near(cm.funds_of(1), 25.0) and not cm._draw_weights(1).has("bagis_kampanyasi_guclu"))
 	check("bonus kart oyundan kalkti", not cm._draw_weights(1).has("bonus_kart"))
 	check("0.0.323: kart calma oyundan kalkti", not cm._draw_weights(1).has("kart_calma"))
 	var bot_name_lengths := {}

@@ -100,22 +100,20 @@ func _initialize() -> void:
 	# 0.0.328: KART PAZARI (ek kart çekme yerine): taban fiyat + tur başına zam.
 	check("ek kart cekme kalkti", not cm.has_method("extra_draw") and not cm.has_method("can_extra_draw"))
 	check("el en fazla 7 kart", cm.MAX_HAND_SIZE == 7)
-	check("0.0.335: lobi zammi secim basina 0 / 10 / 20, varsayilan 10", mm.WORLD_OPTIONS["card_price_step"] == [0.0, 10.0, 20.0]
-		and is_equal_approx(float(mm.WORLD_DEFAULTS["card_price_step"]), 10.0))
-	check("taban fiyatlar", is_equal_approx(cm.SHOP_PRICES["anket"], 10.0) and is_equal_approx(cm.SHOP_PRICES["populizm"], 15.0)
-		and is_equal_approx(cm.SHOP_PRICES["steal_strong"], 45.0) and is_equal_approx(cm.SHOP_PRICES["steal_weak"], 10.0)
-		and is_equal_approx(cm.SHOP_PRICES["isyan"], 25.0) and is_equal_approx(cm.SHOP_PRICES["kaset"], 40.0)
-		and is_equal_approx(cm.SHOP_PRICES["karalama"], 15.0))
+	check("lobi zammi secim basina 0 / 5 / 10, varsayilan 5", mm.WORLD_OPTIONS["card_price_step"] == [0.0, 5.0, 10.0]
+		and is_equal_approx(float(mm.WORLD_DEFAULTS["card_price_step"]), 5.0))
+	check("taban fiyatlar", cm.SHOP_PRICES == {"anket": 5.0, "steal_weak": 7.5, "karalama": 12.5,
+		"populizm": 15.0, "isyan": 20.0, "kaset": 35.0, "steal_strong": 37.5})
 	var hold_elections: int = cm.elections_held
 	cm.elections_held = 0
-	check("secim olmadan taban fiyat", is_equal_approx(cm.shop_price("karalama"), 15.0))
+	check("secim olmadan taban fiyat", is_equal_approx(cm.shop_price("karalama"), 12.5))
 	cm.elections_held = 2
-	check("her secim 10 milyon zam (2 secim: 15 + 20)", is_equal_approx(cm.shop_price("karalama"), 35.0), str(cm.shop_price("karalama")))
-	mm.world_settings["card_price_step"] = 20.0
-	check("zam 20 secilince 2 secim: 15 + 40", is_equal_approx(cm.shop_price("karalama"), 55.0))
-	mm.world_settings["card_price_step"] = 0.0
-	check("zam 0: fiyat sabit", is_equal_approx(cm.shop_price("karalama"), 15.0))
+	check("varsayilan zam: 12,5 + 10", is_equal_approx(cm.shop_price("karalama"), 22.5))
 	mm.world_settings["card_price_step"] = 10.0
+	check("zam 10 secilince 12,5 + 20", is_equal_approx(cm.shop_price("karalama"), 32.5))
+	mm.world_settings["card_price_step"] = 0.0
+	check("zam 0: fiyat sabit", is_equal_approx(cm.shop_price("karalama"), 12.5))
+	mm.world_settings["card_price_step"] = 5.0
 	cm.elections_held = hold_elections
 	check("ilk secimden once vekil calma ve ic karisiklik pazarda yok", not cm.shop_cards(1).has("steal_strong")
 		and not cm.shop_cards(1).has("isyan") and cm.shop_cards(1).has("karalama"))
@@ -123,10 +121,10 @@ func _initialize() -> void:
 	var hold_hand: Array = (cm.inventories.get(1, []) as Array).duplicate()
 	cm.inventories[1] = []
 	cm.funds[1] = 100.0
-	var price: float = cm.shop_price("anket")
-	cm._apply_buy(1, "anket")
-	cm._apply_buy(1, "anket")
-	check("pazardan kart alinir, kasadan duser, sirada adet siniri yok", cm.inventories[1].count("anket") == 2
+	var price: float = cm.shop_price("karalama")
+	cm._apply_buy(1, "karalama")
+	cm._apply_buy(1, "karalama")
+	check("pazardan kart alinir, kasadan duser, sirada adet siniri yok", cm.inventories[1].count("karalama") == 2
 		and is_equal_approx(cm.funds_of(1), 100.0 - 2.0 * price), str(cm.funds_of(1)))
 	cm.funds[1] = 1.0
 	check("para yetmezse alinmaz", not cm.can_buy_card(1, "karalama"))
@@ -151,13 +149,11 @@ func _initialize() -> void:
 	var before_miting: float = cm.funds_of(1)
 	cm._apply_miting_move(1, province, 0.0, [], 0)
 	check("kucuk miting 10 milyon", is_equal_approx(before_miting - cm.funds_of(1), 10.0))
-	cm._apply_miting_move(1, province, 0.0, [], 2)
+	cm._apply_miting_move(1, province, 0.0, [], cm.LARGE_MITING_TIER)
 	check("buyuk miting 25 milyon", is_equal_approx(before_miting - cm.funds_of(1), 35.0))
-	cm._apply_miting_move(1, province, 0.0, [], 1)
-	check("orta miting 15 milyon", is_equal_approx(before_miting - cm.funds_of(1), 50.0))
 	for extra in 4:
 		cm._apply_miting_move(1, province, 0.0, [], 0)
-	check("para yettikce miting sinirsiz (7 miting)", is_equal_approx(before_miting - cm.funds_of(1), 90.0))
+	check("para yettikce miting sinirsiz (6 miting)", is_equal_approx(before_miting - cm.funds_of(1), 75.0))
 	cm.funds[2] = 5.0
 	give_turn(2)
 	cm._apply_draw(2)
@@ -359,7 +355,7 @@ func _initialize() -> void:
 	var smear_funds: float = cm.funds_of(1)
 	cm._apply_miting_move(1, home, 0.0, [], 1, 2)
 	check("karalamali miting: kart dustu, karalamanin bedeli yok", cm.inventories[1].is_empty()
-		and is_equal_approx(smear_funds - cm.funds_of(1), 15.0))
+		and is_equal_approx(smear_funds - cm.funds_of(1), cm.miting_tier_cost(1)))
 	cm.inventories[1] = [cp.PROPAGANDA_CARD_TYPE]
 	check("karalama karti tek basina da oynanabilir", cm.can_play_card(1, cp.PROPAGANDA_CARD_TYPE, 2, home))
 	check("iptal edilen hazirlik kart tuketmez", cm.inventories[1].size() == 1)

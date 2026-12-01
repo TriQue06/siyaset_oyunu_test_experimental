@@ -53,10 +53,9 @@ static func build(peer_id: int, my_id: int, on_action: Callable = Callable(), wi
 	box.add_child(PopupKit.header(title, sub, PartyBadge.build(party, Vector2(40, 40), 64), on_close))
 	# GENEL BAŞKANIN PROFİLİ: eski mesleği.
 	var leader_id := CardManager.party_of(peer_id) if not independent else peer_id
-	var job := PoliticianPresets.title(PoliticianPresets.background_of(leader_id))
 	if not PartyManager.politicians.get(leader_id, {}).is_empty():
 		var who := L.t("Bağımsız siyasetçi") if independent else L.t("Genel başkan %s") % PoliticianPresets.display_name(leader_id)
-		var line := L.t("%s · eski meslek: %s") % [who, job] if job != "" else who
+		var line := who
 		var note := PopupKit.note(line, color.lightened(0.45), _text_width())
 		# Portresi olan siyasetçide (bkz. ContentPacks) resim satırın solunda.
 		var portrait := PoliticianPresets.portrait_of(leader_id)
@@ -114,32 +113,9 @@ static func _actions(peer_id: int, my_id: int, on_action: Callable) -> Control:
 	var notes: Array = []
 	if peer_id != my_id and CardManager.party_of(peer_id) != CardManager.party_of(my_id):
 		return null  # başka partiye özel işlem yok (soruşturma 0.0.238'de kalktı)
-	var pid := CardManager.party_of(my_id)
-	if PartyManager.is_independent(my_id):
-		list.append([L.t("Yeni Parti Kur · %s") % GameRules.cost_text(CardManager.FOUND_PARTY_COST), "found", CardManager.can_found_party(my_id), false])
-		notes.append(L.t("Bağımsızken teşkilatsız miting yapabilirsin; mitingler güvenilirliğini artırır. Parti kurarsan şu an %d ilde teşkilatla başlarsın.") %
-			mini(CardManager.FOUND_ORG_MAX, int(CardManager.credibility_of(my_id) / CardManager.FOUND_ORG_PER_CREDIBILITY)))
-		var former: Dictionary = CardManager.former_parties.get(my_id, {})
-		var moving := CardManager.former_org_count(my_id)
-		if moving > 0:
-			notes.append(L.t("Eski partin %s'nin %d teşkilatından %d tanesi yeni partine geçer; beklersen bu sayı azalır.") % [
-				String(former.get("name", "")), CardManager.former_org_source(my_id).size(), moving])
-	elif CardManager.is_party_member(my_id):
-		# 0.0.260: kongre şimdilik kapalı (CardManager.congress_enabled).
-		if CardManager.congress_enabled:
-			list.append([L.t("Kongre İste · %s") % GameRules.cost_text(CardManager.CONGRESS_REQUEST_COST), "congress", CardManager.can_request_congress(my_id), false])
+	if CardManager.is_party_member(my_id):
 		list.append([L.t("Partiden İstifa Et"), "resign", CardManager.can_resign(my_id), true])
 		notes.append(L.t("Partinin üyesisin: sadece miting yapabilirsin (partine ve güvenilirliğine yazar). Parti hükümetteyse başkanla aynı puanı alırsın."))
-		var reason := CardManager.congress_block_reason(my_id)
-		if CardManager.congress_enabled and reason != "":
-			notes.append(L.t("Kongre: ") + reason)
-	else:
-		if CardManager.congress_enabled:
-			list.append([L.t("Kongreye Git · %s") % GameRules.cost_text(CardManager.CONGRESS_COST), "congress", CardManager.can_hold_congress(my_id), false])
-		if CardManager.congress_enabled:
-			var left := CardManager.CONGRESS_MAX_ELECTIONS - CardManager.elections_since_congress(pid)
-			notes.append(L.t("Zorunlu kongreye %s. Partideki gücün %s: güçlüysen rakip az çıkar.") % [
-				L.t("bu seçimden sonra sıran gelince gidilecek") if left <= 0 else L.t("%d seçim kaldı") % left, EffectWords.strength(CardManager.congress_strength(pid))])
 	if list.is_empty():
 		return null
 	var box := VBoxContainer.new()

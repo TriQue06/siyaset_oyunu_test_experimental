@@ -34,7 +34,21 @@ static func make(p_card_type: String, size_px: Vector2, with_text: bool = false)
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+## Paketler çerçevesiz: şeffaf zeminli paket görseli olduğu gibi çizilir.
+func _is_plain() -> bool:
+	return CardPresets.PACKS.has(card_type)
+
 func _ready() -> void:
+	if _is_plain():
+		_art = TextureRect.new()
+		_art.texture = CardPresets.get_card_texture(card_type)
+		_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_art)
+		return
 	_art_clip = Panel.new()
 	_art_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
@@ -137,6 +151,8 @@ func _title_font_size(room: float, height: float) -> int:
 
 ## Altın çerçeve: koyu alt kalınlık + altın gövde + üstte açık parlama.
 func _draw() -> void:
+	if _is_plain():
+		return
 	var r := int(size.x * 0.1)
 	var lip := StyleBoxFlat.new()
 	lip.bg_color = GOLD_EDGE

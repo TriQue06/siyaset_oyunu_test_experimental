@@ -305,7 +305,20 @@ func _ware(card_type: String, pos: Vector2, size_px: Vector2, tilt: float, sold:
 	group.pivot_offset = size_px * Vector2(0.5, 1.0)
 	group.rotation_degrees = tilt
 	# Hafif gölge (kartın altında kalır; kart kalkınca gölge yerinde durur).
+	# Paketin gölgesi kendi silüetinden (şeffaf zeminli görsel).
+	if CardPresets.PACKS.has(card_type):
+		var silhouette := TextureRect.new()
+		silhouette.texture = CardPresets.get_card_texture(card_type)
+		silhouette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		silhouette.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		silhouette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		silhouette.modulate = Color(0, 0, 0, 0.32)
+		silhouette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		silhouette.position = Vector2(_px(5), _px(7))
+		silhouette.size = size_px
+		group.add_child(silhouette)
 	var shadow := Panel.new()
+	shadow.visible = not CardPresets.PACKS.has(card_type)
 	var shadow_style := StyleBoxFlat.new()
 	shadow_style.bg_color = Color(0, 0, 0, 0.22)
 	shadow_style.set_corner_radius_all(int(_px(9)))

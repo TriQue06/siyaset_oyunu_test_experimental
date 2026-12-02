@@ -1097,7 +1097,7 @@ static func choose_vote(bot: int) -> int:
 ##     hemen üstüne çıkarmak (rakibi meclisten atmak, vekillerini paylaşmak).
 ##   - KAZANAN HEPSİNİ ALIR: bot çok ilde birinciyse ve bu sayım ona vekil
 ##     kazandıracaksa (az ilde birinci rakipler ezilir).
-##   - Hare: küçük parti (%20 altı) daha orantılı sayım ister.
+##   - Kazanan hepsini alır kaybettiriyorsa D'Hondt'a dönmek ister.
 ## Teklif ancak meclisin 2/3'ünün EVET demesi bekleniyorsa yapılır;
 ## insanların oyu bilinmez, sayılmaz.
 const CONSTITUTION_EVERY_ROUNDS := 4
@@ -1138,13 +1138,14 @@ static func _best_constitution(bot: int) -> Dictionary:
 		if new_threshold > threshold:
 			candidates.append({"threshold": new_threshold, "urgency": 1.3
 				+ float(GovernmentManager.seats_of(victim)) / _total_seats() * 4.0})
-	# 4) Sayım yöntemi: kazanan hepsini alır vekil kazandırıyorsa; küçük parti Hare.
+	# 4) Sayım yöntemi: kazanan hepsini alır vekil kazandırıyorsa ister, kaybettiriyorsa D'Hondt'a döner.
 	var wta_gain := wta_seat_gain(bot)
 	if MultiplayerManager.seat_method != ElectionModel.METHOD_WTA and wta_gain >= 10:
 		candidates.append({"threshold": threshold, "urgency": 0.8 + minf(2.0, float(wta_gain) / 40.0),
 			"seat_method": ElectionModel.METHOD_WTA})
-	elif share < 20.0 and MultiplayerManager.seat_method != ElectionModel.METHOD_HARE:
-		candidates.append({"threshold": threshold, "urgency": 0.8, "seat_method": ElectionModel.METHOD_HARE})
+	elif MultiplayerManager.seat_method == ElectionModel.METHOD_WTA and wta_gain <= -10:
+		candidates.append({"threshold": threshold, "urgency": 0.8 + minf(2.0, float(-wta_gain) / 40.0),
+			"seat_method": ElectionModel.METHOD_DHONDT})
 	var best := {}
 	for option in candidates:
 		var payload := {"threshold": float(option["threshold"]), "interval": MultiplayerManager.election_interval,
@@ -1206,16 +1207,13 @@ static func _constitution_vote(bot: int, payload: Dictionary = {}) -> int:
 		score -= threshold_delta   # baraj düşerse iyi
 	else:
 		score += threshold_delta * 0.5   # güvendeki parti: baraj yükselsin, rakip elensin
-	# SAYIM: en büyük parti "kazanan hepsini alır"ı sever, küçük partiler Hare'yi.
+	# SAYIM: il birinciliği çok olan "kazanan hepsini alır"ı sever.
 	var new_method := String(payload.get("seat_method", MultiplayerManager.seat_method))
 	if new_method != MultiplayerManager.seat_method:
 		if new_method == ElectionModel.METHOD_WTA or MultiplayerManager.seat_method == ElectionModel.METHOD_WTA:
 			# Kazanan hepsini alır: kendi il birinciliklerine göre kazanır mı kaybeder mi?
 			var gain := float(wta_seat_gain(bot)) * (1.0 if new_method == ElectionModel.METHOD_WTA else -1.0)
 			score += clampf(gain / 15.0, -3.0, 3.0)
-		elif share < 20.0:
-			var method_rank := {"hare": 0.0, "dhondt": 1.0}
-			score -= (float(method_rank.get(new_method, 1.0)) - float(method_rank.get(MultiplayerManager.seat_method, 1.0))) * 1.2
 	var interval_delta := new_interval - MultiplayerManager.election_interval
 	score += interval_delta * (1.0 if CardManager.is_government_party(bot) else -1.0)
 	if score > 0.4:

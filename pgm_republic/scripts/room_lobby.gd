@@ -57,6 +57,7 @@ var world_values: Dictionary = {}
 ## Düğmeli dünya ayarları (tur süresi, miting / yatırım sınırı): ayar -> düğmeler.
 var world_choice_buttons: Dictionary = {}
 var density_buttons: Array[Button] = []
+var method_buttons: Array[Button] = []
 var vote_time_buttons: Array[Button] = []
 ## Kural bölümleri: kimlik -> {"body": Control, "summary": Label, "header": Button}.
 var _sections: Dictionary = {}
@@ -322,6 +323,15 @@ func _build_rules() -> Control:
 	threshold_slider.step = MultiplayerManager.THRESHOLD_STEP
 	threshold_slider.value_changed.connect(func(value: float): MultiplayerManager.set_election_threshold(value))
 	vote_body.add_child(threshold_slider)
+	vote_body.add_child(_row_name(L.t("Sayım yöntemi")))
+	var method_row := _seg_row()
+	vote_body.add_child(method_row)
+	for method in ElectionModel.SEAT_METHODS:
+		var button := _seg_button(ElectionModel.method_title(method))
+		button.set_meta("value", method)
+		button.pressed.connect(func(): MultiplayerManager.set_seat_method(String(button.get_meta("value"))))
+		method_row.add_child(button)
+		method_buttons.append(button)
 
 	# SÜRELER
 	var time_body := _rule_section(box, "timing", "clock", L.t("Süreler"))
@@ -434,6 +444,8 @@ func _refresh_settings_display() -> void:
 		control.editable = owner
 	for button in density_buttons:
 		_mark_seg(button, is_equal_approx(float(button.get_meta("value")), float(settings["province_scale"])), not owner)
+	for button in method_buttons:
+		_mark_seg(button, String(button.get_meta("value")) == MultiplayerManager.seat_method, not owner)
 	for key in world_choice_buttons:
 		for button in world_choice_buttons[key]:
 			_mark_seg(button, button.get_meta("value") == settings[key], not owner)

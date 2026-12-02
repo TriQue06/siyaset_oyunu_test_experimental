@@ -3581,7 +3581,7 @@ func _redistribute_rebellion(actor: int, target: int) -> int:
 			weights[pid] = maxf(0.001, group_closeness(victim, int(pid)))
 	if weights.is_empty():
 		return 0
-	var allocation := ElectionModel.hare(weights, weights.keys(), seats)
+	var allocation := ElectionModel.largest_remainder(weights, weights.keys(), seats)
 	var moved := 0
 	for pid in allocation:
 		moved += _move_seats(victim, int(pid), int(allocation[pid]))

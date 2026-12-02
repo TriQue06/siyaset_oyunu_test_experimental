@@ -19,13 +19,20 @@ func run() -> void:
 			var seats := 0
 			for region in map["regions"]:
 				seats += int(region["seats"])
-			# 0.0.269: il başına en az 3 vekil; toplam yetmezse il başına 3 verilir.
-			var expected := maxi(150, 3 * (map["regions"] as Array).size())
-			check(seats == expected, "seat conservation seed %d scale %.2f (%d / %d)" % [seed_value, scale, seats, expected])
-			var min_ok := true
-			for region in map["regions"]:
-				min_ok = min_ok and int(region["seats"]) >= 3
-			check(min_ok, "her ilde en az 3 vekil seed %d scale %.2f" % [seed_value, scale])
+			# 0.0.351: toplam aynen korunur; il başına en az 3 vekil ancak toplam yetiyorsa.
+			check(seats == 150, "seat conservation seed %d scale %.2f (%d / 150)" % [seed_value, scale, seats])
+			if 150 >= 3 * (map["regions"] as Array).size():
+				var min_ok := true
+				for region in map["regions"]:
+					min_ok = min_ok and int(region["seats"]) >= 3
+				check(min_ok, "her ilde en az 3 vekil seed %d scale %.2f" % [seed_value, scale])
+			if seed_value == 1 and is_equal_approx(scale, 1.0):
+				# İl vekili 0: iller seçmenini korur, meclis yalnız ulusal listeden.
+				var empty: Dictionary = gen.generate(seed_value, scale, 0)
+				var zero_ok := true
+				for region in empty["regions"]:
+					zero_ok = zero_ok and int(region["seats"]) == 0 and int(region["electorate"]) > 0
+				check(zero_ok, "il vekili 0: her ilde 0 vekil, seçmen > 0")
 			counts.append(map["regions"].size())
 		for i in 3:
 			totals[i] += int(counts[i])

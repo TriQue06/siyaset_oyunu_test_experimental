@@ -48,8 +48,9 @@ static func allocate_seats(population: Array, seat_total: int = 300) -> Array:
 	var count := population.size()
 	var seats: Array = []
 	seats.resize(count)
-	seats.fill(MIN_SEATS)
-	var left := maxi(0, seat_total - MIN_SEATS * count)
+	var floor_each := MIN_SEATS if seat_total >= MIN_SEATS * count else 0
+	seats.fill(floor_each)
+	var left := maxi(0, seat_total - floor_each * count)
 	var total := 0.0
 	for p in population:
 		total += float(p)
@@ -63,7 +64,7 @@ static func allocate_seats(population: Array, seat_total: int = 300) -> Array:
 		remainders.append([exact - whole, i])
 	remainders.sort_custom(func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
 	var k := 0
-	while given < left:
+	while given < left and count > 0:
 		seats[remainders[k % count][1]] = int(seats[remainders[k % count][1]]) + 1
 		given += 1
 		k += 1

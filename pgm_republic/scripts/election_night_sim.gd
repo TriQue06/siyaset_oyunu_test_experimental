@@ -20,6 +20,10 @@ var province_seats: Dictionary = {}
 var total_seats: int = 0
 ## İllerden gelen vekil toplamı (ulusal liste hariç; sayım yüzdesi buna göre).
 var _province_total: int = 0
+## İlin sayımdaki ağırlığı: seçmen (vekil sayısı yerine, 0.0.351: il vekili 0
+## olabilir). Vekil birimi cinsinden (seçmen / VOTERS_PER_SEAT).
+var _weight: Dictionary = {}
+var _weight_total := 0.0
 ## peer_id -> ulusal listeden kazanılan vekil (bütün iller sayılınca eklenir).
 var _list_seats: Dictionary = {}
 
@@ -68,6 +72,15 @@ func setup(province_results: Dictionary, vote_shares: Dictionary, seats: Diction
 		province_seats[province_id] = n
 		total_seats += n
 	_province_total = total_seats
+	_weight.clear()
+	_weight_total = 0.0
+	var electorate: Dictionary = GameMap.electorate_counts() if Engine.get_main_loop() is SceneTree and (Engine.get_main_loop() as SceneTree).root.has_node("GameMap") else {}
+	for province_id in province_results.keys():
+		var wv := float(electorate.get(province_id, 0)) / CountryGenerator.VOTERS_PER_SEAT
+		if wv <= 0.0:
+			wv = maxf(1.0, float(province_seats[province_id]))
+		_weight[province_id] = wv
+		_weight_total += wv
 	# Ulusal liste = kesin vekil − illerden gelen vekil.
 	_list_seats.clear()
 	for peer_id in ids.keys():
@@ -123,14 +136,14 @@ func progress(province_id: String, t: float) -> float:
 			var mid := (lo + hi) * 0.5
 			var total := 0.0
 			for id in province_ids:
-				var n := float(province_seats[id])
+				var n := float(_weight.get(id, 1.0))
 				total += minf(1.0, mid * (0.15 + 12.0 / pow(maxf(1, n), 1.2))) * n
-			if total / maxf(1, _province_total) < opened:
+			if total / maxf(1.0, _weight_total) < opened:
 				lo = mid
 			else:
 				hi = mid
 		for id in province_ids:
-			var n := float(province_seats[id])
+			var n := float(_weight.get(id, 1.0))
 			_progress_cache[id] = 1.0 if clock >= 18 else (0.0 if clock <= 0 else minf(1, (lo + hi) * 0.5 * (0.15 + 12.0 / pow(maxf(1, n), 1.2))))
 	return float(_progress_cache.get(province_id, 0.0))
 
@@ -180,7 +193,7 @@ func sample(t: float) -> Dictionary:
 	for province_id in province_ids:
 		var c := progress(province_id, t)
 		var shares := province_shares(province_id, t, c)
-		var w: float = float(province_seats[province_id]) * maxf(0.000001, c)
+		var w: float = float(_weight.get(province_id, 1.0)) * maxf(0.000001, c)
 		weight += w
 		for peer_id in peer_ids:
 			national[peer_id] = float(national[peer_id]) + float(shares[peer_id]) * w
@@ -189,7 +202,7 @@ func sample(t: float) -> Dictionary:
 	if weight > 0.0:
 		for peer_id in peer_ids:
 			national[peer_id] = float(national[peer_id]) / weight
-			var settle := clampf((weight / maxf(1, _province_total) - 0.85) / 0.15, 0, 1)
+			var settle := clampf((weight / maxf(1.0, _weight_total) - 0.85) / 0.15, 0, 1)
 			national[peer_id] = lerpf(float(national[peer_id]), float(_final_shares.get(peer_id, 0)), settle)
 			if float(national[peer_id]) >= threshold:
 				eligible.append(peer_id)
@@ -218,7 +231,7 @@ func sample(t: float) -> Dictionary:
 	for peer_id in live_list:
 		seats[peer_id] = int(seats.get(peer_id, 0)) + int(live_list[peer_id])
 	return {
-		"counted": 0.0 if t <= 0 else weight / float(maxi(1, _province_total)) * 100.0,
+		"counted": 0.0 if t <= 0 else weight / maxf(1.0, _weight_total) * 100.0,
 		"national": national, "eligible": eligible, "seats": seats, "provinces": provinces,
 	}
 

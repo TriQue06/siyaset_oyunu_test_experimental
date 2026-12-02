@@ -142,6 +142,10 @@ const PLAY_POP_DURATION := 0.18   # ortada küçülüp "puf" kaybolma
 var _constitution_threshold: float = 0.0
 var _constitution_interval: float = GameRules.DEFAULT_ELECTION_INTERVAL
 var _constitution_threshold_label: Label
+var _constitution_province_seats := 0
+var _constitution_national_seats := 0
+var _constitution_province_label: Label
+var _constitution_national_label: Label
 var _constitution_interval_label: Label
 var _constitution_button: Button
 var _constitution_method: String = "dhondt"
@@ -1924,7 +1928,8 @@ func _format_threshold(value: float) -> String:
 ## Anayasa paketi meclise sunulur (2/3 gerekir).
 func _on_constitution_pressed() -> void:
 	CardManager.propose_constitution({"threshold": _constitution_threshold, "interval": _constitution_interval,
-		"seat_method": _constitution_method})
+		"seat_method": _constitution_method, "province_seats": _constitution_province_seats,
+		"national_seats": _constitution_national_seats})
 	_close_law_page()
 
 func _on_pass_pressed() -> void:
@@ -4021,6 +4026,12 @@ func _proposal_band() -> Dictionary:
 	if method != MultiplayerManager.seat_method:
 		cells.append({"key": L.t("Sayım yöntemi"), "old": ElectionModel.method_title(MultiplayerManager.seat_method),
 			"new": ElectionModel.method_title(method)})
+	for key in ["province_seats", "national_seats"]:
+		var now := int(MultiplayerManager.world_settings[key])
+		var proposed := int(payload.get(key, now))
+		if proposed != now:
+			cells.append({"key": L.t("İl milletvekilleri") if key == "province_seats" else L.t("Ulusal milletvekilleri"),
+				"old": str(now), "new": str(proposed)})
 	if cells.is_empty():
 		cells.append({"key": L.t("Kurallar"), "text": L.t("değişmiyor")})
 	return {"title": L.t("ANAYASA"), "by": by, "cells": cells}
@@ -4539,7 +4550,7 @@ func _build_constitution_section(box: VBoxContainer) -> void:
 	interval_row.add_child(_stepper_button("+", func(): _change_constitution(0.0, GameRules.ELECTION_INTERVAL_STEP)))
 	grid.add_child(interval_row)
 
-	# Sayım yöntemi: D'Hondt / Hare / Kazanan hepsini alır.
+	# Sayım yöntemi: D'Hondt / Kazanan hepsini alır.
 	_constitution_method = MultiplayerManager.seat_method
 	var method_row := HBoxContainer.new()
 	method_row.add_theme_constant_override("separation", 6)
@@ -4554,6 +4565,32 @@ func _build_constitution_section(box: VBoxContainer) -> void:
 	method_row.add_child(_stepper_button("+", func(): _change_constitution_method(1)))
 	box.add_child(method_row)
 
+	# Meclisin büyüklüğü: il vekilleri (0 olabilir) ve ulusal liste (en çok 600).
+	_constitution_province_seats = int(MultiplayerManager.world_settings["province_seats"])
+	_constitution_national_seats = int(MultiplayerManager.world_settings["national_seats"])
+	var seat_grid := GridContainer.new()
+	seat_grid.columns = 2
+	seat_grid.add_theme_constant_override("h_separation", 14)
+	seat_grid.add_theme_constant_override("v_separation", 4)
+	box.add_child(seat_grid)
+	for key in ["province_seats", "national_seats"]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var title := UiTheme.body_label(L.t("İl vekili") if key == "province_seats" else L.t("Ulusal"), UiTheme.FS_TINY, UiTheme.TEXT_MUTED)
+		title.custom_minimum_size.x = 58
+		row.add_child(title)
+		var value_label := UiTheme.mono_label("", UiTheme.FS_SMALL)
+		value_label.custom_minimum_size.x = 48
+		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_child(_stepper_button("−", func(): _change_constitution_seats(key, -1)))
+		row.add_child(value_label)
+		row.add_child(_stepper_button("+", func(): _change_constitution_seats(key, 1)))
+		seat_grid.add_child(row)
+		if key == "province_seats":
+			_constitution_province_label = value_label
+		else:
+			_constitution_national_label = value_label
+
 	_constitution_button = Button.new()
 	_constitution_button.text = L.t("ANAYASAYI DEĞİŞTİR")
 	_constitution_button.add_theme_font_size_override("font_size", UiTheme.FS_TINY)
@@ -4567,6 +4604,19 @@ func _build_constitution_section(box: VBoxContainer) -> void:
 	_constitution_info.add_theme_font_size_override("font_size", 10)
 	_constitution_info.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	box.add_child(_constitution_info)
+
+## Vekil sayısı seçenekler arasında bir adım; meclis boş kalamaz.
+func _change_constitution_seats(key: String, step: int) -> void:
+	var options: Array = MultiplayerManager.WORLD_OPTIONS[key]
+	var current := _constitution_province_seats if key == "province_seats" else _constitution_national_seats
+	var value := int(options[clampi(options.find(current) + step, 0, options.size() - 1)])
+	var province := value if key == "province_seats" else _constitution_province_seats
+	var national := value if key == "national_seats" else _constitution_national_seats
+	if province + national <= 0:
+		return
+	_constitution_province_seats = province
+	_constitution_national_seats = national
+	_refresh_constitution_section()
 
 func _change_constitution_method(step: int) -> void:
 	var methods: Array = ElectionModel.SEAT_METHODS
@@ -4594,12 +4644,16 @@ func _refresh_constitution_section() -> void:
 	_constitution_threshold_label.text = L.t("%%%s") % String.num(_constitution_threshold, 1)
 	_constitution_interval_label.text = L.t("%s yıl") % GameRules.years_text(_constitution_interval)
 	_constitution_method_label.text = ElectionModel.method_title(_constitution_method)
+	_constitution_province_label.text = str(_constitution_province_seats)
+	_constitution_national_label.text = str(_constitution_national_seats)
 	var me := multiplayer.get_unique_id()
 	var can := CardManager.can_propose_constitution(me)
 	_constitution_button.disabled = not can
 	var needed := GovernmentManager.constitution_threshold_seats()
 	var changed: bool = not is_equal_approx(_constitution_threshold, MultiplayerManager.election_threshold) 		or not is_equal_approx(_constitution_interval, MultiplayerManager.election_interval) \
-		or _constitution_method != MultiplayerManager.seat_method
+		or _constitution_method != MultiplayerManager.seat_method \
+		or _constitution_province_seats != int(MultiplayerManager.world_settings["province_seats"]) \
+		or _constitution_national_seats != int(MultiplayerManager.world_settings["national_seats"])
 	if not changed:
 		_constitution_info.text = L.t("Şu anki kuralları değiştirmiyor. Bir ayarı değiştir.")
 		_constitution_button.disabled = true

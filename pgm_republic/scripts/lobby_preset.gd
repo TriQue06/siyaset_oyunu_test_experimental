@@ -22,7 +22,7 @@ static func capture(title: String = "") -> Dictionary:
 		"lobby": {"threshold": mm.election_threshold, "interval": mm.election_interval,
 			"count": mm.election_count, "vote_seconds": mm.vote_timeout, "map_seed": mm.map_seed,
 			"away_mode": mm.away_mode,
-			"bot_funds_penalty": mm.bot_funds_penalty, "world": mm.world_settings.duplicate()}}
+			"bot_funds_penalty": mm.bot_funds_penalty, "seat_method": mm.seat_method, "world": mm.world_settings.duplicate()}}
 
 static func to_json(pack: Dictionary) -> String:
 	return JSON.stringify(pack, "\t")
@@ -53,7 +53,10 @@ static func apply(pack: Dictionary) -> bool:
 	var lobby: Dictionary = pack.get("lobby", {})
 	var world: Dictionary = lobby.get("world", {})
 	# Yalnız güncel dünya ayarları uygulanır; bilinmeyen anahtarlar yok sayılır.
-	for key in world.keys():
+	# Ulusal liste önce: il vekili 0 olan ön ayar boş meclis yüzünden reddedilmesin.
+	var keys: Array = world.keys()
+	keys.sort_custom(func(a, b): return String(a) == "national_seats" and String(b) != "national_seats")
+	for key in keys:
 		mm.set_world_setting(String(key), _number_like(world[key], mm.WORLD_DEFAULTS.get(key)))
 	if lobby.has("threshold"):
 		mm.set_election_threshold(float(lobby["threshold"]))
@@ -67,6 +70,8 @@ static func apply(pack: Dictionary) -> bool:
 		mm.set_away_mode(String(lobby["away_mode"]))
 	if lobby.has("bot_funds_penalty"):
 		mm.set_bot_funds_penalty(float(lobby["bot_funds_penalty"]))
+	if lobby.has("seat_method"):
+		mm.set_seat_method(String(lobby["seat_method"]))
 	return true
 
 ## JSON sayıları float gelir; seçenek listesi int ise int'e çevir (300.0 -> 300).

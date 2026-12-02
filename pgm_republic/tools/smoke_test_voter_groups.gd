@@ -193,7 +193,7 @@ func _initialize() -> void:
 		check("%s: butun vekiller dagitildi" % method, int(sum_values(res["seats"])) == cm.TOTAL_SEATS, str(res["seats"]))
 	ElectionModel.seat_method = "dhondt"
 	check("ayni oylar farkli sayim yontemlerinde farkli vekil dagilimi verir",
-		str(seats_by_method["dhondt"]) != str(seats_by_method["wta"]) or str(seats_by_method["hare"]) != str(seats_by_method["wta"]), str(seats_by_method))
+		str(seats_by_method["dhondt"]) != str(seats_by_method["wta"]), str(seats_by_method))
 
 	print("")
 	print("=== 3b) MITING: YEREL + NUFUSLA ORANTILI HITAP, ODAK, SECMEN CALMA ===")
@@ -340,7 +340,7 @@ func _initialize() -> void:
 	print("=== 5) ANAYASA (2/3 YA DA RET) ===")
 	var votes3 := {1: 0.47, 2: 0.33, 3: 0.20}
 	check("D'Hondt", str(ElectionModel.dhondt(votes3, [1, 2, 3], 7)) == str({1: 4, 2: 2, 3: 1}))
-	check("Hare kotasi + en buyuk kalan", str(ElectionModel.hare(votes3, [1, 2, 3], 7)) == str({1: 3, 2: 2, 3: 2}))
+	check("en buyuk kalan (isyan dagitimi)", str(ElectionModel.largest_remainder(votes3, [1, 2, 3], 7)) == str({1: 3, 2: 2, 3: 2}))
 	check("kazanan hepsini alir", str(ElectionModel.winner_takes_all(votes3, [1, 2, 3], 7)) == str({1: 7, 2: 0, 3: 0}))
 	ElectionModel.seat_method = "wta"
 	check("wta'da ulusal liste D'Hondt kalir", str(ElectionModel.allocate(votes3, [1, 2, 3], 7, true)) == str({1: 4, 2: 2, 3: 1}))
@@ -354,7 +354,7 @@ func _initialize() -> void:
 	cm.last_election_round = 4
 	cm.current_turn_index = 0
 	check("anayasa 2/3 = 334", gm.constitution_threshold_seats() == 334 and not gm.has_method("referendum_threshold_seats"))
-	var change := {"threshold": 5.0, "interval": 3, "seat_method": "hare"}
+	var change := {"threshold": 5.0, "interval": 3, "seat_method": "wta", "national_seats": 100}
 	cm._apply_constitution_proposal(1, change)
 	gm._apply_vote(2, gm.VOTE_NO)
 	gm._apply_vote(3, gm.VOTE_YES)
@@ -367,7 +367,7 @@ func _initialize() -> void:
 	gm._apply_vote(2, gm.VOTE_YES)
 	gm._apply_vote(3, gm.VOTE_YES)
 	check("2/3 EVET: hemen yururluge girer", is_equal_approx(mm.election_threshold, 5.0) and mm.election_interval == 3
-		and mm.seat_method == "hare" and ElectionModel.seat_method == "hare", gm.last_resolution_reason)
+		and mm.seat_method == "wta" and ElectionModel.seat_method == "wta" and int(mm.world_settings["national_seats"]) == 100, gm.last_resolution_reason)
 	mm.election_threshold = 0.0
 	mm.reset_seat_method()
 	cm.law_rounds = {}

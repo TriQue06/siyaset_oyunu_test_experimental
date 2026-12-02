@@ -21,7 +21,7 @@ func _initialize() -> void:
 	gm.set_process(false)
 	brain.skill_variance = false
 	for mode in ["random"]:
-		for method in ["dhondt", "hare", "wta"]:
+		for method in ["dhondt", "wta"]:
 			seed(925731)
 			cm.set_rng_seed(925731)
 			cm.fixed_map_seed = 1950

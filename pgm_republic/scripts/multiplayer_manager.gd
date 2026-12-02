@@ -83,7 +83,7 @@ var election_threshold: float = THRESHOLD_DEFAULT
 var election_interval: float = GameRules.DEFAULT_ELECTION_INTERVAL
 ## Her oyun için rastgele ülke, il yoğunluğu, vekil sayıları ve tur kuralları.
 const WORLD_DEFAULTS := {"province_scale": 1.0, "province_seats": 300, "national_seats": 0, "turn_seconds": 90}
-const WORLD_OPTIONS := {"province_scale": [0.75, 1.0, 1.25], "province_seats": [150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750], "national_seats": [0, 50, 100, 150, 200, 250, 300], "turn_seconds": [60, 75, 90, 105, 120]}
+const WORLD_OPTIONS := {"province_scale": [0.75, 1.0, 1.25], "province_seats": [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750], "national_seats": [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600], "turn_seconds": [60, 75, 90, 105, 120]}
 var world_settings: Dictionary = WORLD_DEFAULTS.duplicate()
 var vote_timeout: int = 30
 const VOTE_TIME_OPTIONS := [15, 30, 45, 60]
@@ -130,7 +130,7 @@ func _sync_away_mode(value: String) -> void:
 ## BOT PARA ZAYIFLATMASI: botlar her tur başında ve bağış kampanyası kartlarından
 ## bu kadar AZ para alır (lobi kuralı; 0 = kapalı). Gerçek oyuncuları ve
 ## yerine bot oynayan düşmüş oyuncuyu etkilemez.
-const BOT_FUNDS_PENALTY_OPTIONS := [0.0, 5.0, 10.0, 15.0]
+const BOT_FUNDS_PENALTY_OPTIONS := [0.0, 5.0, 10.0]
 const BOT_FUNDS_PENALTY_DEFAULT := 5.0
 var bot_funds_penalty: float = BOT_FUNDS_PENALTY_DEFAULT
 
@@ -199,6 +199,25 @@ func _set_seat_method(method: String) -> void:
 		return
 	seat_method = method
 	ElectionModel.seat_method = method
+
+## Lobide sayım yöntemi (oda sahibi).
+func set_seat_method(method: String) -> void:
+	if not is_local_owner() or not ElectionModel.SEAT_METHODS.has(method):
+		return
+	if is_host or room_code == "":
+		_set_seat_method(method)
+		if room_code != "":
+			_sync_seat_method.rpc(seat_method)
+		settings_updated.emit()
+	else:
+		_request_seat_method.rpc_id(1, method)
+
+@rpc("any_peer", "reliable")
+func _request_seat_method(method: String) -> void:
+	if is_host and multiplayer.get_remote_sender_id() == owner_id and ElectionModel.SEAT_METHODS.has(method):
+		_set_seat_method(method)
+		_sync_seat_method.rpc(seat_method)
+		settings_updated.emit()
 
 @rpc("authority", "reliable")
 func _sync_seat_method(method: String) -> void:
@@ -597,6 +616,15 @@ func apply_constitution(payload: Dictionary) -> void:
 	election_interval = GameRules.snap_interval(float(payload.get("interval", election_interval)))
 	GameRules.configure(election_interval, election_count)
 	_set_seat_method(String(payload.get("seat_method", seat_method)))
+	if payload.has("province_seats") or payload.has("national_seats"):
+		var world := world_settings.duplicate()
+		for key in ["province_seats", "national_seats"]:
+			if payload.has(key) and (WORLD_OPTIONS[key] as Array).has(int(payload[key])):
+				world[key] = int(payload[key])
+		if seats_valid(world):
+			_apply_world_settings(world)
+			if not local_only:
+				_sync_world_settings.rpc(world_settings)
 	if not local_only:
 		_sync_settings.rpc(election_threshold, election_interval, election_count, vote_timeout)
 		_sync_seat_method.rpc(seat_method)
@@ -1027,12 +1055,19 @@ func _request_vote_timeout(seconds: int) -> void:
 func set_world_setting(key: String, value: Variant) -> void:
 	if not is_local_owner() or not WORLD_OPTIONS.has(key) or not (WORLD_OPTIONS[key] as Array).has(value):
 		return
+	if not seats_valid(_world_with(key, value)):
+		settings_updated.emit()  # kaydırıcı eski değere döner
+		return
 	if is_host or room_code == "":
 		_apply_world_settings(_world_with(key, value))
 		if room_code != "":
 			_sync_world_settings.rpc(world_settings)
 	else:
 		_request_world_setting.rpc_id(1, key, value)
+
+## Meclis en az bir vekil: il ve ulusal vekil birlikte sıfır olamaz.
+static func seats_valid(values: Dictionary) -> bool:
+	return int(values.get("province_seats", 0)) + int(values.get("national_seats", 0)) > 0
 
 ## Ayar değişikliği uygulanmış yeni ayarlar.
 func _world_with(key: String, value: Variant) -> Dictionary:
@@ -1047,6 +1082,12 @@ func _apply_world_settings(values: Dictionary) -> void:
 		if WORLD_DEFAULTS[key] is float and (value is int or value is float):
 			value = float(value)
 		world_settings[key] = value if (WORLD_OPTIONS[key] as Array).has(value) else WORLD_DEFAULTS[key]
+	if not seats_valid(world_settings):
+		world_settings["province_seats"] = WORLD_DEFAULTS["province_seats"]
+	# Mevcut haritanın il vekilleri yeni toplama göre dağılır (anayasa / lobi).
+	var map := get_node_or_null("/root/GameMap")
+	if map != null:
+		map.reseat(int(world_settings["province_seats"]))
 	GameRules.TURN_TIMEOUT = float(world_settings["turn_seconds"])
 	ElectionModel.NATIONAL_LIST_SEATS = int(world_settings["national_seats"])
 	var cards := get_node_or_null("/root/CardManager")
@@ -1060,6 +1101,7 @@ func _sync_world_settings(values: Dictionary) -> void:
 
 @rpc("any_peer", "reliable")
 func _request_world_setting(key: String, value: Variant) -> void:
-	if is_host and multiplayer.get_remote_sender_id() == owner_id and WORLD_OPTIONS.has(key) and (WORLD_OPTIONS[key] as Array).has(value):
+	if is_host and multiplayer.get_remote_sender_id() == owner_id and WORLD_OPTIONS.has(key) and (WORLD_OPTIONS[key] as Array).has(value) \
+			and seats_valid(_world_with(key, value)):
 		_apply_world_settings(_world_with(key, value))
 		_sync_world_settings.rpc(world_settings)

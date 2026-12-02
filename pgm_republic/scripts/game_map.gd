@@ -119,5 +119,25 @@ func _country_province_at(point: Vector2) -> String:
 func electorate_counts() -> Dictionary:
 	var result := {}
 	for region in data.get("regions", []):
-		result[String(region["id"])] = int(region["seats"]) * CountryGenerator.VOTERS_PER_SEAT
+		result[String(region["id"])] = int(region.get("electorate", int(region["seats"]) * CountryGenerator.VOTERS_PER_SEAT))
 	return result
+
+## İl vekili toplamı değişti (lobi ya da anayasa): iller aynı kalır, vekiller
+## seçmen sayısına göre yeniden dağıtılır. Her makinede aynı sonucu verir.
+func reseat(total: int) -> void:
+	var regions: Array = data.get("regions", [])
+	if regions.is_empty():
+		return
+	var current := 0
+	for region in regions:
+		current += int(region["seats"])
+	if current == total:
+		return
+	var weights: Array = []
+	for region in regions:
+		weights.append(int(region.get("electorate", int(region["seats"]) * CountryGenerator.VOTERS_PER_SEAT)))
+	var seats := ProvinceLayout.allocate_seats(weights, total)
+	for i in regions.size():
+		regions[i]["seats"] = int(seats[i])
+		_seats[String(regions[i]["id"])] = int(seats[i])
+	map_changed.emit()

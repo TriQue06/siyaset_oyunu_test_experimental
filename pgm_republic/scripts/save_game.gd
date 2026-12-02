@@ -138,7 +138,7 @@ static func _migrate(data: Dictionary, from_version: int) -> Dictionary:
 	var profiles: Dictionary = cm.get("province_profiles", {})
 	for region in cm["map"]["regions"]:
 		var id := String(region["id"])
-		var electorate := int(region["seats"]) * CountryGenerator.VOTERS_PER_SEAT
+		var electorate := int(region.get("electorate", int(region["seats"]) * CountryGenerator.VOTERS_PER_SEAT))
 		region["electorate"] = electorate
 		if profiles.has(id) and VoterGroups.is_valid_profile(profiles[id]):
 			VoterGroups.set_population(profiles[id], electorate)

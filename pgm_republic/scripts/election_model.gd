@@ -20,7 +20,7 @@ extends RefCounted
 ##   6. BARAJ: ulusal oyu barajın altında kalan parti hiçbir ilde vekil
 ##      çıkaramaz (hiçbir parti geçemezse baraj uygulanmaz).
 ##   7. Vekiller her ilde, barajı geçenler arasında geçerli sayım yöntemiyle
-##      (D'Hondt / Hare / kazanan hepsini alır) dağıtılır.
+##      (D'Hondt / kazanan hepsini alır) dağıtılır.
 ##
 ## parties: peer_id -> grup yakınlıkları {grup: 0..100} (bonuslar eklenmiş)
 ## voters : province_id -> il profili {çift: ilk grubun yüzdesi}
@@ -320,20 +320,16 @@ static func compute(parties: Dictionary, province_seats: Dictionary, voters: Dic
 
 ## SAYIM YÖNTEMİ (anayasayla değişir, bkz. MultiplayerManager.seat_method):
 ##   "dhondt" : D'Hondt (büyük partiye hafif avantaj)
-##   "hare"   : Hare kotası + en büyük kalan (en orantılı, küçük partiye iyi)
 ##   "wta"    : Kazanan hepsini alır (ildeki birinci bütün vekilleri alır)
 ## Ulusal liste "wta"da D'Hondt ile dağılır (200 vekilin tek partiye gitmesi
 ## meclisi anlamsızlaştırırdı).
 const METHOD_DHONDT := "dhondt"
-const METHOD_HARE := "hare"
 const METHOD_WTA := "wta"
-const SEAT_METHODS := [METHOD_DHONDT, METHOD_HARE, METHOD_WTA]
+const SEAT_METHODS := [METHOD_DHONDT, METHOD_WTA]
 static var seat_method: String = METHOD_DHONDT
 
 static func method_title(method: String) -> String:
 	match method:
-		METHOD_HARE:
-			return L.t("Hare kotası")
 		METHOD_WTA:
 			return L.t("Kazanan hepsini alır")
 	return L.t("D'Hondt")
@@ -341,15 +337,14 @@ static func method_title(method: String) -> String:
 ## Geçerli sayım yöntemiyle vekil dağıtımı. national_list=true: ulusal liste.
 static func allocate(votes: Dictionary, eligible: Array, seat_count: int, national_list: bool = false) -> Dictionary:
 	match seat_method:
-		METHOD_HARE:
-			return hare(votes, eligible, seat_count)
 		METHOD_WTA:
 			return dhondt(votes, eligible, seat_count) if national_list else winner_takes_all(votes, eligible, seat_count)
 	return dhondt(votes, eligible, seat_count)
 
-## Hare kotası + en büyük kalan: kota = toplam oy / koltuk; herkes kotası kadar
+## EN BÜYÜK KALAN (iç yardımcı; sayım yöntemi değil — isyan kartının vekil
+## dağıtımı kullanır): kota = toplam / koltuk; herkes kotası kadar
 ## tam koltuk alır, kalan koltuklar en büyük kalana gider (eşitlikte küçük peer_id).
-static func hare(votes: Dictionary, eligible: Array, seat_count: int) -> Dictionary:
+static func largest_remainder(votes: Dictionary, eligible: Array, seat_count: int) -> Dictionary:
 	var alloc: Dictionary = {}
 	for peer_id in eligible:
 		alloc[peer_id] = 0

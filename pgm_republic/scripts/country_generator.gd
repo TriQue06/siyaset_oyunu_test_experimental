@@ -36,8 +36,8 @@ const LAND_FRACTION := 0.5
 ## Kırpılan haritada karanın çevresinde kalan deniz payı.
 const CROP_PAD := SPACING * 2.5
 ## Varsayılan il sayısı (province_scale 1); her 0.25 ölçek adımı 15 il.
-## 0.0.329: az 30, orta 45, çok 60 il.
-const PROVINCES := 45
+## 0.0.329: az 30, orta 45, çok 60 il. 0.0.351: az 25, orta 40, çok 55 il.
+const PROVINCES := 40
 const PROVINCE_STEP := 60.0
 const MIN_PROVINCE_CELLS := 20
 ## Bu kadar hücreden büyük ada kendi ilidir; daha küçükleri en yakın ile bağlanır.
@@ -91,11 +91,14 @@ static func _generate(seed_value: int, province_scale: float = 1.0, seat_total: 
 	var coastal := _coastal(labels, topo, count, open_sea)
 	var population := _population(points, topo, labels, count, rng)
 	var seats := ProvinceLayout.allocate_seats(population, seat_total)
+	# Seçmen (oy ağırlığı) vekil sayısından bağımsız tutulur (0.0.351): il
+	# vekili 0'a inse ya da anayasayla değişse de illerin seçmeni aynı kalır.
+	var voters := seats if seat_total >= ProvinceLayout.MIN_SEATS * count else ProvinceLayout.allocate_seats(population, 300)
 	var names := _names(points, labels, count, coastal, population, rng)
 	var regions: Array = []
 	for i in count:
 		regions.append({"id": "b%02d" % (i + 1), "name": names[i], "seats": int(seats[i]), "coastal": bool(coastal[i]),
-			"electorate": int(seats[i]) * VOTERS_PER_SEAT})
+			"electorate": maxi(1, int(voters[i])) * VOTERS_PER_SEAT})
 	# Harita karaya göre kırpılır: ülke çerçeveyi doldursun (etrafta ince deniz).
 	var box := Rect2()
 	var first := true

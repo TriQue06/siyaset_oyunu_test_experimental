@@ -6134,3 +6134,9 @@ msgstr "PACK ONLY"
 
 msgid "kart başı"
 msgstr "per card"
+
+msgid "Ulusal"
+msgstr "National"
+
+msgid "İl vekili"
+msgstr "District"

@@ -53,6 +53,8 @@ var _assignments: Dictionary = {}
 
 var _timer_label: Label
 var _tries_box: HBoxContainer
+var _return_button: Button
+var _return_armed := false
 var _seat_total: Label
 var _seat_of: Label
 var _majority_tag: Label
@@ -131,6 +133,17 @@ func _build_top() -> Control:
 	_tries_box.add_theme_constant_override("separation", 6)
 	_tries_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_tries_box)
+	# 0.0.359: GÖREVİ İADE ET (isteğe bağlı): ilk basış onay ister, ikincisi
+	# kalan bütün hakları bırakır ve görev sıradaki partiye geçer.
+	_return_button = Button.new()
+	_return_button.text = L.t("Görevi iade et")
+	_return_button.focus_mode = Control.FOCUS_NONE
+	_return_button.custom_minimum_size = Vector2(0, 40)
+	_return_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_return_button.add_theme_font_size_override("font_size", 15)
+	UiSkin.skin_color_button(_return_button, UiTheme.RED_DARK)
+	_return_button.pressed.connect(_on_return_pressed)
+	row.add_child(_return_button)
 	var pill := PanelContainer.new()
 	var pill_style := BoardBox.new()
 	pill_style.fill = UiTheme.PANEL
@@ -481,6 +494,18 @@ func _on_post_pressed(post_id: String) -> void:
 	_assignments[post_id] = _partners[(index + 1) % _partners.size()]
 	_refresh_slots()
 	_refresh_shares()
+
+func _on_return_pressed() -> void:
+	if not _return_armed:
+		_return_armed = true
+		_return_button.text = L.t("Emin misin? Haklar sıfırlanır")
+		get_tree().create_timer(3.0).timeout.connect(func():
+			if is_instance_valid(_return_button):
+				_return_armed = false
+				_return_button.text = L.t("Görevi iade et"))
+		return
+	_return_button.disabled = true
+	GovernmentManager.return_mandate()
 
 func _on_propose_pressed() -> void:
 	_propose_button.disabled = true

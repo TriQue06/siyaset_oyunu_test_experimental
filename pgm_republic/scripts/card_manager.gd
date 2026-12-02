@@ -469,8 +469,6 @@ func _apply_open_pack(peer_id: int, hand_index: int) -> void:
 	var messages: PackedStringArray = []
 	_open_pack(peer_id, pack_id, draws, messages, true)
 	var event := {"type": "pack_open", "peer_id": peer_id, "card": pack_id, "draws": draws}
-	if not messages.is_empty():
-		event["message"] = " ".join(messages)
 	_push_state(event)
 
 ## Çekilen kartı sınıfına göre işler: anında kart uygulanır, saklanabilir kart ele girer.
@@ -492,6 +490,9 @@ func _resolve_draw(peer_id: int, card_type: String, draws: Array, messages: Pack
 	draws.append(entry)
 	if text != "":
 		messages.append(text)
+		# 0.0.359: anında kart logda kendi türüyle durur (seçim öncesi gündem
+		# özeti parti içi karışıklık gibi olayları buradan bulur).
+		_pending_log.append({"text": text, "peer_id": peer_id, "province": "", "kind": card_type})
 
 ## Anında kartın etkisi (bir kez). entry'ye sunum ayrıntısı (ör. ceza tutarı)
 ## yazılır. Dönüş: herkese duyurulan mesaj.
@@ -3990,7 +3991,8 @@ func _hold_election(finished_round: int, early: bool) -> void:
 	_push_state({"type": "election"}, true)
 	# Yeni meclis: hükümet kurma görevi en çok vekili olan partiye verilir.
 	# Seçim gecesi yayını herkesin ekranında oynarken kurma süresi yanmasın.
-	GovernmentManager.start_formation(GameRules.ELECTION_NIGHT_SECONDS + GameRules.ELECTION_NIGHT_HOLD + GameRules.ELECTION_NIGHT_PAPER + 2.0)
+	GovernmentManager.start_formation(GameRules.ELECTION_NIGHT_SECONDS + GameRules.ELECTION_NIGHT_HOLD + GameRules.ELECTION_NIGHT_PAPER
+		+ ElectionBriefing.SHOW_SECONDS + 3.0 + 2.0)
 
 ## BAĞIMSIZ ADAY: sadece TEK ilde, en yüksek payı aldığı ilde yarışır (0.0.319:
 ## memleket kalktı), en fazla 1 sandalye kazanır. O ildeki payı (diğer

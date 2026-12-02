@@ -1540,6 +1540,13 @@ func _on_election_completed() -> void:
 	# gösterse de görünmez (seçimden önce sonucu ele veriyordu).
 	if _event_fx != null and _event_fx.is_playing():
 		await _event_fx.drained
+	# 0.0.359: seçim gecesinden önce dönemin büyük olayları tek ekranda.
+	var briefing_items := ElectionBriefing.collect()
+	if is_inside_tree() and not briefing_items.is_empty():
+		var briefing := ElectionBriefing.new()
+		add_child(briefing)
+		briefing.present(briefing_items)
+		await briefing.finished
 	if is_inside_tree():
 		SceneTransition.freeze_and_fade_to_scene("res://scenes/ElectionResults.tscn")
 

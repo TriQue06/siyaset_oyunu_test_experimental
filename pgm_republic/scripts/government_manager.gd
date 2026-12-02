@@ -435,6 +435,30 @@ func _fail_attempt() -> void:
 		# Görev bir SONRAKİ EN BÜYÜK partiye geçer; son partiye kadar sürer.
 		last_resolution_reason += L.t(" Görev sıradaki partiye geçti: %s.") % _party_name(mandate_peer_id())
 
+## GÖREVİ İADE ET (0.0.359): görevli oyuncu isterse kalan bütün teklif
+## haklarını bırakır; görev hemen sıradaki partiye geçer.
+func return_mandate() -> void:
+	if _is_authority():
+		_apply_return_mandate(multiplayer.get_unique_id())
+	else:
+		_request_return_mandate.rpc_id(1)
+
+@rpc("any_peer", "reliable")
+func _request_return_mandate() -> void:
+	if MultiplayerManager.is_host:
+		_apply_return_mandate(multiplayer.get_remote_sender_id())
+
+func can_return_mandate(peer_id: int) -> bool:
+	return not CardManager.game_finished and phase == Phase.FORMING and peer_id == mandate_peer_id()
+
+func _apply_return_mandate(peer_id: int) -> void:
+	if not can_return_mandate(peer_id):
+		return
+	last_resolution_reason = L.t("%s hükümet kurma görevini iade etti.") % _party_name(peer_id)
+	attempts_used = MAX_ATTEMPTS - 1
+	_fail_attempt()
+	_push_state()
+
 ## Oyun bittiğinde CardManager çağırır: açık teklif kapanır, hükümet gösterim
 ## için korunur.
 func end_game() -> void:

@@ -6153,3 +6153,33 @@ msgstr "my vote share"
 
 msgid "%%%d+"
 msgstr "%%%d+"
+
+msgid "SEÇİM ÖNCESİ GÜNDEM"
+msgstr "PRE-ELECTION HEADLINES"
+
+msgid "Seçim gecesine geçiliyor · Tıkla ya da Boşluk: geç"
+msgstr "Heading to election night · Click or Space: skip"
+
+msgid "%s bu seçimde sandıkta yok."
+msgstr "%s is not on the ballot this election."
+
+msgid "SEÇİME GİREMEYECEK!"
+msgstr "BARRED FROM THE ELECTION!"
+
+msgid "SEÇİM YASAĞI"
+msgstr "ELECTION BAN"
+
+msgid "PARTİ İÇİNDE KAVGA!"
+msgstr "INFIGHTING IN THE PARTY!"
+
+msgid "+%d olay daha"
+msgstr "+%d more"
+
+msgid "Görevi iade et"
+msgstr "Return the mandate"
+
+msgid "Emin misin? Haklar sıfırlanır"
+msgstr "Sure? All attempts are lost"
+
+msgid "%s hükümet kurma görevini iade etti."
+msgstr "%s returned the mandate to form a government."

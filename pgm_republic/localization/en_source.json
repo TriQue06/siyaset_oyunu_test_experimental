@@ -2036,5 +2036,15 @@
 "Kart yeri": "Card slot",
 "Kasaya: +%s": "To treasury: +%s",
 "oy oranım": "my vote share",
-"%%%d+": "%%%d+"
+"%%%d+": "%%%d+",
+"SEÇİM ÖNCESİ GÜNDEM": "PRE-ELECTION HEADLINES",
+"Seçim gecesine geçiliyor · Tıkla ya da Boşluk: geç": "Heading to election night · Click or Space: skip",
+"%s bu seçimde sandıkta yok.": "%s is not on the ballot this election.",
+"SEÇİME GİREMEYECEK!": "BARRED FROM THE ELECTION!",
+"SEÇİM YASAĞI": "ELECTION BAN",
+"PARTİ İÇİNDE KAVGA!": "INFIGHTING IN THE PARTY!",
+"+%d olay daha": "+%d more",
+"Görevi iade et": "Return the mandate",
+"Emin misin? Haklar sıfırlanır": "Sure? All attempts are lost",
+"%s hükümet kurma görevini iade etti.": "%s returned the mandate to form a government."
 }

@@ -6161,3 +6161,24 @@ msgstr "My organization level"
 
 msgid "Hangisi %50'yi aşıyor (teşkilatlı iller)"
 msgstr "Which side passes 50% (organized provinces)"
+
+msgid "Modlar"
+msgstr "Mods"
+
+msgid "Klasörü aç"
+msgstr "Open folder"
+
+msgid "Yenile"
+msgstr "Refresh"
+
+msgid "Yüklü mod yok. Mod zip dosyalarını mods klasörüne at, sonra Yenile'ye bas."
+msgstr "No mods installed. Put mod zip files in the mods folder, then press Refresh."
+
+msgid "Yüklü değil: %s"
+msgstr "Not installed: %s"
+
+msgid "%d parti ikonu"
+msgstr "%d party icons"
+
+msgid "%d etkin"
+msgstr "%d active"

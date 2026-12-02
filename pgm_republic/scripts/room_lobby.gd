@@ -29,6 +29,7 @@ const ICON_PATHS := {
 	"ballot": '<rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V5h8v6M10 8h4"/>',
 	"clock": '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
 	"dice": '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/>',
+	"puzzle": '<path d="M10 4h4v3a2 2 0 1 0 4 0V4h2v6h-3a2 2 0 1 0 0 4h3v6h-6v-3a2 2 0 1 0-4 0v3H4v-6h3a2 2 0 1 0 0-4H4V4z"/>',
 	"cards": '<rect x="4" y="6" width="10" height="14" rx="2" transform="rotate(-10 9 13)"/><rect x="10" y="4" width="10" height="14" rx="2" transform="rotate(8 15 11)"/>',
 }
 
@@ -59,6 +60,9 @@ var world_choice_buttons: Dictionary = {}
 var density_buttons: Array[Button] = []
 var method_buttons: Array[Button] = []
 var vote_time_buttons: Array[Button] = []
+## MODLAR bölümü: satırlar her yenilemede yeniden kurulur.
+var mods_box: VBoxContainer
+var _mods_key := ""
 ## Kural bölümleri: kimlik -> {"body": Control, "summary": Label, "header": Button}.
 var _sections: Dictionary = {}
 var _open_section: String = "map"
@@ -373,8 +377,74 @@ func _build_rules() -> Control:
 		button.pressed.connect(func(): MultiplayerManager.set_bot_funds_penalty(float(value)))
 		funds_row.add_child(button)
 		bot_funds_buttons.append(button)
+	# MODLAR (0.0.354): parti ikonu paketleri.
+	var mod_body := _rule_section(box, "mods", "puzzle", L.t("Modlar"))
+	mods_box = VBoxContainer.new()
+	mods_box.add_theme_constant_override("separation", 6)
+	mod_body.add_child(mods_box)
+	var mod_actions := _seg_row()
+	mod_body.add_child(mod_actions)
+	var open_button := _seg_button(L.t("Klasörü aç"))
+	open_button.toggle_mode = false
+	open_button.pressed.connect(func(): OS.shell_open(ContentPacks.mods_dir_global()))
+	mod_actions.add_child(open_button)
+	_mark_seg(open_button, false, false)
+	var rescan_button := _seg_button(L.t("Yenile"))
+	rescan_button.toggle_mode = false
+	rescan_button.pressed.connect(func():
+		_mods_key = ""
+		MultiplayerManager.refresh_my_mods())
+	mod_actions.add_child(rescan_button)
+	_mark_seg(rescan_button, false, false)
 	_apply_open_section()
 	return board
+
+## Mod satırları: oda sahibi kendi yüklü modlarını görür ve etkinleştirir
+## (odada herkeste aynı sürüm yoksa kilitli, eksik oyuncular yazar); diğer
+## oyuncular etkin modları görür.
+func _refresh_mods() -> void:
+	if mods_box == null:
+		return
+	var owner := MultiplayerManager.is_local_owner()
+	var key := "%s|%s|%s|%s" % [owner, str(MultiplayerManager.active_mods), str(ContentPacks.installed_keys()),
+		str(MultiplayerManager.players)]
+	if key == _mods_key:
+		return
+	_mods_key = key
+	_clear(mods_box)
+	var shown: Array = []
+	if owner:
+		shown = ContentPacks.installed_keys()
+	else:
+		shown = MultiplayerManager.active_mods.duplicate()
+		for mod_key in ContentPacks.installed_keys():
+			if not shown.has(mod_key):
+				shown.append(mod_key)
+	if shown.is_empty():
+		var empty := _small(L.t("Yüklü mod yok. Mod zip dosyalarını mods klasörüne at, sonra Yenile'ye bas."), MUTED2, 12)
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mods_box.add_child(empty)
+	for mod_key in shown:
+		var mod := ContentPacks.find(String(mod_key))
+		var active := MultiplayerManager.active_mods.has(mod_key)
+		var missing := MultiplayerManager.mod_missing_players(String(mod_key))
+		var title := "%s %s" % [String(mod.get("name", String(mod_key).get_slice("@", 0))), String(mod_key).get_slice("@", 1)]
+		var button := _seg_button(title)
+		button.clip_text = true
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.pressed.connect(func(): MultiplayerManager.set_mod_active(String(mod_key), not active))
+		mods_box.add_child(button)
+		_mark_seg(button, active, not owner or (not active and not missing.is_empty()))
+		var note := ""
+		if not missing.is_empty():
+			note = L.t("Yüklü değil: %s") % ", ".join(PackedStringArray(missing))
+		elif not mod.is_empty():
+			note = L.t("%d parti ikonu") % (mod["icons"] as Array).size()
+		if note != "":
+			var note_label := _small(note, UiTheme.RED if not missing.is_empty() else MUTED2, 12)
+			note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			mods_box.add_child(note_label)
+	_sections["mods"]["summary"].text = L.t("%d etkin") % MultiplayerManager.active_mods.size() 		if not MultiplayerManager.active_mods.is_empty() else L.t("kapalı")
 
 ## Altta solda "Ayrıl", ortada bilgi, sağda "Oyunu başlat".
 func _build_footer() -> Control:
@@ -498,6 +568,7 @@ func _refresh_settings_display() -> void:
 	_sections["bots"]["summary"].text = L.t("zayıflatma %s") % ("%.1f" % MultiplayerManager.bot_funds_penalty).replace(".0", "").replace(".", ",")
 	_seed_note.text = L.t("tohum: %s") % MultiplayerManager.map_seed if MultiplayerManager.map_seed != "" else L.t("tohum: rastgele")
 	info_label.text = _footer_text()
+	_refresh_mods()
 	_map_timer.start()
 
 func _footer_text() -> String:

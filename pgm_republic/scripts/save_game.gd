@@ -83,6 +83,7 @@ static func _collect() -> Dictionary:
 			"world_settings": mm.world_settings, "vote_timeout": mm.vote_timeout, "election_count": mm.election_count, "map_seed": mm.map_seed, "game_map_seed": mm.game_map_seed,
 			"away_mode": mm.away_mode,
 			"bot_funds_penalty": mm.bot_funds_penalty, "seat_method": mm.seat_method,
+			"active_mods": mm.active_mods,
 		},
 		"rules": {"election_anchor": GameRules.ELECTION_ANCHOR},
 		"pm": {"parties": PartyManager.parties, "politicians": PartyManager.politicians,
@@ -183,6 +184,10 @@ static func apply(data: Dictionary) -> void:
 	mm.away_mode = String(saved_mm.get("away_mode", mm.away_mode))
 	mm.bot_funds_penalty = float(saved_mm.get("bot_funds_penalty", mm.bot_funds_penalty))
 	mm.seat_method = String(saved_mm.get("seat_method", mm.seat_method))
+	# Kayıttaki modlardan bu cihazda yüklü olanlar etkinleşir (logolar doğru çıksın).
+	var saved_mods: Array = (saved_mm.get("active_mods", []) as Array).filter(func(k): return ContentPacks.installed_keys().has(String(k)))
+	mm.active_mods = saved_mods
+	PartyPresets.rebuild_icons()
 	GameRules.configure(mm.election_interval, mm.election_count)
 	GameRules.set_election_anchor(int((data.get("rules", {}) as Dictionary).get("election_anchor", 0)))
 	mm.stage = mm.Stage.IN_GAME

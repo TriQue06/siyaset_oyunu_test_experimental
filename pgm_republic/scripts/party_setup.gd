@@ -74,6 +74,8 @@ var _name_hint: Label
 ## Logo önizlemesi (3B pul; renk / logo değişince yeniden kurulur).
 var _preview_holder: CenterContainer
 var _icon_grid: GridContainer
+var _icon_tabs: HFlowContainer
+var _icon_category := 0
 var _color_row: HFlowContainer
 # 4 seçmen
 var _core_grid: GridContainer
@@ -371,29 +373,19 @@ func _build_identity_page() -> Control:
 	_color_row.add_theme_constant_override("v_separation", 6)
 	page.add_child(_color_row)
 	page.add_child(PopupKit.section(L.t("Logo")))
+	# 0.0.354: kategori düğmeleri: yerleşik "PGM Republic" ve lobide etkin her mod.
+	_icon_tabs = HFlowContainer.new()
+	_icon_tabs.add_theme_constant_override("h_separation", 6)
+	_icon_tabs.add_theme_constant_override("v_separation", 6)
+	page.add_child(_icon_tabs)
 	_icon_grid = GridContainer.new()
 	_icon_grid.columns = 16
 	_icon_grid.add_theme_constant_override("h_separation", 6)
 	_icon_grid.add_theme_constant_override("v_separation", 10)
 	page.add_child(_icon_grid)
-	# 0.0.269: her logo partinin renginde 3B pul; seçili olanda hardal halka.
-	for i in PartyPresets.icon_count():
-		var btn := Button.new()
-		btn.focus_mode = Control.FOCUS_NONE
-		# Kare: pul dairesi düğmenin tamamını kaplar, ikon tam ortasına oturur.
-		btn.custom_minimum_size = Vector2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE)
-		var icon := TextureRect.new()
-		icon.name = "Icon"
-		icon.texture = PartyPresets.get_icon_texture(i, GRID_ICON_PIXEL_SIZE)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.position = Vector2(ICON_BUTTON_SIZE * 0.22, ICON_BUTTON_SIZE * 0.19)
-		icon.size = Vector2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE) * 0.56
-		btn.add_child(icon)
-		btn.pressed.connect(_on_icon_selected.bind(i))
-		_icon_grid.add_child(btn)
+	_icon_category = PartyPresets.category_of(_icon_index)
+	_build_icon_tabs()
+	_build_icon_grid()
 	return built[0]
 
 ## Renk başka bir OYUNCUDA mı? (Botun rengi alınabilir, bot başka renge geçer.)
@@ -869,14 +861,68 @@ func _refresh_identity() -> void:
 	var valid := PartyManager.is_valid_name(_party_name)
 	_name_hint.text = L.t("%d-%d karakter") % [PartyManager.NAME_MIN_LENGTH, PartyManager.NAME_MAX_LENGTH]
 	_name_hint.add_theme_color_override("font_color", UiTheme.TEXT_MUTED if valid else UiTheme.RED)
-	for i in _icon_grid.get_child_count():
-		_style_disc(_icon_grid.get_child(i) as Button, _bg_color, i == _icon_index)
+	for child in _icon_grid.get_children():
+		_style_disc(child as Button, _bg_color, int(child.get_meta("icon_index", -1)) == _icon_index)
 	_build_color_row()
 
 func _on_party_name_changed(text: String) -> void:
 	_party_name = text
 	_push_party()
 	_refresh()
+
+## Kategori düğmeleri (tek kategori varsa gizli: mod etkin değil).
+func _build_icon_tabs() -> void:
+	for child in _icon_tabs.get_children():
+		_icon_tabs.remove_child(child)
+		child.queue_free()
+	var cats: Array = PartyPresets.icon_categories
+	_icon_tabs.visible = cats.size() > 1
+	for i in cats.size():
+		var button := Button.new()
+		button.text = String(cats[i]["title"])
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(0, 38)
+		UiSkin.skin_tab(button, i == _icon_category)
+		button.add_theme_font_size_override("font_size", 16)
+		button.pressed.connect(_on_icon_category_selected.bind(i))
+		_icon_tabs.add_child(button)
+
+## Seçili kategorinin ikonları; her düğme kendi ikon indeksini taşır.
+func _build_icon_grid() -> void:
+	for child in _icon_grid.get_children():
+		_icon_grid.remove_child(child)
+		child.queue_free()
+	var cats: Array = PartyPresets.icon_categories
+	if cats.is_empty():
+		return
+	var cat: Dictionary = cats[clampi(_icon_category, 0, cats.size() - 1)]
+	# 0.0.269: her logo partinin renginde 3B pul; seçili olanda hardal halka.
+	for i in range(int(cat["start"]), int(cat["start"]) + int(cat["count"])):
+		var btn := Button.new()
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.set_meta("icon_index", i)
+		# Kare: pul dairesi düğmenin tamamını kaplar, ikon tam ortasına oturur.
+		btn.custom_minimum_size = Vector2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE)
+		var icon := TextureRect.new()
+		icon.name = "Icon"
+		icon.texture = PartyPresets.get_icon_texture(i, GRID_ICON_PIXEL_SIZE)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = Vector2(ICON_BUTTON_SIZE * 0.22, ICON_BUTTON_SIZE * 0.19)
+		icon.size = Vector2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE) * 0.56
+		btn.add_child(icon)
+		btn.pressed.connect(_on_icon_selected.bind(i))
+		_icon_grid.add_child(btn)
+		_style_disc(btn, _bg_color, i == _icon_index)
+
+func _on_icon_category_selected(category: int) -> void:
+	if category == _icon_category:
+		return
+	_icon_category = category
+	_build_icon_tabs()
+	_build_icon_grid()
 
 func _on_icon_selected(index: int) -> void:
 	_icon_index = index
@@ -967,6 +1013,10 @@ func _load_from_bot(bot_id: int) -> void:
 	var party: Dictionary = PartyManager.parties.get(bot_id, {})
 	_party_name = String(party.get("name", ""))
 	_icon_index = PartyPresets.clamp_icon_index(int(party.get("icon_index", 0)))
+	if _icon_tabs != null and PartyPresets.category_of(_icon_index) != _icon_category:
+		_icon_category = PartyPresets.category_of(_icon_index)
+		_build_icon_tabs()
+		_build_icon_grid()
 	_bg_color = party.get("bg_color", _bg_color)
 	var bot_core: Array = party.get("core", [])
 	_core = bot_core.duplicate() if VoterGroups.is_valid_core(bot_core) else VoterGroups.random_core()

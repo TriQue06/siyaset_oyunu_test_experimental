@@ -127,6 +127,91 @@ func _sync_away_mode(value: String) -> void:
 	away_mode = value
 	settings_updated.emit()
 
+## MODLAR (0.0.354): lobide etkin modların anahtarları ("<id>@<sürüm>").
+## Oda sahibi seçer; bir mod ancak odadaki BÜTÜN insan oyuncularda aynı
+## sürümüyle yüklüyse etkinleşir. Her oyuncunun yüklü modları players[id]["mods"]
+## içinde (oyuncu listesiyle herkese gider). Aynı modun yalnız bir sürümü etkin olur.
+var active_mods: Array = []
+
+## Bu modu (anahtar) yüklemiş olmayan insan oyuncuların adları.
+func mod_missing_players(key: String) -> Array:
+	var out: Array = []
+	for peer_id in players.keys():
+		if is_bot(int(peer_id)):
+			continue
+		if not (players[peer_id].get("mods", []) as Array).has(key):
+			out.append(String(players[peer_id].get("name", "?")))
+	return out
+
+func set_mod_active(key: String, on: bool) -> void:
+	if not is_local_owner() or stage != Stage.LOBBY:
+		return
+	if is_host:
+		_apply_mod_active(key, on)
+	else:
+		_request_mod_active.rpc_id(1, key, on)
+
+@rpc("any_peer", "reliable")
+func _request_mod_active(key: String, on: bool) -> void:
+	if is_host and multiplayer.get_remote_sender_id() == owner_id and stage == Stage.LOBBY:
+		_apply_mod_active(key, on)
+
+func _apply_mod_active(key: String, on: bool) -> void:
+	var mods := active_mods.duplicate()
+	var id := key.get_slice("@", 0)
+	# Aynı modun başka sürümü etkinse onun yerine geçer.
+	mods = mods.filter(func(k): return String(k).get_slice("@", 0) != id)
+	if on:
+		if not mod_missing_players(key).is_empty():
+			settings_updated.emit()
+			return
+		mods.append(key)
+	_set_active_mods(mods)
+
+## Host: kimsenin eksik modu etkin kalmasın (yeni oyuncu katıldı, biri modlarını yeniledi).
+func _prune_active_mods() -> void:
+	var mods := active_mods.filter(func(k): return mod_missing_players(String(k)).is_empty())
+	if mods.size() != active_mods.size():
+		_set_active_mods(mods)
+
+func _set_active_mods(mods: Array) -> void:
+	mods.sort()
+	active_mods = mods
+	PartyPresets.rebuild_icons()
+	if room_code != "" and multiplayer.multiplayer_peer != null and is_host:
+		_sync_active_mods.rpc(active_mods)
+	settings_updated.emit()
+
+@rpc("authority", "reliable")
+func _sync_active_mods(mods: Array) -> void:
+	active_mods = mods
+	PartyPresets.rebuild_icons()
+	settings_updated.emit()
+
+## Mod klasörü yeniden tarandı: bu oyuncunun yüklü modları odaya bildirilir.
+func refresh_my_mods() -> void:
+	ContentPacks.scan()
+	var keys := ContentPacks.installed_keys()
+	var me := multiplayer.get_unique_id()
+	if is_host or room_code == "":
+		if players.has(me):
+			players[me]["mods"] = keys
+		_prune_active_mods()
+		PartyPresets.rebuild_icons()
+		_broadcast_player_list()
+		settings_updated.emit()
+	else:
+		_request_report_mods.rpc_id(1, keys)
+
+@rpc("any_peer", "reliable")
+func _request_report_mods(keys: Array) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if not is_host or not players.has(sender):
+		return
+	players[sender]["mods"] = keys
+	_prune_active_mods()
+	_broadcast_player_list()
+
 ## BOT PARA ZAYIFLATMASI: botlar her tur başında ve bağış kampanyası kartlarından
 ## bu kadar AZ para alır (lobi kuralı; 0 = kapalı). Gerçek oyuncuları ve
 ## yerine bot oynayan düşmüş oyuncuyu etkilemez.
@@ -328,7 +413,7 @@ func start_offline(player_name: String, notify: bool = true) -> void:
 	GameRules.configure(election_interval, election_count)
 	players.clear()
 	owner_id = multiplayer.get_unique_id()
-	players[owner_id] = {"name": local_player_name}
+	players[owner_id] = {"name": local_player_name, "mods": ContentPacks.installed_keys()}
 	player_list_updated.emit()
 	if notify:
 		room_created.emit("")
@@ -369,7 +454,7 @@ func _on_relay_room_created(code: String) -> void:
 		return
 	room_code = code
 	owner_id = multiplayer.get_unique_id()
-	players[owner_id] = {"name": local_player_name}
+	players[owner_id] = {"name": local_player_name, "mods": ContentPacks.installed_keys()}
 	room_created.emit(room_code)
 	player_list_updated.emit()
 
@@ -572,6 +657,7 @@ func _broadcast_player_list() -> void:
 		_sync_world_settings.rpc(world_settings)
 		_sync_map_seed.rpc(map_seed)
 		_sync_bot_funds_penalty.rpc(bot_funds_penalty)
+		_sync_active_mods.rpc(active_mods)
 	player_list_updated.emit()
 
 @rpc("any_peer", "reliable")
@@ -686,6 +772,9 @@ func _reset_state() -> void:
 	vote_timeout = 30
 	_apply_world_settings(WORLD_DEFAULTS)
 	GameRules.configure(election_interval, election_count)
+	if not active_mods.is_empty():
+		active_mods = []
+		PartyPresets.rebuild_icons()
 	_has_synced_once = false
 	_closing = false
 	stage = Stage.LOBBY
@@ -693,16 +782,15 @@ func _reset_state() -> void:
 # --- Bağlantı olayları -------------------------------------------------
 
 func _on_connected_to_server() -> void:
-	_request_join.rpc_id(1, _pending_code, local_player_name, network_signature(), player_uid)
+	_request_join.rpc_id(1, _pending_code, local_player_name, network_signature(), player_uid, ContentPacks.installed_keys())
 
 ## Ağ sürüm imzası = oyun sürümü. Godot RPC'leri SIRA NUMARASIYLA eşler; iki
 ## cihazda farklı sürüm varsa istemcinin istekleri sunucuda yanlış fonksiyona
 ## gider ya da sessizce düşer. Katılırken karşılaştırılır; her derlemede sürüm
 ## artırıldığı için farklı derlemeler asla eşleşmez.
-## Mod yüklüyse mod listesi de imzaya girer (bkz. ContentPacks): aynı modlar şart.
+## Modlar imzaya girmez (0.0.354): lobi ayarıdır, bkz. active_mods.
 func network_signature() -> String:
-	var mods := ContentPacks.signature()
-	return game_version() if mods == "" else "%s|%s" % [game_version(), mods]
+	return game_version()
 
 ## Oyun sürümü (project.godot: application/config/version). Her yeni derlemede
 ## son rakam 1 artırılır (0.0.1, 0.0.2, ...); Android version/name ile aynı tutulur.
@@ -814,7 +902,7 @@ func _notify_party_setup_finished() -> void:
 # --- RPC'ler -------------------------------------------------------------
 
 @rpc("any_peer", "reliable")
-func _request_join(code: String, player_name: String, signature: String, uid: String = "") -> void:
+func _request_join(code: String, player_name: String, signature: String, uid: String = "", mods: Array = []) -> void:
 	if not is_host:
 		return
 	var sender_id := multiplayer.get_remote_sender_id()
@@ -843,11 +931,14 @@ func _request_join(code: String, player_name: String, signature: String, uid: St
 	# Oda botlarla doluysa en son eklenen bot insan oyuncuya yer açar.
 	if players.size() >= MAX_PLAYERS:
 		players.erase(bot_ids().back())
-	players[sender_id] = {"name": player_name, "uid": uid}
+	players[sender_id] = {"name": player_name, "uid": uid, "mods": mods}
+	# Yeni oyuncuda olmayan modlar kapanır.
+	_prune_active_mods()
 	_sync_player_list.rpc(players, owner_id, election_threshold, election_interval, election_count, vote_timeout)
 	_sync_world_settings.rpc(world_settings)
 	_sync_map_seed.rpc(map_seed)
 	_sync_bot_funds_penalty.rpc(bot_funds_penalty)
+	_sync_active_mods.rpc(active_mods)
 	player_list_updated.emit()
 
 func _away_player_with_uid(uid: String) -> int:
@@ -878,6 +969,7 @@ func _rejoin(old_id: int, new_id: int, player_name: String) -> void:
 	_sync_away_mode.rpc_id(new_id, away_mode)
 	_sync_bot_funds_penalty.rpc_id(new_id, bot_funds_penalty)
 	_sync_seat_method.rpc_id(new_id, seat_method)
+	_sync_active_mods.rpc_id(new_id, active_mods)
 	PartyManager.broadcast()
 	if stage == Stage.IN_GAME:
 		CardManager.send_full_state(new_id)

@@ -16,7 +16,7 @@ func run() -> void:
 	root.add_child(lobby)
 	for i in 5:
 		await process_frame
-	check(lobby._sections.size() == 4, "four lobby rule sections")
+	check(lobby._sections.size() == 5 and lobby._sections.has("mods"), "five lobby rule sections (mods)")
 	check(not lobby.world_choice_buttons.has("card_price_step"), "rarity prices are fixed")
 	var open := 0
 	for id in lobby._sections:

@@ -2049,5 +2049,12 @@
 "yarısı": "half",
 "Şimdi seçim olsa (teşkilatlı iller)": "If the election were now (organized provinces)",
 "Teşkilat seviyem": "My organization level",
-"Hangisi %50'yi aşıyor (teşkilatlı iller)": "Which side passes 50% (organized provinces)"
+"Hangisi %50'yi aşıyor (teşkilatlı iller)": "Which side passes 50% (organized provinces)",
+"Modlar": "Mods",
+"Klasörü aç": "Open folder",
+"Yenile": "Refresh",
+"Yüklü mod yok. Mod zip dosyalarını mods klasörüne at, sonra Yenile'ye bas.": "No mods installed. Put mod zip files in the mods folder, then press Refresh.",
+"Yüklü değil: %s": "Not installed: %s",
+"%d parti ikonu": "%d party icons",
+"%d etkin": "%d active"
 }

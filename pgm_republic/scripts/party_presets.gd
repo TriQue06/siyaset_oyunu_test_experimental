@@ -39,6 +39,11 @@ const COLORS: Array[Color] = [
 const ICON_EXTENSION := "svg"
 
 var icon_paths: Array[String] = []
+## İkon seçicinin kategorileri (0.0.354): önce yerleşik "PGM Republic", sonra
+## lobide etkin her mod. [{"id", "title", "start", "count"}]
+var icon_categories: Array = []
+## Yerleşik ikon sayısı (botlar ve rastgele seçim yalnız bunlardan seçer).
+var base_icon_count := 0
 # "<index>_<pixel_size>" -> ImageTexture (aynı boyut tekrar istenirse yeniden
 # rasterize etmeyelim diye önbellek).
 var _texture_cache: Dictionary = {}
@@ -80,10 +85,30 @@ func _scan_icons() -> void:
 			push_warning("İkon dizini taranamadı, %d ikon yedek listeyle bulundu." % icon_paths.size())
 		else:
 			push_warning("İkon klasörü bulunamadı: %s" % ICONS_DIR)
-	# Mod logoları yerleşiklerin ARKASINA eklenir: yerleşik indeksler değişmez
-	# (lobide herkes aynı modlara sahip; bkz. ContentPacks).
-	for path in ContentPacks.extra_icon_paths():
-		icon_paths.append(String(path))
+	base_icon_count = icon_paths.size()
+	icon_categories = [{"id": ContentPacks.BASE, "title": "PGM Republic", "start": 0, "count": base_icon_count}]
+	# Etkin modların ikonları yerleşiklerin ARKASINA, mod anahtarı sırasıyla:
+	# yerleşik indeksler değişmez; lobideki herkeste aynı modlar etkin olduğu
+	# için mod indeksleri de herkeste aynıdır (bkz. ContentPacks).
+	for mod in ContentPacks.active_mods():
+		var start := icon_paths.size()
+		for icon in mod["icons"]:
+			icon_paths.append("%s%s/%s" % [ContentPacks.ICON_SCHEME, mod["key"], icon["entry"]])
+		if icon_paths.size() > start:
+			icon_categories.append({"id": String(mod["key"]), "title": String(mod["name"]),
+				"start": start, "count": icon_paths.size() - start})
+
+## Lobide etkin modlar değişti: ikon listesi yeniden kurulur.
+func rebuild_icons() -> void:
+	_scan_icons()
+
+## İkonun bulunduğu kategorinin sırası (bulunamazsa 0).
+func category_of(index: int) -> int:
+	for i in icon_categories.size():
+		var cat: Dictionary = icon_categories[i]
+		if index >= int(cat["start"]) and index < int(cat["start"]) + int(cat["count"]):
+			return i
+	return 0
 
 func icon_count() -> int:
 	return icon_paths.size()
@@ -110,10 +135,40 @@ func get_icon_texture(index: int, target_pixel_size: int = 128) -> Texture2D:
 	if _texture_cache.has(key):
 		return _texture_cache[key]
 	var scale := target_pixel_size / ICON_NATIVE_SIZE
-	var tex: Texture2D = SvgRaster.load_texture(icon_paths[index], scale) 		if icon_paths[index].get_extension().to_lower() == ICON_EXTENSION else _load_bitmap_icon(icon_paths[index])
+	var tex: Texture2D = null
+	if icon_paths[index].begins_with(ContentPacks.ICON_SCHEME):
+		tex = _load_mod_icon(icon_paths[index], target_pixel_size)
+	elif icon_paths[index].get_extension().to_lower() == ICON_EXTENSION:
+		tex = SvgRaster.load_texture(icon_paths[index], scale)
+	else:
+		tex = _load_bitmap_icon(icon_paths[index])
 	if tex != null:
 		_texture_cache[key] = tex
 	return tex
+
+## Mod ikonu (zipten SVG): kendi viewBox'ına göre istenen boyutta çizilir.
+func _load_mod_icon(path: String, target_pixel_size: int) -> Texture2D:
+	var text := ContentPacks.icon_svg(path)
+	if text == "":
+		return null
+	# İki kat büyük çizilir, boş kenarları kırpılır ve yerleşik ikonlar gibi
+	# karenin ~%84'ünü kaplayacak şekilde ortalanır: modların kendi iç boşlukları farklı.
+	var image := Image.new()
+	if image.load_svg_from_string(text, float(target_pixel_size * 2) / ContentPacks.svg_view_size(text)) != OK or image.is_empty():
+		return null
+	var used := image.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return null
+	image = image.get_region(used)
+	var fit := float(target_pixel_size) * MOD_ICON_FILL / float(maxi(used.size.x, used.size.y))
+	image.resize(maxi(1, int(round(used.size.x * fit))), maxi(1, int(round(used.size.y * fit))), Image.INTERPOLATE_LANCZOS)
+	var canvas := Image.create_empty(target_pixel_size, target_pixel_size, false, Image.FORMAT_RGBA8)
+	canvas.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()),
+		(Vector2i(target_pixel_size, target_pixel_size) - image.get_size()) / 2)
+	return ImageTexture.create_from_image(canvas)
+
+## Mod ikonunun kareyi kaplama oranı (yerleşik Material ikonlarına yakın).
+const MOD_ICON_FILL := 0.84
 
 ## Mod logosu (PNG): dosyadan okunur, boyutu kullanım yerinde sığdırılır.
 func _load_bitmap_icon(path: String) -> Texture2D:
@@ -137,7 +192,7 @@ func icon_index_of(id: String) -> int:
 	return -1
 
 func random_icon_index() -> int:
-	return randi_range(0, maxi(0, icon_paths.size() - 1))
+	return randi_range(0, maxi(0, base_icon_count - 1))
 
 ## Geçersiz (ör. eski sürümde kaydedilmiş, artık olmayan) ikon indeksini ilk ikona çeker.
 func clamp_icon_index(index: int) -> int:

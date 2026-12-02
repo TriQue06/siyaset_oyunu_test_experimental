@@ -22,7 +22,7 @@ extends RefCounted
 ##     isabetli anket. (İllerin seçmen grubu dağılımı herkese açıktır.)
 ##     KART ÇEKME HAMLESİ YOK: sıra gelince otomatik olarak 1 kart dağıtılır
 ##     (el doluysa verilmez); kart oynamak sınırsız (kartların kendi bedeli
-##     var). Her seçimden sonra da herkese 1 kart hediye.
+##     var). Her seçimden sonra da herkese Güçlü Paket (paket yeri doluysa yok).
 ##     Kartların oynama bedeli yok (0.0.232).
 ##   - Hükümet kurulamazsa (tüm görev hakları biterse) o turun sonunda ERKEN
 ##     SEÇİM yapılır.

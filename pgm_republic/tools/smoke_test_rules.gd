@@ -179,8 +179,7 @@ func _initialize() -> void:
 	var gained := 0.0
 	var bonus_ok := true
 	for id in cm.turn_order:
-		# Hediye kart anında bağış kampanyası olabilir (0.0.231): o para ayrı.
-		var diff: float = cm.funds_of(id) - float(funds_before_election[id]) - cm.instant_funds_of(id, cm.last_gift_draws.get(id, []))
+		var diff: float = cm.funds_of(id) - float(funds_before_election[id])
 		gained += diff
 		if diff < float(GameRules.ELECTION_FUNDS_BONUS) - 0.01:
 			bonus_ok = false
@@ -687,22 +686,20 @@ func _initialize() -> void:
 	var capped := ElectionModel.cap_shares({1: 0.95, 2: 0.04, 3: 0.01})
 	check("il oy tavani: kimse %68'i asamaz, toplam 1", float(capped[1]) <= ElectionModel.PROVINCE_MAX_SHARE + 0.0001 \
 		and is_equal_approx(float(capped[1]) + float(capped[2]) + float(capped[3]), 1.0), str(capped))
-	var hands_before := {}
+	var packs_before := {}
+	var full_id := int(cm.turn_order[0])
 	for id in cm.turn_order:
-		hands_before[id] = cm.inventories.get(id, []).size()
+		if int(id) == full_id:
+			cm.inventories[id] = ["temel_paket", "temel_paket", "temel_paket"]
+		packs_before[id] = cm.pack_count(int(id))
 	cm._hold_election(cm.round_number, false)
 	var gift_ok := true
 	# Seçimden sonra rastgele yeni bir parti katılabilir: sadece eskilere bak.
-	for id in hands_before.keys():
-		# Hediye kart anında kartsa (0.0.231) ele girmez, hemen uygulanır.
-		var gift: Array = cm.last_gift_draws.get(id, [])
-		var to_hand := 0
-		for entry in gift:
-			if String(entry["result"]) == "hand":
-				to_hand += 1
-		if gift.is_empty() or cm.inventories[id].size() != mini(int(hands_before[id]) + to_hand, cm.MAX_HAND_SIZE):
+	for id in packs_before.keys():
+		var expected_packs: int = mini(int(packs_before[id]) + 1, cm.MAX_PACKS)
+		if cm.pack_count(int(id)) != expected_packs or (int(id) != full_id and not cm.inventories[id].has(cm.ELECTION_PACK)):
 			gift_ok = false
-	check("secimden sonra herkese 1 kart hediye", gift_ok)
+	check("secimden sonra herkese orta paket; paket yeri doluysa verilmez", gift_ok and not cm.last_election_packs.has(full_id))
 	check("gundem karti destede yok", not cm._draw_pool(1).has("gundem_isci"))
 
 	print("")
@@ -831,7 +828,7 @@ func _initialize() -> void:
 	var first := int(cm.turn_order[0])
 	var others_ok := true
 	for p in cm.turn_order:
-		if int(p) != first and cm.funds_of(int(p)) - float(income_before[p]) - cm.instant_funds_of(int(p), cm.last_gift_draws.get(p, [])) > float(GameRules.ELECTION_FUNDS_BONUS) + 0.01:
+		if int(p) != first and cm.funds_of(int(p)) - float(income_before[p]) > float(GameRules.ELECTION_FUNDS_BONUS) + 0.01:
 			others_ok = false
 	check("tur geliri yeni siradaki ilk oyuncuya, digerlerine yalniz secim parasi",
 		cm.funds_of(first) - float(income_before[first]) > float(GameRules.ELECTION_FUNDS_BONUS) + 0.01 and others_ok)

@@ -367,7 +367,6 @@ func _ready() -> void:
 	GovernmentManager.proposal_resolved.connect(_on_proposal_resolved)
 	CardManager.opinion_changed.connect(_on_opinion_changed)
 	CardManager.economy_event.connect(_on_economy_event)
-	GameSettings.province_view_changed.connect(_on_province_view_changed)
 
 	UiSkin.skin_panel(left_panel)
 	# Yıl / sonraki seçim / baraj kendi levhasında dursun (ek UI katmanı).
@@ -619,11 +618,11 @@ func _board_inner() -> Rect2:
 	return _panel_inner(_r(R_BOARD))
 
 ## HARİTA ALANI: orta panonun içinde, sekmelerin altında (konsept .mapwrap).
-## 0.0.355: harita görünüm barı üstte, harita altında.
+## 0.0.357: klasör sekmeleri haritanın üst kenarına oturur, harita altında.
 func _map_area() -> Rect2:
 	var panel := _r(R_MAP)
 	var pad := UiTheme.d(16)
-	var top := UiTheme.d(14) + _view_bar_height() + UiTheme.d(10)
+	var top := UiTheme.d(12) + UiTheme.d(MAP_TAB_HEIGHT - MAP_TAB_OVERLAP)
 	return Rect2(panel.position + Vector2(pad, top), panel.size - Vector2(pad * 2.0, top + pad))
 
 func _set_rect(control: Control, rect: Rect2) -> void:
@@ -807,6 +806,7 @@ func _place_map(map_rect: Rect2) -> void:
 		seat_markers.queue_redraw()
 	if map_holder.isolated_id != "":
 		_fit_isolated_province(map_rect)
+	_place_map_overlay(map_rect)
 
 ## Bölünmüş görünüm: sol yarıyı yalnız tıklanan il doldurur (il tamamen görünür).
 func _fit_isolated_province(map_rect: Rect2) -> void:
@@ -1289,6 +1289,8 @@ func _update_vote_swap(delta: float) -> void:
 	var z := 5 if engaged else 0
 	_map_bg.z_index = z
 	_map_clip.z_index = z
+	if _map_overlay != null:
+		_map_overlay.visible = not engaged
 	_ensure_swap_fx()
 	_swap_frame.visible = engaged
 	var big: Rect2 = _swap_parl_rect if _vote_swapped else _swap_map_rect
@@ -1507,8 +1509,6 @@ func _refresh_side_tabs() -> void:
 		var tab := _side_tabs.get_child(i) as Button
 		_style_tab_button(tab, i == active, true)
 		tab.disabled = i == SIDE_TAB_SELECTED and not selected_open
-		# Pencere modunda il ve profil pencerede açılır: "Seçili" sekmesine gerek yok.
-		tab.visible = i != SIDE_TAB_SELECTED or not _window_mode()
 	if not selected_open:
 		government_vbox.visible = _side_tab == 0
 		# Log ayrı sekmede: Hükümet sekmesinde yok.
@@ -1523,17 +1523,6 @@ func _refresh_side_tabs() -> void:
 	_refresh_approval()
 	_sync_parliament_to_slot()
 
-## İl inceleme ayarı: PENCERE ise il ve profil haritanın üstünde pencerede açılır.
-func _window_mode() -> bool:
-	return GameSettings.province_view == GameSettings.ProvinceView.WINDOW
-
-func _on_province_view_changed(_mode: int) -> void:
-	_hide_profile()
-	if _province_panel != null:
-		_province_panel.queue_free()
-		_province_panel = null
-	_update_left_dock()
-	_refresh_side_tabs()
 
 ## Seçim yapılınca HERKESİN ekranında tetiklenir: ekran kararıp seçim
 ## sonuçları animasyon ekranına geçilir, oradan otomatik olarak buraya (yeni
@@ -2927,8 +2916,6 @@ func _close_panels_outside(pos: Vector2) -> void:
 		var on_province: bool = _map_clip != null and _map_clip.get_global_rect().has_point(pos) 			and map_holder.get_province_id_at(map_holder.to_local(pos)) != ""
 		if not on_province:
 			_province_actions.close()
-	if _profile_peer_id != -1 and _window_mode() and hover_tooltip != null and hover_tooltip.visible 			and not hover_tooltip.get_global_rect().has_point(pos) 			and not (player_panel_list != null and player_panel_list.get_global_rect().has_point(pos)):
-		_hide_profile()
 	# Yardım düğmesi panelin açma/kapama düğmesidir: hamle alanı sayılmaz.
 	if _aid_panel != null and _aid_panel.visible and not _aid_panel.get_global_rect().has_point(pos) 			and not _r(R_ACTIONS).has_point(pos):
 		_aid_panel.hide()
@@ -2951,7 +2938,7 @@ func _hover_info_scroll_valid(scroll: Variant) -> bool:
 	return is_instance_valid(scroll) and scroll is ScrollContainer and not scroll.is_queued_for_deletion() 		and scroll.is_visible_in_tree()
 
 func _hover_info_scroll_target(mouse: Vector2 = Vector2.INF) -> ScrollContainer:
-	if _window_mode() or not is_visible_in_tree() or _leaving_for_results \
+	if not is_visible_in_tree() or _leaving_for_results \
 			or _pending_org or _pending_miting or _pending_invest or _pending_province_hand_index != -1 \
 			or _pending_target_hand_index != -1 or _smear_ghost != null:
 		return null
@@ -2995,7 +2982,7 @@ func _scroll_hover_info(target: ScrollContainer, amount: float, wheel_factor: fl
 func _update_live_province(mouse: Vector2 = Vector2.INF) -> void:
 	if _hover_info_scroll_valid(_hover_info_drag_scroll):
 		return  # Middle-button dragging keeps the original inspector under control.
-	if _window_mode() or (_province_actions != null and _province_actions.visible):
+	if _province_actions != null and _province_actions.visible:
 		return
 	if _pending_org or _pending_miting or _pending_invest or _pending_province_hand_index != -1 			or _pending_target_hand_index != -1 or not is_visible_in_tree():
 		return
@@ -3029,13 +3016,6 @@ func _show_province_info_next_frame(province_id: String) -> void:
 		_show_province_info(province_id)
 
 func _show_province_info(province_id: String) -> void:
-	# Ayar değiştiyse eski türdeki il paneli atılır.
-	if _province_panel != null and _province_panel.embedded_mode == _window_mode():
-		_province_panel.queue_free()
-		_province_panel = null
-	if _window_mode():
-		_show_province_window(province_id)
-		return
 	_live_province = province_id
 	_ensure_left_dock()
 	if _province_panel == null:
@@ -3054,22 +3034,6 @@ func _show_province_info(province_id: String) -> void:
 	await get_tree().process_frame
 	if _province_panel.visible:
 		_province_panel.clamp_to_height(_left_dock.size.y)
-
-## PENCERE MODU (eski mantık): ile tıklayınca haritanın sol üstünde il
-## penceresi açılır; aynı ile tekrar tıklamak kapatır.
-func _show_province_window(province_id: String) -> void:
-	if _province_panel == null:
-		_province_panel = ProvincePanel.new()
-		add_child(_province_panel)
-	elif _province_panel.visible and _province_panel.province_id == province_id:
-		_province_panel.hide()
-		return
-	_hide_profile()
-	ProvincePanel.panel_width = ProvincePanel.PANEL_WIDTH
-	var map_rect := _r(R_MAP)
-	_province_panel.position = map_rect.position + Vector2(12.0, 52.0)
-	_province_panel.show_province(province_id)
-	_province_panel.clamp_to_height(map_rect.size.y - 64.0)
 
 ## Mitingin bu ildeki en büyük üç grup hitap kazancı (gerçek kuralla:
 ## yorgunluk, odak, çekirdek çarpanı ve azalan getiri dahil): " · hitap: Emekliler +%1,2, ...".
@@ -3645,9 +3609,6 @@ func _find_avatar_node(peer_id: int) -> Control:
 
 ## Parti kartına dokununca profil açılır; aynı karta tekrar dokununca kapanır.
 func _toggle_profile(peer_id: int) -> void:
-	if _profile_peer_id == peer_id and _window_mode():
-		_hide_profile()
-		return
 	if _profile_peer_id != peer_id:
 		_profile_peer_id = peer_id
 		_show_tooltip_for(peer_id)
@@ -3748,9 +3709,6 @@ func _avatar_label(text: String, font_size: int, color: Color) -> Label:
 
 ## Parti profili (bkz. PartyInfoCard): dokunulan oyuncu kartının soluna.
 func _show_tooltip_for(peer_id: int) -> void:
-	if _window_mode():
-		_show_profile_window(peer_id)
-		return
 	_ensure_left_dock()
 	if _province_panel != null:
 		_province_panel.hide()
@@ -3777,33 +3735,6 @@ func _show_tooltip_for(peer_id: int) -> void:
 	if is_instance_valid(_profile_scroll):
 		_fit_profile_scroll()
 		_profile_scroll.scroll_vertical = keep_scroll
-
-## PENCERE MODU: parti profili skor tablosunun hemen sağında, plaketle aynı
-## hizada açılır (eski açılır kart).
-func _show_profile_window(peer_id: int) -> void:
-	if _province_panel != null and not _province_panel.embedded_mode:
-		_province_panel.hide()
-	hover_tooltip_image.hide()
-	for child in hover_tooltip.get_children():
-		if child != hover_tooltip_image:
-			child.queue_free()
-	var card := PartyInfoCard.build(peer_id, multiplayer.get_unique_id(), _on_party_action)
-	card.modulate.a = 0.0
-	hover_tooltip.add_child(card)
-	hover_tooltip.show()
-	await get_tree().process_frame
-	if _profile_peer_id != peer_id or not is_instance_valid(card):
-		return
-	card.reset_size()
-	hover_tooltip.size = card.size
-	card.modulate.a = 1.0
-	var viewport_size := get_viewport_rect().size
-	var anchor_y := _r(R_BOARD).position.y
-	var plaque := _find_avatar_node(peer_id)
-	if plaque != null:
-		anchor_y = plaque.global_position.y + plaque.size.y * 0.5 - hover_tooltip.size.y * 0.5
-	hover_tooltip.global_position = Vector2(_r(R_BOARD).end.x + 12.0,
-		clampf(anchor_y, _r(R_BOARD).position.y, maxf(_r(R_BOARD).position.y, viewport_size.y - hover_tooltip.size.y - 8.0)))
 
 ## Profil, doğal genişliğinde çizilip sol panele sığacak kadar küçültülür.
 func _fit_profile_scroll() -> void:
@@ -4983,8 +4914,8 @@ func _ensure_map_clip() -> void:
 ## yanında görünüm paneli: RENK (il dolgusu) ve İŞARET (vekil noktaları ya da
 ## teşkilat şekilleri) birbirinden bağımsız seçilir. Seçim oyun ekranı yeniden
 ## kurulsa da (seçim gecesi dönüşü) korunur.
-const MAP_COLORS := ["parti", "guc", "teskilat", "sade", "emek", "kusak", "inanc", "yonetim"]
-const MAP_COLOR_TITLES := {"parti": "Parti", "guc": "Güç", "teskilat": "Teşkilat", "sade": "Sade"}
+const MAP_COLORS := ["parti", "guc", "teskilat", "emek", "kusak", "inanc", "yonetim"]
+const MAP_COLOR_TITLES := {"parti": "Parti", "guc": "Güç", "teskilat": "Teşkilat"}
 const MAP_MARKS := ["vekil", "teskilat"]
 ## Spektrum renkleri: çiftin ilk grubu kırmızı, ikincisi mavi tonlar. %50'nin
 ## bir puan üstü en açık ton, SPECTRUM_FULL puan fark ve üstü en koyu ton.
@@ -4995,102 +4926,177 @@ static var saved_map_color := "parti"
 static var saved_map_marks := "vekil"
 var _map_color := "parti"
 var _map_marks := "vekil"
-var _view_box: PanelContainer
+var _view_box: Control
 var _view_color_buttons: Dictionary = {}
 var _view_mark_buttons: Dictionary = {}
 var _view_legend: HBoxContainer
 var _org_markers: Node2D
 
-## 0.0.355: görünüm paneli haritanın ÜSTÜNDE iki satırlık bar (yan panel
-## değil); meclis oylamasında da yerinde kalır.
+## 0.0.357 (konsept A, "klasör sekmeleri"): renk seçenekleri haritanın üstüne
+## yapışık sekmeler; seçili sekme deniz rengindedir ve haritanın çerçevesine
+## karışır. İşaretler haritanın sağ üstünde yüzen haplar, renk anahtarı sol
+## altta kâğıt etiket. Sekmeler meclis oylamasında da yerinde kalır.
+const MAP_TAB_HEIGHT := 46.0
+const MAP_TAB_OVERLAP := 3.0
+const MAP_SEA := Color("93D2D7")
+var _map_overlay: Control
+var _map_pills: HBoxContainer
+var _map_legend_card: PanelContainer
+
 func _view_bar_height() -> float:
-	return UiTheme.d(104)
+	return UiTheme.d(MAP_TAB_HEIGHT)
 
 func _build_layer_bar() -> void:
-	_map_color = saved_map_color
+	_map_color = saved_map_color if MAP_COLORS.has(saved_map_color) else "parti"
 	_map_marks = saved_map_marks
-	_view_box = PanelContainer.new()
-	_view_box.name = "MapViewBar"
-	_view_box.z_index = 5
-	_view_box.mouse_filter = Control.MOUSE_FILTER_STOP
-	var style := UiSkin.groove(UiTheme.PANEL_DARK)
-	style.set_content_margin_all(UiTheme.d(8))
-	_view_box.add_theme_stylebox_override("panel", style)
-	add_child(_view_box)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", UiTheme.d(6))
-	_view_box.add_child(box)
-	# 1. satır: RENK · Parti Güç Teşkilat Sade · EMEK KUŞAK İNANÇ YÖNETİM
-	var colors := HBoxContainer.new()
-	colors.add_theme_constant_override("separation", UiTheme.d(5))
-	box.add_child(colors)
-	colors.add_child(_view_heading(L.t("RENK")))
-	for key in ["parti", "guc", "teskilat", "sade"]:
-		var button := _view_button(L.t(String(MAP_COLOR_TITLES[key])))
+	var row := HBoxContainer.new()
+	row.name = "MapTabs"
+	row.z_index = 6
+	row.add_theme_constant_override("separation", int(UiTheme.d(5)))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	_view_box = row
+	for key in MAP_COLORS:
+		var button := _view_button(_map_color_title(String(key)))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_set_map_color.bind(key))
-		colors.add_child(button)
+		if VoterGroups.PAIRS.has(key):
+			var groups: Array = VoterGroups.PAIRS[key]
+			button.tooltip_text = "%s / %s" % [VoterGroups.title(String(groups[0])), VoterGroups.title(String(groups[1]))]
+			button.icon = _split_swatch(_spectrum_end(String(groups[0]), true), _spectrum_end(String(groups[1]), true))
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			button.add_theme_constant_override("h_separation", int(UiTheme.d(6)))
+		button.pressed.connect(_set_map_color.bind(String(key)))
+		row.add_child(button)
 		_view_color_buttons[key] = button
-	# Seçmen spektrumları: çiftin adı; altında kırmızı / mavi şerit (iki grup).
-	for pair in VoterGroups.PAIR_IDS:
-		var groups: Array = VoterGroups.PAIRS[pair]
-		var button := _view_button(L.t(String(TARGET_PAIR_TITLES[pair])))
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.tooltip_text = "%s / %s" % [VoterGroups.title(String(groups[0])), VoterGroups.title(String(groups[1]))]
-		var strip := Control.new()
-		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		strip.offset_left = UiTheme.d(12)
-		strip.offset_right = -UiTheme.d(12)
-		strip.offset_top = -UiTheme.d(10)
-		strip.offset_bottom = -UiTheme.d(6)
-		strip.draw.connect(func():
-			var half := strip.size.x * 0.5
-			strip.draw_rect(Rect2(0, 0, half, strip.size.y), _spectrum_end(String(groups[0]), true))
-			strip.draw_rect(Rect2(half, 0, half, strip.size.y), _spectrum_end(String(groups[1]), true)))
-		button.add_child(strip)
-		button.pressed.connect(_set_map_color.bind(String(pair)))
-		colors.add_child(button)
-		_view_color_buttons[pair] = button
-	# 2. satır: İŞARET · Vekil Teşkilat · renk anahtarı · HEDEF
-	var marks := HBoxContainer.new()
-	marks.add_theme_constant_override("separation", UiTheme.d(5))
-	box.add_child(marks)
-	marks.add_child(_view_heading(L.t("İŞARET")))
-	for key in MAP_MARKS:
-		var button := _view_button(L.t("Vekil") if key == "vekil" else L.t("Teşkilat"))
-		button.custom_minimum_size.x = UiTheme.d(104)
-		button.pressed.connect(_toggle_map_marks.bind(key))
-		marks.add_child(button)
-		_view_mark_buttons[key] = button
-	_view_legend = HBoxContainer.new()
-	_view_legend.add_theme_constant_override("separation", UiTheme.d(8))
-	_view_legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_view_legend.alignment = BoxContainer.ALIGNMENT_CENTER
-	_view_legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	marks.add_child(_view_legend)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(UiTheme.d(8), 0)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(gap)
 	_build_target_button()
-	_target_button.custom_minimum_size = Vector2(UiTheme.d(120), UiTheme.d(40))
+	_target_button.custom_minimum_size = Vector2(UiTheme.d(118), UiTheme.d(MAP_TAB_HEIGHT - 6.0))
+	_target_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_target_button.z_index = 0
-	_target_button.reparent(marks, false)
+	_target_button.reparent(row, false)
+	# Haritanın üstünde yüzen katman: işaret hapları (sağ üst) ve renk anahtarı (sol alt).
+	_map_overlay = Control.new()
+	_map_overlay.name = "MapOverlay"
+	_map_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_overlay.z_index = 6
+	add_child(_map_overlay)
+	_map_pills = HBoxContainer.new()
+	_map_pills.add_theme_constant_override("separation", int(UiTheme.d(6)))
+	_map_pills.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_map_pills.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_map_pills.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_overlay.add_child(_map_pills)
+	for key in MAP_MARKS:
+		var pill := Button.new()
+		pill.text = L.t("Vekil") if key == "vekil" else L.t("Teşkilat")
+		pill.focus_mode = Control.FOCUS_NONE
+		pill.custom_minimum_size = Vector2(0, UiTheme.d(36))
+		pill.icon = _mark_icon(String(key))
+		pill.add_theme_constant_override("h_separation", int(UiTheme.d(6)))
+		pill.add_theme_font_override("font", UiTheme.mono(true))
+		pill.add_theme_font_size_override("font_size", UiTheme.fs(16))
+		pill.pressed.connect(_toggle_map_marks.bind(String(key)))
+		_map_pills.add_child(pill)
+		_view_mark_buttons[key] = pill
+	_map_legend_card = PanelContainer.new()
+	_map_legend_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = Color(1.0, 0.973, 0.918, 0.96)
+	paper.set_corner_radius_all(int(UiTheme.d(10)))
+	paper.shadow_color = Color(0, 0, 0, 0.18)
+	paper.shadow_offset = Vector2(0, UiTheme.d(3))
+	paper.shadow_size = 0
+	paper.content_margin_left = UiTheme.d(10)
+	paper.content_margin_right = UiTheme.d(10)
+	paper.content_margin_top = UiTheme.d(6)
+	paper.content_margin_bottom = UiTheme.d(6)
+	_map_legend_card.add_theme_stylebox_override("panel", paper)
+	_map_overlay.add_child(_map_legend_card)
+	_view_legend = HBoxContainer.new()
+	_view_legend.add_theme_constant_override("separation", int(UiTheme.d(8)))
+	_view_legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_legend_card.add_child(_view_legend)
 	_refresh_layer_bar()
 
-static func _view_heading(text: String) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_override("font", UiTheme.mono(true))
-	label.add_theme_font_size_override("font_size", UiTheme.fs(17))
-	label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
+static func _map_color_title(key: String) -> String:
+	if MAP_COLOR_TITLES.has(key):
+		return L.t(String(MAP_COLOR_TITLES[key]))
+	return L.t(String(TARGET_PAIR_TITLES.get(key, key))).capitalize()
+
+## Spektrum sekmesindeki küçük iki renkli şerit (grupların renkleri).
+func _split_swatch(left: Color, right: Color) -> Texture2D:
+	var w := int(round(UiTheme.d(26)))
+	var h := int(round(UiTheme.d(11)))
+	var image := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	image.fill(UiTheme.INK)
+	image.fill_rect(Rect2i(1, 1, w / 2 - 1, h - 2), left)
+	image.fill_rect(Rect2i(w / 2, 1, w - w / 2 - 1, h - 2), right)
+	return ImageTexture.create_from_image(image)
+
+## İşaret hapının simgesi: vekil noktası ya da teşkilat üçgeni.
+func _mark_icon(key: String) -> Texture2D:
+	var side := int(round(UiTheme.d(18)))
+	var svg := ""
+	if key == "vekil":
+		svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><circle cx="5" cy="5" r="3.4" fill="#ffffff" stroke="#1c1e21" stroke-width="1.6"/><circle cx="13" cy="5" r="3.4" fill="#ffffff" stroke="#1c1e21" stroke-width="1.6"/><circle cx="5" cy="13" r="3.4" fill="#ffffff" stroke="#1c1e21" stroke-width="1.6"/><circle cx="13" cy="13" r="3.4" fill="#ffffff" stroke="#1c1e21" stroke-width="1.6"/></svg>'
+	else:
+		svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 2 L16.5 15.5 L1.5 15.5 Z" fill="#ffffff" stroke="#1c1e21" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+	var image := Image.new()
+	image.load_svg_from_string(svg, float(side) / 18.0)
+	return ImageTexture.create_from_image(image)
 
 func _view_button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.clip_text = true
-	button.custom_minimum_size = Vector2(0, UiTheme.d(40))
+	button.custom_minimum_size = Vector2(0, UiTheme.d(MAP_TAB_HEIGHT))
+	button.add_theme_font_override("font", UiTheme.mono(true))
+	button.add_theme_font_size_override("font_size", UiTheme.fs(19))
 	return button
+
+## Klasör sekmesi: üst köşeleri yuvarlak; seçili olan deniz renginde, deniz
+## yeşili çerçeveli ve alttan haritanın çerçevesine taşar (birleşik görünür).
+func _folder_tab_style(active: bool, state: String) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	var radius := int(UiTheme.d(13))
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.content_margin_left = UiTheme.d(8)
+	style.content_margin_right = UiTheme.d(8)
+	style.content_margin_top = UiTheme.d(6)
+	style.content_margin_bottom = UiTheme.d(4)
+	style.anti_aliasing = true
+	if active:
+		style.bg_color = MAP_SEA
+		style.border_color = UiTheme.TEAL
+		style.border_width_left = int(UiTheme.d(3))
+		style.border_width_right = int(UiTheme.d(3))
+		style.border_width_top = int(UiTheme.d(3))
+		style.expand_margin_bottom = UiTheme.d(MAP_TAB_OVERLAP + 2.0)
+	else:
+		style.bg_color = UiTheme.SLOT.lightened(0.06) if state == "hover" else UiTheme.SLOT
+		style.border_color = Color(0, 0, 0, 0.1)
+		style.border_width_bottom = int(UiTheme.d(3))
+		style.content_margin_top = UiTheme.d(8)
+		style.expand_margin_bottom = -UiTheme.d(4)
+	return style
+
+## İşaret hapı: krem, seçiliyken koyu.
+static func _pill_style(active: bool, state: String) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.set_corner_radius_all(int(UiTheme.d(18)))
+	style.bg_color = UiTheme.INK if active else (Color(1, 0.973, 0.918, 1.0) if state == "hover" else Color(1, 0.973, 0.918, 0.92))
+	style.shadow_color = Color(0, 0, 0, 0.2)
+	style.shadow_offset = Vector2(0, UiTheme.d(3))
+	style.shadow_size = 0
+	style.content_margin_left = UiTheme.d(12)
+	style.content_margin_right = UiTheme.d(12)
+	style.anti_aliasing = true
+	return style
 
 func _set_map_color(key: String) -> void:
 	if key == _map_color:
@@ -5101,7 +5107,7 @@ func _set_map_color(key: String) -> void:
 	_refresh_layer_bar()
 	_fade_map()
 
-## İşaret düğmeleri birbirini dışlar; seçili olana tekrar basmak kapatır.
+## İşaret hapları birbirini dışlar; seçili olana tekrar basmak kapatır.
 func _toggle_map_marks(key: String) -> void:
 	_map_marks = "" if _map_marks == key else key
 	saved_map_marks = _map_marks
@@ -5117,15 +5123,26 @@ func _fade_map() -> void:
 	_map_layer_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_map_layer_tween.tween_property(map_holder, "modulate:a", 1.0, MAP_LAYER_FADE_DURATION)
 
-## Panel orta panonun solunda, harita sağında (bkz. _map_area).
+## Sekmeler haritanın üst kenarına oturur (bkz. _map_area); haplar ve anahtar
+## haritanın sea zemininin üstünde (bkz. _place_map_overlay).
 func _place_layer_bar() -> void:
 	if _view_box == null:
 		return
-	var rect := _r(R_MAP)
-	var pad := UiTheme.d(16)
-	_view_box.position = rect.position + Vector2(pad, UiTheme.d(14))
-	_view_box.size = Vector2(rect.size.x - pad * 2.0, _view_bar_height())
+	var area := _map_area()
+	var inset := UiTheme.d(14)
+	_view_box.position = Vector2(area.position.x + inset, area.position.y - UiTheme.d(MAP_TAB_HEIGHT - MAP_TAB_OVERLAP))
+	_view_box.size = Vector2(area.size.x - inset * 2.0, UiTheme.d(MAP_TAB_HEIGHT))
 	_place_target_panel()
+
+func _place_map_overlay(map_rect: Rect2) -> void:
+	if _map_overlay == null:
+		return
+	_set_rect(_map_overlay, map_rect)
+	var pad := UiTheme.d(10)
+	_map_pills.reset_size()
+	_map_pills.position = Vector2(map_rect.size.x - pad - _map_pills.size.x, pad)
+	_map_legend_card.reset_size()
+	_map_legend_card.position = Vector2(pad, map_rect.size.y - pad - _map_legend_card.size.y)
 
 func _refresh_layer_bar() -> void:
 	if _view_box == null:
@@ -5133,15 +5150,21 @@ func _refresh_layer_bar() -> void:
 	for key in _view_color_buttons.keys():
 		var button: Button = _view_color_buttons[key]
 		var active: bool = key == _map_color
-		UiSkin.skin_tab(button, active)
-		button.add_theme_font_size_override("font_size", UiTheme.fs(18))
-		button.custom_minimum_size.y = UiTheme.d(40)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			button.add_theme_stylebox_override(state, _folder_tab_style(active, state))
+		for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			button.add_theme_color_override(prop, UiTheme.INK if active else UiTheme.TEXT_MUTED)
+		button.custom_minimum_size.y = UiTheme.d(MAP_TAB_HEIGHT)
 	for key in _view_mark_buttons.keys():
-		var button: Button = _view_mark_buttons[key]
-		UiSkin.skin_tab(button, key == _map_marks)
-		button.add_theme_font_size_override("font_size", UiTheme.fs(18))
-		button.custom_minimum_size.y = UiTheme.d(40)
+		var pill: Button = _view_mark_buttons[key]
+		var on: bool = key == _map_marks
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			pill.add_theme_stylebox_override(state, _pill_style(on, state))
+		for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			pill.add_theme_color_override(prop, Color.WHITE if on else UiTheme.TEXT_MUTED)
 	_rebuild_layer_legend()
+	if _map_overlay != null and _map_bg != null:
+		_place_map_overlay.call_deferred(Rect2(_map_bg.position, _map_bg.size))
 
 ## Renk anahtarı: seçili renklendirmenin ölçeği ve açık işaretin şekilleri.
 func _rebuild_layer_legend() -> void:
@@ -5159,14 +5182,13 @@ func _rebuild_layer_legend() -> void:
 			var stops: Array = []
 			for c in STRENGTH_STOPS:
 				stops.append(c)
-			_view_legend.add_child(_legend_bar(stops, L.t("vekil yok"), L.t("yarısı")))
+			_view_legend.add_child(_legend_bar(stops, L.t("%%%d") % 0, L.t("%%%d+") % int(STRENGTH_FULL_PERCENT)))
+			_view_legend.add_child(_legend_note(L.t("oy oranım")))
 		"teskilat":
 			var stops: Array = []
 			for level in GameRules.ORG_EPIC_LEVEL + 1:
 				stops.append(_map_tint(mine, float(level) / GameRules.ORG_EPIC_LEVEL))
 			_view_legend.add_child(_legend_bar(stops, "0", "3", true))
-		"sade":
-			pass
 		_:
 			var groups: Array = VoterGroups.PAIRS.get(_map_color, [])
 			if groups.size() == 2:
@@ -5255,13 +5277,10 @@ func _apply_map_layer_colors() -> void:
 	var mine: Color = PartyManager.data_of(me).get("bg_color", Color(0.5, 0.5, 0.5))
 	mine.a = 1.0
 	var colors := {}
-	map_holder.set_dark_borders(_map_color in ["teskilat", "sade"] or VoterGroups.PAIRS.has(_map_color))
+	map_holder.set_dark_borders(_map_color == "teskilat" or VoterGroups.PAIRS.has(_map_color))
 	match _map_color:
 		"parti":
 			colors = _seat_layer_colors.duplicate()
-		"sade":
-			for province_id in map_holder.get_all_province_ids():
-				colors[province_id] = MAP_BLANK_COLOR
 		"teskilat":
 			for province_id in map_holder.get_all_province_ids():
 				colors[province_id] = _map_tint(mine, float(CardManager.organization_level(province_id, me)) / GameRules.ORG_EPIC_LEVEL)
@@ -5273,7 +5292,7 @@ func _apply_map_layer_colors() -> void:
 			var projection: Dictionary = CardManager.projection_all(me)
 			for province_id in map_holder.get_all_province_ids():
 				if projection.has(province_id):
-					colors[province_id] = gradient.sample((_strength_t(projection[province_id], me) + 1.0) * 0.5)
+					colors[province_id] = gradient.sample(_strength_t(projection[province_id], me))
 				else:
 					colors[province_id] = MAP_UNKNOWN_COLOR
 		_:
@@ -5570,23 +5589,16 @@ func _on_targets_changed() -> void:
 
 
 
-## Güç katmanı: TÜM partilerin gücüyle, şimdi seçim olsa bu ilde durumum.
-## −1 (koyu kırmızı) .. +1 (koyu yeşil). Vekil çıkaramıyorsam en fazla sarıya
-## yakın turuncu (bir vekile ne kadar yakın olduğuma göre); vekil çıkarıyorsam
-## sarı yeşilden, ilin vekillerinin yarısını alıyorsam koyu yeşile.
+## GÜÇ HARİTASI (0.0.357, eskiden vekil sayısına göreydi): şimdi seçim olsa
+## bu ildeki OY ORANIM. %0 koyu kırmızı, STRENGTH_FULL_PERCENT ve üstü koyu
+## yeşil; arası doğrusal (her hamle rengi biraz kaydırır). Dönüş 0..1.
+const STRENGTH_FULL_PERCENT := 40.0
+
 func _strength_t(entry: Dictionary, me: int) -> float:
 	me = CardManager.party_of(me)
 	if entry.is_empty() or not entry.has(me):
-		return -1.0
-	var mine: Dictionary = entry[me]
-	var seat_count := maxi(1, int(entry.get("seat_count", 1)))
-	var won := int(mine["seats"])
-	var quotient := float(mine["quotient"])
-	# Sürekli ölçü: oy / son kazanan bölüm ≈ "kesirli vekil": her hamle rengi kaydırır.
-	var fractional := float(mine["percent"]) / quotient if quotient > 0.0 and quotient < INF else 0.0
-	if won <= 0:
-		return -1.0 + 0.85 * clampf(fractional, 0.0, 1.0)
-	return 0.2 + 0.8 * clampf(maxf(float(won), fractional) / float(seat_count) / 0.5, 0.0, 1.0)
+		return 0.0
+	return clampf(float((entry[me] as Dictionary).get("percent", 0.0)) / STRENGTH_FULL_PERCENT, 0.0, 1.0)
 
 ## Teşkilat seviyesinin getirdikleri (kısa).
 static func _org_level_text(level: int) -> String:
@@ -5718,21 +5730,15 @@ func _build_turn_flow_ui() -> void:
 	add_child(_parliament_flow)
 	_embed_law_designer()
 	_turn_intro = TurnIntro.new()
-	_turn_intro.hand_rect = func() -> Rect2: return _r(R_HAND)
 	# Gazeteler (seçim sonucu, hükümet kuruldu...) ve kongre gecesi önce; şans kartı sonra.
 	_turn_intro.hold = func() -> bool: return (_event_fx != null and _event_fx.is_playing())
 	_turn_intro.finished.connect(_refresh_turn_flow_ui)
 	add_child(_turn_intro)
-	CardManager.event_presented.connect(_on_flow_event)
 	# Ekran açılırken sıradaki gazeteler (seçim sonucu, hükümet) kuyruğa girsin, sonra bakılır.
 	get_tree().create_timer(1.0).timeout.connect(func():
 		if is_inside_tree():
 			_refresh_turn_flow_ui())
 
-## Kendi kart çekimimin olayı: kartlar ortada açılır.
-func _on_flow_event(event: Dictionary, _version: int) -> void:
-	if String(event.get("type", "")) in ["draw", "pack"] and int(event.get("peer_id", -1)) == multiplayer.get_unique_id():
-		_turn_intro.present(event.get("draws", []))
 
 func _refresh_turn_flow_ui() -> void:
 	if _turn_intro == null:

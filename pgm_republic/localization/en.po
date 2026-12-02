@@ -138,8 +138,6 @@ msgstr "YES %d · NO %d"
 msgid "teşkilat, miting, yatırım: haritada bir ile dokun"
 msgstr "organization, rally, investment: tap a province on the map"
 
-msgid "RENK"
-msgstr "COLOR"
 
 msgid "toplantı"
 msgstr "meeting"
@@ -1467,8 +1465,6 @@ msgstr "Ministry of Foreign Affairs"
 msgid "EKONOMİ"
 msgstr "ECONOMY"
 
-msgid "ELİM · %d KART"
-msgstr "HAND · %d"
 
 msgid "ENFLASYON"
 msgstr "INFLATION"
@@ -2415,8 +2411,6 @@ msgstr "Partisan spending found: %s of state money used for rallies."
 msgid "Pas Geç"
 msgstr "Pass"
 
-msgid "Pencere"
-msgstr "Window"
 
 msgid "Pencereli"
 msgstr "Windowed"
@@ -3243,8 +3237,6 @@ msgstr "far"
 msgid "vekil"
 msgstr "MPs"
 
-msgid "vekil yok"
-msgstr "no seats"
 
 msgid "vergi %s"
 msgstr "tax %s"
@@ -3420,8 +3412,6 @@ msgstr "Icon"
 msgid "İktidardasın: muhalefetin yasasına EVET her ilde eksi (yakın illerde az) · kabul edilirse getiren güçlenir"
 msgstr "You're in government: YES to an opposition law is a minus everywhere (less in close provinces) · if passed, its proposer gains"
 
-msgid "İl inceleme"
-msgstr "Province view"
 
 msgid "İlahiyatçı"
 msgstr "Theologian"
@@ -4665,11 +4655,7 @@ msgstr "Draw your card first. It either takes effect at once or goes into your h
 msgid "🂠  KART ÇEK"
 msgstr "DRAW CARD"
 
-msgid "Çekiliyor…"
-msgstr "Drawing…"
 
-msgid "Bu ekran tur süreni harcamaz; bir süre basmazsan kart kendiliğinden çekilir."
-msgstr "This screen does not use your turn time; if you wait too long the card is drawn automatically."
 
 msgid "EL DOLU"
 msgstr "HAND FULL"
@@ -4683,8 +4669,6 @@ msgstr "KEEPABLE · ADDED TO HAND"
 msgid "BONUS ÇEKİM · "
 msgstr "BONUS DRAW · "
 
-msgid "Elin dolu"
-msgstr "Your hand is full"
 
 msgid "Elinde en fazla %d kart durabilir; bu tur kart çekilmedi. Kart bozdurarak yer açabilirsin."
 msgstr "You can hold at most %d cards; no card was drawn this turn. Cash in a card to make room."
@@ -4755,11 +4739,7 @@ msgstr "Close the card and continue"
 msgid "OLUMSUZ · HEMEN UYGULANDI"
 msgstr "NEGATIVE · APPLIED AT ONCE"
 
-msgid "ŞANS KARTI"
-msgstr "CHANCE CARD"
 
-msgid "Elinde en fazla %d kart durabilir; bu tur kart çekilmedi. Elindeki kartları oynayarak yer açabilirsin."
-msgstr "You can hold at most %d cards; no card was drawn this turn. Play cards from your hand to make room."
 
 msgid "Silinen: %s"
 msgstr "Wiped out: %s"
@@ -5473,14 +5453,10 @@ msgstr "every %s yr"
 msgid "aynı"
 msgstr "same"
 
-msgid "Önce bu sıranın kartını çek."
-msgstr "Draw this turn's card first."
 
 msgid "Bu sıra ek kartını çektin."
 msgstr "You already drew your extra card this turn."
 
-msgid "Elin dolu."
-msgstr "Your hand is full."
 
 msgid "Kartları partinin genel başkanı çeker."
 msgstr "The party leader draws the cards."
@@ -6021,11 +5997,7 @@ msgstr "Electoral Ban"
 msgid "Destansı Teşkilat"
 msgstr "Epic Organization"
 
-msgid "Teşkilat Bonusu"
-msgstr "Organization Bonus"
 
-msgid "Yerel Örgütlenme"
-msgstr "Grassroots Organizing"
 
 msgid "Paketler"
 msgstr "Packs"
@@ -6033,14 +6005,8 @@ msgstr "Packs"
 msgid "Tek kartlar"
 msgstr "Singles"
 
-msgid "TEMEL PAKETİ AÇ"
-msgstr "OPEN BASIC PACK"
 
-msgid "Ücretsiz Temel Paketini aç. Paketten bir veya iki kart çıkar."
-msgstr "Open your free Basic Pack for one or two cards."
 
-msgid "Bu paketi açmak için elinde %d boş yer gerekli."
-msgstr "You need %d empty hand slots to open this pack."
 
 msgid "Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz."
 msgstr "The chosen rival party cannot contest the next election or receive its election grant."
@@ -6048,11 +6014,7 @@ msgstr "The chosen rival party cannot contest the next election or receive its e
 msgid "Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +8,5 milyon getirir."
 msgstr "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, your actions win more voters and the organization brings +8.5 million each turn."
 
-msgid "Teşkilatın olmayan en fazla üç rastgele ilde ücretsiz teşkilat kur."
-msgstr "Build a free level 1 organization in up to three random provinces where you have none."
 
-msgid "Rastgele bir ilde rastgele hedef gruplarla ücretsiz küçük miting yap."
-msgstr "Hold a free small rally in a random province with random target groups."
 
 msgid "Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır."
 msgstr "A rival loses support. Some of its seats go to other parties based on voter affinity."
@@ -6066,8 +6028,6 @@ msgstr "%s cannot contest the next election."
 msgid "%s, %s ilinde destansı teşkilat kurdu."
 msgstr "%s established an epic organization in %s."
 
-msgid "%s, teşkilat bonusuyla %d ilde teşkilat kurdu."
-msgstr "%s established organizations in %d provinces with an organization bonus."
 
 msgid "%s, %s teşkilatını %d. seviyeye çıkardı."
 msgstr "%s upgraded their organization in %s to level %d."
@@ -6129,26 +6089,16 @@ msgstr "National"
 msgid "İl vekili"
 msgstr "District"
 
-msgid "İŞARET"
-msgstr "MARKERS"
 
-msgid "Sade"
-msgstr "Plain"
 
 msgid "İlde en çok vekili alan parti"
 msgstr "Party with the most seats in the province"
 
-msgid "yarısı"
-msgstr "half"
 
-msgid "Şimdi seçim olsa (teşkilatlı iller)"
-msgstr "If the election were now (organized provinces)"
 
 msgid "Teşkilat seviyem"
 msgstr "My organization level"
 
-msgid "Hangisi %50'yi aşıyor (teşkilatlı iller)"
-msgstr "Which side passes 50% (organized provinces)"
 
 msgid "Modlar"
 msgstr "Mods"
@@ -6197,3 +6147,9 @@ msgstr "Card slot"
 
 msgid "Kasaya: +%s"
 msgstr "To treasury: +%s"
+
+msgid "oy oranım"
+msgstr "my vote share"
+
+msgid "%%%d+"
+msgstr "%%%d+"

@@ -4,21 +4,16 @@ extends Node
 
 signal streamer_mode_changed(enabled: bool)
 signal display_mode_changed(mode: int)
-signal province_view_changed(mode: int)
 
 ## Sadece iki ekran modu var: pencereli veya tam ekran. Çerçevesiz tam ekran
 ## kaldırıldı (kasıtlı — karmaşayı azaltmak için).
 enum DisplayMode { WINDOWED, FULLSCREEN }
-## İL İNCELEME: PANEL = il bilgisi sağ sütundaki "Seçili" sekmesinde (fareyle
-## canlı); PENCERE = ile tıklayınca haritanın üstünde açılan pencere (eski).
-enum ProvinceView { PANEL, WINDOW }
 
 const CONFIG_PATH := "user://settings.cfg"
 const DEFAULT_FPS_LIMIT := 144
 const DEFAULT_VSYNC := true
 const DEFAULT_DISPLAY_MODE := DisplayMode.WINDOWED
 const DEFAULT_STREAMER_MODE := false
-const DEFAULT_PROVINCE_VIEW := ProvinceView.PANEL
 ## Ses seviyeleri 0.0 - 1.0. %100 = oyunun DENGELİ sesi; kaydırıcılar bu
 ## noktanın üstüne çıkmaz (bkz. AudioManager.VOLUME_CEILING). Varsayılan da
 ## %100'dür: oyun kutudan çıktığı gibi doğru seviyede.
@@ -38,7 +33,6 @@ var event_fx: bool = true
 var master_volume: float = DEFAULT_MASTER_VOLUME
 var music_volume: float = DEFAULT_MUSIC_VOLUME
 var sfx_volume: float = DEFAULT_SFX_VOLUME
-var province_view: int = DEFAULT_PROVINCE_VIEW
 ## Arayüz dili ("tr" / "en"). İlk açılışta sistem dili İngilizce değilse Türkçe.
 var language: String = "tr" if not OS.get_locale_language().begins_with("en") else "en"
 
@@ -89,13 +83,6 @@ func set_volume(kind: String, value: float) -> void:
 	AudioManager.apply_volumes()
 	_save()
 
-func set_province_view(mode: int) -> void:
-	if not mode in [ProvinceView.PANEL, ProvinceView.WINDOW]:
-		return
-	province_view = mode
-	_save()
-	province_view_changed.emit(province_view)
-
 func set_event_fx(value: bool) -> void:
 	event_fx = value
 	_save()
@@ -132,7 +119,6 @@ func _load() -> void:
 		master_volume = float(config.get_value("settings", "master_volume", DEFAULT_MASTER_VOLUME))
 		music_volume = float(config.get_value("settings", "music_volume", DEFAULT_MUSIC_VOLUME))
 		sfx_volume = float(config.get_value("settings", "sfx_volume", DEFAULT_SFX_VOLUME))
-		province_view = int(config.get_value("settings", "province_view", DEFAULT_PROVINCE_VIEW))
 		language = String(config.get_value("settings", "language", language))
 
 func _save() -> void:
@@ -148,6 +134,5 @@ func _save() -> void:
 	config.set_value("settings", "master_volume", master_volume)
 	config.set_value("settings", "music_volume", music_volume)
 	config.set_value("settings", "sfx_volume", sfx_volume)
-	config.set_value("settings", "province_view", province_view)
 	config.set_value("settings", "language", language)
 	config.save(CONFIG_PATH)

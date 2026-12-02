@@ -13,7 +13,7 @@ extends Node
 ##   c) TEŞKİLATLANMA (GameRules.ORG_FUNDS_COST): bir ilde teşkilat kur / geliştir
 ##      (oy bonusu + seviyeye göre anket).
 ##   d) PAS: hamle yapmadan geç, +GameRules.FUNDS_PASS_BONUS para.
-##   KART: sıra başında KART ÇEK (bkz. TUR AKIŞI); kart oynamak sınırsız. Her seçimden sonra herkese 1 kart hediye.
+##   KART: sıra başında Temel Paket ele girer (bkz. TUR AKIŞI); kart oynamak sınırsız. Her seçimden sonra herkese Güçlü Paket.
 ##   Tur otomatik geçmez: oyuncu "Turu Bitir"e basar ya da süre dolar.
 ##   GameRules.TURN_TIMEOUT dolarsa otomatik pas geçilir (bağış kampanyası yok).
 ##   Hükümet kurulurken / meclis oylarken tur DURUR (is_turn_blocked).
@@ -266,8 +266,9 @@ const LARGE_MITING_TIER := 1
 const INVEST_TIERS := [{"cost": 50.0}, {"cost": 100.0}, {"cost": 150.0}]
 const DEFAULT_TIER := 1
 var enforce_turn_flow := true
-## Son seçimin hediye kartları (host; testler ve günlük için): peer -> çekimler.
-var last_gift_draws: Dictionary = {}
+## Seçim sonrası herkese verilen paket (orta seviye) ve son seçimde alanlar.
+const ELECTION_PACK := "guclu_paket"
+var last_election_packs: Array = []
 
 ## Çekimlerdeki anında para kartlarının bu oyuncunun kasasına net etkisi (testler).
 func instant_funds_of(_peer_id: int, draws: Array) -> float:
@@ -3641,14 +3642,6 @@ func _grant_turn_income() -> void:
 		inventories[peer_id] = []
 	_grant_turn_pack(peer_id)
 
-## Elin başında verilecek kartı seçer (ele koymaz). El doluysa "" döner.
-func _peek_turn_card(peer_id: int) -> String:
-	if not inventories.has(peer_id):
-		inventories[peer_id] = []
-	if card_count(peer_id) >= MAX_HAND_SIZE or is_party_member(peer_id):
-		return ""  # üye kart oynayamaz: kart da almaz
-	return _pick_pack_card(peer_id, CardPresets.PACKS[CardPresets.PACK_BASIC]["slots"][0])
-
 ## Sıra geliri: temel gelir, teşkilat ve oy gelirleri.
 func turn_income(peer_id: int) -> float:
 	var base := float(GameRules.FUNDS_PER_ROUND)
@@ -3979,21 +3972,18 @@ func _hold_election(finished_round: int, early: bool) -> void:
 	last_election_was_early = early
 	_order_turns_by_votes()
 	_begin_round_turn()
-	# Seçim sonrası herkese para ve 1 kart hediye.
+	# Seçim sonrası herkese para ve ORTA SEVİYE PAKET (0.0.357; eskiden tek
+	# hediye kart). Paket yeri doluysa (3 paket) paketten yararlanılamaz.
+	last_election_packs.clear()
 	for peer_id in turn_order:
 		if not barred_last_election.has(party_of(peer_id)):
 			funds[peer_id] = funds_of(peer_id) + float(GameRules.ELECTION_FUNDS_BONUS)
-		# Hediye kart da sınıfına göre: anında kart hemen uygulanır.
-		if is_party_member(peer_id):
+		if is_party_member(peer_id) or pack_count(peer_id) >= MAX_PACKS:
 			continue
-		var gift: Array = []
-		var gift_messages: PackedStringArray = []
-		var gift_card := _peek_turn_card(peer_id)
-		if gift_card != "":
-			_resolve_draw(peer_id, gift_card, gift, gift_messages)
-		last_gift_draws[peer_id] = gift
-		for text in gift_messages:
-			_pending_log.append({"text": text, "peer_id": peer_id, "province": "", "kind": "card"})
+		if not inventories.has(peer_id):
+			inventories[peer_id] = []
+		(inventories[peer_id] as Array).append(ELECTION_PACK)
+		last_election_packs.append(peer_id)
 	# Seçimde kullanıldıktan SONRA söner: seçimden hemen önceki hamleler tam etkili.
 	_decay_opinion()
 	_pick_music_track()  # seçim gecesinden sonra yeni dönemin müziği

@@ -1,45 +1,27 @@
 class_name TurnIntro
 extends Control
-## TUR BAŞI SUNUMU (yalnız kendi sıramda). 0.0.356: KART ÇEK / ATLA ekranı
-## kalktı (paket sıra gelince kendiliğinden ele girer). Hediye ŞANS KARTI ortada açılır, ~1,5 sn görünüp kendiliğinden kapanır
-## (düğme yok; ANINDA / OLUMSUZ: "uygulandı", SAKLANABİLİR: ele uçar) → afet
-## sürüyorsa YARDIM sahnesi. Ekrana dokunmak açılış animasyonunu HIZLANDIRIR,
-## karar değildir; yardımdan vazgeçmek ayrı düğmedir (BU TUR YARDIM YAPMA).
-## Gazete oynarken sunum bekler (bkz. hold).
-## Karar ve hak durumu CardManager.turn_flow'dan okunur: sahne kapanıp açılsa,
-## oyuncu yeniden bağlansa da hak yenilenmez, bonus tekrar verilmez.
+## TUR BAŞI SUNUMU (yalnız kendi sıramda): afet sürüyorsa YARDIM sahnesi.
+## 0.0.356-357: kart çek / atla ekranı ve şans kartı açılışı kalktı (sıra
+## paketi kendiliğinden ele girer). Yardımdan vazgeçmek ayrı düğmedir (BU TUR
+## YARDIM YAPMA). Gazete oynarken sunum bekler (bkz. hold). Karar durumu
+## CardManager.turn_flow'dan okunur: yeniden bağlanınca hak yenilenmez.
 
 signal finished
 
-const CARD_SIZE := Vector2(250, 380)
-## 0.0.322: sade ve hızlı açılış — kart hafifçe büyüyerek belirir, kısa
-## durur, ele küçülerek kayar (ya da söner). Dönme, zıplama yok.
-const REVEAL_IN := 0.16
-const REVEAL_OUT := 0.2
-## Kart açıldıktan sonra ekranda kalma süresi.
-const CARD_HOLD := 1.0
-## Ortaya gelen koleksiyon kartının boyu (bkz. CollectorCard).
-const REVEAL_CARD_SIZE := Vector2(250, 370)
 ## Tam ekran sunumların arka planı hafif kararır.
 const DIM_ALPHA := 0.45
 
-enum Mode { NONE, REVEAL, AID }
+enum Mode { NONE, AID }
 
-## Elin ekrandaki dikdörtgeni (saklanabilir kart oraya uçar).
-var hand_rect: Callable = func() -> Rect2: return Rect2(Vector2(16, 560), Vector2(500, 130))
 var mode: int = Mode.NONE
 var _dim: ColorRect
 var _layer: Control
-var _queue: Array = []
-var _speed := 1.0
 var _aid_panel: AidPanel
 var _aid_box: Control
 var _shown_aid_for := -1
 ## Olay gazetesi oynarken sunum bekler (üst üste iki pencere açılmasın).
 var hold: Callable = func() -> bool: return false
 var _waiting := false
-var _held_draws: Array = []
-var _reveal_token := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -68,17 +50,10 @@ func _process(_delta: float) -> void:
 		visible = not hold.call()
 	if _waiting and not hold.call():
 		_waiting = false
-		if not _held_draws.is_empty():
-			var draws := _held_draws
-			_held_draws = []
-			present(draws)
-		else:
-			refresh()
+		refresh()
 
 ## Durum değişti: hangi sahnenin görünmesi gerektiğine bakılır.
 func refresh() -> void:
-	if mode == Mode.REVEAL:
-		return
 	if mode == Mode.NONE and hold.call():
 		_waiting = true
 		return
@@ -91,24 +66,6 @@ func refresh() -> void:
 	if mode == Mode.AID:
 		_close()
 
-## Kendi çekimimin olayı geldi: kartlar sırayla açılır.
-func present(draws: Array) -> void:
-	# Gazete oynuyorsa önce o biter, şans kartı sonra açılır.
-	if hold.call():
-		_held_draws = draws.duplicate()
-		_waiting = true
-		return
-	_queue = draws.duplicate()
-	if _queue.is_empty():
-		refresh()
-		return
-	_clear_layer()
-	mode = Mode.REVEAL
-	_speed = 1.0
-	show()
-	_dim.show()
-	_reveal_next()
-
 func _close() -> void:
 	mode = Mode.NONE
 	_shown_aid_for = -1
@@ -118,7 +75,6 @@ func _close() -> void:
 	finished.emit()
 
 func _clear_layer() -> void:
-	_reveal_token += 1
 	for child in _layer.get_children():
 		child.queue_free()
 	if _aid_panel != null and is_instance_valid(_aid_panel):
@@ -126,19 +82,8 @@ func _clear_layer() -> void:
 	_aid_panel = null
 	_aid_box = null
 
-## Dokunmak animasyonu hızlandırır (karar değildir).
-func _on_dim_input(event: InputEvent) -> void:
-	if mode == Mode.REVEAL and (event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed():
-		_speed = 4.0
-		for tween in get_tree().get_processed_tweens():
-			if tween.is_valid() and tween.has_meta("intro"):
-				tween.set_speed_scale(_speed)
-
-func _tween() -> Tween:
-	var tween := create_tween()
-	tween.set_meta("intro", true)
-	tween.set_speed_scale(_speed)
-	return tween
+func _on_dim_input(_event: InputEvent) -> void:
+	pass
 
 func _centered(control: Control) -> Control:
 	var center := CenterContainer.new()
@@ -147,229 +92,6 @@ func _centered(control: Control) -> Control:
 	return center
 
 # --- KART AÇILIŞI ------------------------------------------------------------------
-
-func _reveal_next() -> void:
-	if _queue.is_empty():
-		mode = Mode.NONE
-		_clear_layer()
-		_dim.hide()
-		hide()
-		refresh()  # sırada afet kararı olabilir
-		if mode == Mode.NONE:
-			finished.emit()
-		return
-	var entry: Dictionary = _queue.pop_front()
-	var card := String(entry.get("card", ""))
-	var result := String(entry.get("result", ""))
-	var face := _card_face(entry)
-	_layer.add_child(face)
-	# Kart 1,5 sn görünür, sonra kendiliğinden kapanır (düğme yok).
-	var skip := Control.new()
-	skip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(skip)
-	# 0.0.268: kart TÜM EKRANIN tam ortasında (gerçek boyuyla ortalanır).
-	var view := get_viewport_rect().size
-	face.reset_size()
-	var face_size := face.get_combined_minimum_size().max(CARD_SIZE)
-	face.size = face_size
-	var center := ((view - face_size) * 0.5).round()
-	skip.modulate.a = 0.0
-	face.position = center
-	face.pivot_offset = face_size * 0.5
-	face.scale = Vector2(0.9, 0.9)
-	face.modulate.a = 0.0
-	AudioManager.play("card_drawn")
-	var tw := _tween()
-	tw.set_parallel(true)
-	tw.tween_property(face, "scale", Vector2.ONE, REVEAL_IN).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(face, "modulate:a", 1.0, REVEAL_IN)
-	tw.tween_property(skip, "modulate:a", 1.0, REVEAL_IN)
-	var token := _reveal_token
-	tw.chain().tween_interval(CARD_HOLD)
-	tw.chain().tween_callback(func():
-		if token != _reveal_token:
-			return
-		_dismiss_card(face, skip, result, token))
-
-## Kartı kapatır: saklanabilir kart ele uçar, anında kart parlayıp kaybolur.
-func _dismiss_card(face: Control, skip: Control, result: String, token: int) -> void:
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(skip, "modulate:a", 0.0, REVEAL_OUT * 0.5)
-	if result == "hand":
-		var target := hand_rect.call() as Rect2
-		var dest := target.position + target.size * 0.5 - face.size * 0.5
-		tw.tween_property(face, "position", dest, REVEAL_OUT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_property(face, "scale", Vector2(0.35, 0.35), REVEAL_OUT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_property(face, "modulate:a", 0.0, REVEAL_OUT).set_delay(REVEAL_OUT * 0.5)
-	else:
-		tw.tween_property(face, "modulate:a", 0.0, REVEAL_OUT * 0.75)
-	tw.chain().tween_callback(func():
-		# Sahne bu arada temizlendiyse (yeni çekim, kapanış) eski zincir devam etmez.
-		if token != _reveal_token:
-			return
-		if is_instance_valid(face):
-			face.queue_free()
-		if is_instance_valid(skip):
-			skip.queue_free()
-		_reveal_next())
-
-## Kart türünün sunum rengi ve üst şerit yazısı.
-func _card_style(card: String, result: String) -> Array:
-	if card == "":
-		return [UiTheme.TEXT_MUTED, L.t("EL DOLU")]
-	if result == "hand":
-		return [UiTheme.GREEN, L.t("SAKLANABİLİR · ELİNE EKLENDİ")]
-	if CardManager.is_negative_card(card):
-		return [UiTheme.RED, L.t("OLUMSUZ · HEMEN UYGULANDI")]
-	return [UiTheme.GOLD, L.t("ANINDA ETKİ · UYGULANDI")]
-
-## Ortada açılan şans kartı: renkli üst şerit (türü), görsel, ad, etkisi bir
-## çerçevede, varsa sonucu (ör. ceza tutarı).
-func _card_face(entry: Dictionary) -> Control:
-	var card := String(entry.get("card", ""))
-	var result := String(entry.get("result", ""))
-	var style_info := _card_style(card, result)
-	var accent: Color = style_info[0]
-	# 0.0.322 KOLEKSİYON KARTI (konsept D) + altında ne olduğunu söyleyen etiket.
-	if card != "":
-		var column := VBoxContainer.new()
-		column.alignment = BoxContainer.ALIGNMENT_CENTER
-		column.add_theme_constant_override("separation", 14)
-		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_child(CollectorCard.make(card, REVEAL_CARD_SIZE, true))
-		var chip := PanelContainer.new()
-		var chip_style := UiSkin.flat(accent.darkened(0.15), int(UiTheme.d(10)))
-		chip_style.content_margin_left = 14
-		chip_style.content_margin_right = 14
-		chip_style.content_margin_top = 6
-		chip_style.content_margin_bottom = 6
-		chip.add_theme_stylebox_override("panel", chip_style)
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		chip.add_child(_centered_label(String(style_info[1]), 14, UiTheme.ON_COLOR))
-		column.add_child(chip)
-		if entry.has("amount"):
-			column.add_child(_amount_label(entry, 16))
-		return column
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = CARD_SIZE
-	panel.size = CARD_SIZE
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 0.0.268 MASA OYUNU KARTI: krem karton, içte türün renginde çift çizgi,
-	# altta iki kat kalınlık ve masaya düşen yumuşak gölge (paneller gibi).
-	var style := BoardBox.new()
-	style.fill = UiTheme.PANEL
-	style.fill_bottom = Color("EFE2C0")
-	style.set_radius(UiTheme.d(20))
-	style.highlight_size = UiTheme.d(3)
-	style.highlight_color = Color(1, 1, 1, 0.6)
-	style.rings = [[UiTheme.d(7), UiTheme.d(4), accent], [UiTheme.d(13), UiTheme.d(1), Color(accent, 0.6)]]
-	style.lips = [[UiTheme.d(9), UiTheme.EDGE], [UiTheme.d(13), UiTheme.EDGE_DARK]]
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_offset = Vector2(0, UiTheme.d(26))
-	style.shadow_size = UiTheme.d(22)
-	style.content_margin_left = UiTheme.d(16)
-	style.content_margin_right = UiTheme.d(16)
-	style.content_margin_top = UiTheme.d(16)
-	style.content_margin_bottom = UiTheme.d(24)
-	panel.add_theme_stylebox_override("panel", style)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(box)
-	# Üst şerit: "ŞANS KARTI" ve türü (kalınlıklı renkli plaka).
-	var ribbon := PanelContainer.new()
-	var ribbon_color := accent.darkened(0.1)
-	var ribbon_style := BoardBox.new()
-	ribbon_style.fill = ribbon_color.lightened(0.12)
-	ribbon_style.fill_bottom = ribbon_color
-	ribbon_style.set_radius(UiTheme.d(12))
-	ribbon_style.highlight_size = UiTheme.d(2)
-	ribbon_style.highlight_color = Color(1, 1, 1, 0.35)
-	ribbon_style.lips = [[UiTheme.d(5), ribbon_color.darkened(0.4)]]
-	ribbon_style.set_content_margin_all(6)
-	ribbon.add_theme_stylebox_override("panel", ribbon_style)
-	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(ribbon)
-	var ribbon_box := VBoxContainer.new()
-	ribbon_box.add_theme_constant_override("separation", 0)
-	ribbon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ribbon.add_child(ribbon_box)
-	var ribbon_title := _centered_label(L.t("ŞANS KARTI"), 13, UiTheme.ON_COLOR)
-	UiSkin._text_shadow(ribbon_title, true)
-	ribbon_box.add_child(ribbon_title)
-	ribbon_box.add_child(_centered_label(String(style_info[1]), 10, UiTheme.ON_COLOR))
-	if card == "":
-		box.add_child(_centered_label(L.t("Elin dolu"), 22, UiTheme.TEXT))
-		box.add_child(_framed_text(L.t("Elinde en fazla %d kart durabilir; bu tur kart çekilmedi. Elindeki kartları oynayarak yer açabilirsin.") % CardManager.MAX_HAND_SIZE, accent))
-		return panel
-	# Görsel: kenarlardan içeride, çerçeveli.
-	var art_frame := PanelContainer.new()
-	# Görsel penceresi: içe basık oyuk, türün renginde ince kenar.
-	var art_style := BoardBox.new()
-	art_style.fill = UiTheme.INK
-	art_style.set_radius(UiTheme.d(10))
-	art_style.rings = [[0.0, UiTheme.d(3), accent.darkened(0.2)]]
-	art_frame.add_theme_stylebox_override("panel", art_style)
-	art_frame.custom_minimum_size = Vector2(CARD_SIZE.x - 32.0, 132)
-	art_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	art_frame.clip_contents = true
-	art_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(art_frame)
-	var art := TextureRect.new()
-	art.texture = CardPresets.get_card_texture(card)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if CardPresets.has_full_art(card) else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art_frame.add_child(art)
-	var title := _centered_label(CardPresets.card_title(card).to_upper(), 19, UiTheme.TEXT)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.custom_minimum_size.x = CARD_SIZE.x - 24.0
-	box.add_child(title)
-	box.add_child(_framed_text(CardPresets.card_description(card), accent))
-	if entry.has("amount"):
-		box.add_child(_amount_label(entry, 14))
-	return panel
-
-## Anında para kartının tutarı: ceza kırmızı "Silinen", bağış yeşil "Kasaya".
-## (0.0.356: bağış kampanyası da "Silinen" yazıyordu; para aslında artıyordu.)
-func _amount_label(entry: Dictionary, size: int) -> Label:
-	var amount := GameRules.cost_text(float(entry["amount"]))
-	if String(entry.get("card", "")) == CardPresets.FUNDS_BONUS_CARD_TYPE:
-		return _centered_label(L.t("Kasaya: +%s") % amount, size, UiTheme.GREEN_DARK)
-	return _centered_label(L.t("Silinen: %s") % amount, size, UiTheme.RED.lightened(0.25))
-
-func _centered_label(text: String, size: int, color: Color) -> Label:
-	var label := UiTheme.mono_label(text, size, color, true)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
-
-## Kartın etki metni: hafif açık zeminli, kenarlıklı bir çerçevede.
-func _framed_text(text: String, accent: Color) -> Control:
-	var margin := MarginContainer.new()
-	# Metin çerçevesi kartın kalan boyunu doldurur: altta boş krem şerit kalmaz.
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 0)
-	margin.add_theme_constant_override("margin_right", 0)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var frame := PanelContainer.new()
-	var frame_style := UiSkin.groove(Color(UiTheme.PANEL_DARK, 1.0))
-	frame_style.set_content_margin_all(8)
-	frame.add_theme_stylebox_override("panel", frame_style)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(frame)
-	var label := PopupKit.note(text, UiTheme.TEXT, CARD_SIZE.x - 48.0)
-	label.add_theme_font_size_override("font_size", 12)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_child(label)
-	return margin
-
-# --- AFET YARDIM SAHNESİ ----------------------------------------------------------
 
 func _show_aid(disaster_id: int) -> void:
 	_clear_layer()

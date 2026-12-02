@@ -1,14 +1,7 @@
 class_name ProvincePanel
 extends PanelContainer
-## Haritada bir ile TIKLAYINCA açılan il menüsü (görünüm: PopupKit).
-##   - başlık: il adı, vekil sayısı,
-##   - SEÇMEN PROFİLİ (herkese açık): 4 ikili dağılım (her çift toplam %100),
-##   - PARTİN BU İLDE: grup uyumu, ilin kalabalık gruplarında partinin desteği,
-##     mitingin bu ilde partiyi hangi gruplara yaklaştıracağı (potansiyel),
-##   - SENİN TEŞKİLATIN (sadece bu oyuncu): seviye ve anket (1. seviye
-##     yaklaşık, 2. seviye %90 doğru),
-##   - SEN BU İLDE: güç, teşkilat bonusu, miting riski, sonraki teşkilat bedeli,
-##   - SON SEÇİM (herkese açık) ve SON OLAYLAR (miting, yatırım...).
+## İL İNCELEME PANELİ: sağ sütunun "Seçili" sekmesinde il kartı (bkz.
+## InspectCard.fill_province). 0.0.357: eski pencere modu kaldırıldı.
 ## Durum değiştikçe GameScreen refresh() çağırır.
 
 signal closed
@@ -23,7 +16,7 @@ const MAX_EVENTS := 5
 
 var province_id: String = ""
 ## Sol panelin parçası olarak (çerçevesiz) çizilir.
-var embedded_mode := false
+var embedded_mode := true  # 0.0.357: pencere modu kalktı, hep panel
 var _body: VBoxContainer
 var _scroll: ScrollContainer
 var _max_height := 600.0
@@ -69,7 +62,7 @@ func refresh() -> void:
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
-	PopupKit.embedded = embedded_mode
+	PopupKit.embedded = true
 	_build_sections()
 	PopupKit.embedded = false
 	_scroll.scroll_vertical = keep
@@ -88,252 +81,31 @@ func _rebuild() -> void:
 		remove_child(child)
 		child.queue_free()
 	_built_for = province_id
-	if embedded_mode:
-		# 0.0.272: sağ panelde OYUN KARTI (bkz. InspectCard); şerit de kayar.
-		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		_scroll = SmoothScrollContainer.new()
-		_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		add_child(_scroll)
-		# Sağda kaydırma çubuğuna yer: içerik çubuğun altında kalmasın.
-		var gutter := MarginContainer.new()
-		gutter.add_theme_constant_override("margin_right", int(UiTheme.d(14)))
-		gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_scroll.add_child(gutter)
-		_body = VBoxContainer.new()
-		_body.add_theme_constant_override("separation", int(UiTheme.d(8)))
-		_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gutter.add_child(_body)
-		_build_sections()
-		if is_visible_in_tree():
-			_fit.call_deferred()
-		return
-	PopupKit.embedded = embedded_mode
-	var parts := PopupKit.frame(panel_width, UiTheme.PANEL_LIGHT, self)
-	var root: VBoxContainer = parts[1]
-
-	var head := PopupKit.header(ElectionNightSim.province_name(province_id),
-		L.t("%d milletvekili") % CardManager.province_seat_count(province_id), null, func():
-			hide()
-			closed.emit())
-	root.add_child(head)
-
+	# 0.0.272: sağ panelde OYUN KARTI (bkz. InspectCard); şerit de kayar.
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_scroll = SmoothScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(_scroll)
-	# Sağda kaydırma çubuğuna yer: değerler çubuğun altında kalmasın.
+	add_child(_scroll)
+	# Sağda kaydırma çubuğuna yer: içerik çubuğun altında kalmasın.
 	var gutter := MarginContainer.new()
-	gutter.add_theme_constant_override("margin_right", 10)
+	gutter.add_theme_constant_override("margin_right", int(UiTheme.d(14)))
 	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(gutter)
 	_body = VBoxContainer.new()
-	_body.add_theme_constant_override("separation", PopupKit.GAP)
+	_body.add_theme_constant_override("separation", int(UiTheme.d(8)))
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gutter.add_child(_body)
 	_build_sections()
-	PopupKit.embedded = false
 	if is_visible_in_tree():
 		_fit.call_deferred()
 
 func _build_sections() -> void:
-	if embedded_mode:
-		InspectCard.fill_province(_body, province_id, func():
-			hide()
-			closed.emit())
-		return
-	var me := multiplayer.get_unique_id()
-	if CardManager.sees_province_groups(me, province_id):
-		_build_profile()
-	if PartyManager.parties.has(CardManager.party_of(me)):
-		_build_appeal(me)
-		_build_intel(me)
-		_build_own(me)
-	_build_last_election(me)
-	_build_events()
+	InspectCard.fill_province(_body, province_id, func():
+		hide()
+		closed.emit())
 
 ## İçerik yeniden ölçülünce kaydırma sınırı geçici olarak küçülebilir:
 ## konum bir kez daha yazılır.
 func _restore_scroll(value: int) -> void:
 	if value > 0 and _scroll != null and is_instance_valid(_scroll):
 		_scroll.scroll_vertical = value
-
-func _build_intel(me: int) -> void:
-	var level := CardManager.organization_level(province_id, me)
-	_body.add_child(PopupKit.section(L.t("Senin teşkilatın"), L.t("sadece sen görürsün")))
-	_body.add_child(_level_row(level))
-	if level == 0:
-		_body.add_child(PopupKit.note(L.t("Teşkilat kur (%s): seçmen profili, il gücü ve sapmasız anket açılır.") % GameRules.cost_text(CardManager.org_cost_for(me, province_id))))
-		return
-	if level == 1:
-		_body.add_child(PopupKit.note(L.t("Teşkilatı geliştir (%s): mitingler güçlenir, seçmen kaybı azalır.") % GameRules.cost_text(CardManager.org_cost_for(me, province_id)), UiTheme.TEXT_DIM))
-	_build_poll(me)
-
-## İLİN SEÇMEN PROFİLİ: dört ikili dağılım (herkese açık, oyun boyunca sabit).
-func _build_profile() -> void:
-	var profile := CardManager.province_profile(province_id)
-	if profile.is_empty():
-		return
-	_body.add_child(PopupKit.section(L.t("Seçmen profili"), L.t("her çift toplam %100")))
-	for pair in VoterGroups.PAIR_IDS:
-		_body.add_child(VoterGroupUI.pair_rows(pair, profile))
-
-## PARTİN BU İLDE: grup uyumu, kalabalık gruplardaki desteğin ve mitingin
-## buradaki siyasi hitap etkisi (gerçek kuralla hesaplanan önizleme).
-func _build_appeal(me: int) -> void:
-	var profile := CardManager.province_profile(province_id)
-	if profile.is_empty():
-		return
-	_body.add_child(PopupKit.section(L.t("Partin bu ilde"), L.t("seçmen grupları")))
-	var groups := CardManager.effective_groups(me)
-	var core: Array = PartyManager.data_of(CardManager.party_of(me)).get("core", [])
-	var effects := CardManager.miting_group_gains(me, province_id)
-	if effects.is_empty():
-		return
-	var slots := CardManager.miting_focus_slots(me, province_id)
-	_body.add_child(PopupKit.note(L.t("Burada miting yaparsan (%d seçmen grubu hedeflenir):") % slots, DIM))
-	effects.sort_custom(func(a, b): return float(a["gain"]) > float(b["gain"]))
-	for effect in effects.slice(0, 4):
-		_body.add_child(VoterGroupUI.effect_row(String(effect["group"]),
-			VoterGroups.effective_delta(groups, String(effect["group"]), float(effect["gain"]), core)))
-
-## Teşkilat seviyesi: dolu/boş kareler + seviye adı.
-func _level_row(level: int) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	var key := PopupKit.label(L.t("Seviye"), PopupKit.FS_TEXT, PopupKit.KEY)
-	key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(key)
-	var mine: Color = PartyManager.data_of(multiplayer.get_unique_id()).get("bg_color", UiTheme.BLUE)
-	for i in GameRules.ORG_EPIC_LEVEL:
-		var pip := ColorRect.new()
-		pip.custom_minimum_size = Vector2(16, 10)
-		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		pip.color = mine if i < level else UiTheme.SLOT
-		row.add_child(pip)
-	var text := PopupKit.label("  %d/%d" % [level, GameRules.ORG_EPIC_LEVEL], PopupKit.FS_TEXT, UiTheme.TEXT)
-	row.add_child(text)
-	return row
-
-func _build_poll(me: int) -> void:
-	var poll := CardManager.province_poll(me, province_id)
-	if poll.is_empty():
-		return
-	_body.add_child(PopupKit.section(L.t("Anket · Şimdi seçim olsa"), L.t("Sapmasız")))
-	var ids: Array = poll.keys()
-	ids.sort_custom(func(x, y):
-		var sa := int(poll[x]["seats"])
-		var sb := int(poll[y]["seats"])
-		if sa != sb:
-			return sa > sb
-		return float(poll[x]["percent"]) > float(poll[y]["percent"]))
-	var colors: Array = []
-	for peer_id in ids:
-		var color: Color = PartyManager.data_of(peer_id).get("bg_color", Color(0.5, 0.5, 0.5))
-		for i in int(poll[peer_id]["seats"]):
-			colors.append(color)
-	var dots := SeatDots.new()
-	dots.colors = colors
-	_body.add_child(dots)
-	_body.add_child(_columns_header())
-	for peer_id in ids:
-		var entry: Dictionary = poll[peer_id]
-		_body.add_child(PopupKit.party_row(PartyManager.data_of(peer_id), int(peer_id) == CardManager.party_of(me),
-			[L.t("%%%.0f") % float(entry["percent"]), str(int(entry["seats"]))], [44, 30]))
-
-func _columns_header() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
-	for pair in [["oy", 44], ["mv", 30]]:
-		var l := PopupKit.label(pair[0], PopupKit.FS_SECTION, UiTheme.TEXT_DIM)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		l.custom_minimum_size = Vector2(pair[1], 0)
-		row.add_child(l)
-	return row
-
-func _build_own(me: int) -> void:
-	var level := CardManager.organization_level(province_id, me)
-	_body.add_child(PopupKit.section(L.t("Sen bu ilde")))
-	if level >= 1:
-		_body.add_child(PopupKit.kv(L.t("Sana bağlı seçmen"), L.t("%%%s") % L.dec(CardManager.attached_share(me, province_id), 0), UiTheme.HEAD))
-	if level > 0:
-		_body.add_child(PopupKit.kv(L.t("Miting gücü"), EffectWords.multiplier(PublicOpinion.miting_org_mult(level)), UiTheme.GREEN))
-	else:
-		_body.add_child(PopupKit.kv(L.t("Miting / karalama"), L.t("teşkilat gerekli"), UiTheme.RED))
-	if level < GameRules.ORG_MAX_LEVEL:
-		_body.add_child(PopupKit.kv(L.t("Teşkilat %s") % ("kurmak" if level == 0 else L.t("geliştirmek")),
-			GameRules.cost_text(CardManager.org_cost_for(me, province_id)), UiTheme.BLUE.lightened(0.3)))
-
-## Son seçim sonucu herkese açık bilgi.
-func _build_last_election(me: int) -> void:
-	var results: Dictionary = CardManager.last_province_results.get(province_id, {})
-	if results.is_empty():
-		return
-	_body.add_child(PopupKit.section(L.t("Son seçim")))
-	_body.add_child(_columns_header())
-	var ids: Array = results.keys()
-	ids.sort_custom(func(a, b): return float(results[a].get("percent", 0.0)) > float(results[b].get("percent", 0.0)))
-	for peer_id in ids:
-		var entry: Dictionary = results[peer_id]
-		var seats := int(entry.get("seats", 0))
-		_body.add_child(PopupKit.party_row(PartyManager.data_of(peer_id), int(peer_id) == CardManager.party_of(me),
-			[L.t("%%%.0f") % float(entry.get("percent", 0.0)), [str(seats), UiTheme.TEXT if seats > 0 else UiTheme.TEXT_DIM]], [44, 30]))
-
-func _build_events() -> void:
-	_body.add_child(PopupKit.section(L.t("Son olaylar")))
-	var events: Array = CardManager.province_events.get(province_id, [])
-	if events.is_empty():
-		_body.add_child(PopupKit.note(L.t("Bu ilde henüz bir olay yok."), UiTheme.TEXT_DIM))
-		return
-	var shown := 0
-	for i in range(events.size() - 1, -1, -1):
-		if shown >= MAX_EVENTS:
-			break
-		shown += 1
-		var event: Dictionary = events[i]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		var when := PopupKit.label(GameRules.period_label(int(event.get("round", 1))), PopupKit.FS_SECTION, UiTheme.TEXT_DIM)
-		when.custom_minimum_size = Vector2(64, 0)
-		when.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		row.add_child(when)
-		var text := PopupKit.note(String(event.get("text", "")), UiTheme.TEXT)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(text)
-		_body.add_child(row)
-
-static func _opinion_color(value: float) -> Color:
-	if value > 0.05:
-		return UiTheme.GREEN
-	if value < -0.05:
-		return UiTheme.RED
-	return DIM
-
-
-## Anlık vekil tahmini: her vekil bir kare nokta, parti sırasıyla satır satır.
-class SeatDots extends Control:
-	const DOT := 12.0
-	const GAP := 3.0
-	var colors: Array = []
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(_update_height)
-		_update_height()
-
-	func _per_row() -> int:
-		return maxi(1, int((maxf(size.x, ProvincePanel.panel_width - 50.0) + GAP) / (DOT + GAP)))
-
-	func _update_height() -> void:
-		var rows := int(ceil(float(colors.size()) / _per_row()))
-		custom_minimum_size = Vector2(0, maxf(DOT, rows * (DOT + GAP) - GAP))
-		queue_redraw()
-
-	func _draw() -> void:
-		var per_row := _per_row()
-		for i in colors.size():
-			var pos := Vector2((i % per_row) * (DOT + GAP), (i / per_row) * (DOT + GAP))
-			draw_rect(Rect2(pos, Vector2(DOT, DOT)), UiTheme.INK)
-			draw_rect(Rect2(pos + Vector2(2, 2), Vector2(DOT - 4, DOT - 4)), colors[i])

@@ -82,7 +82,6 @@ func _initialize() -> void:
 	root.get_node("BotManager").set_process(false)
 	cm.set_process(false)
 	gm.set_process(false)
-	root.get_node("GameSettings").province_view = 0
 	cm.fixed_map_seed = 1950
 	cm.set_rng_seed(4242)
 	mm.start_offline("Barış")
@@ -144,10 +143,7 @@ func _initialize() -> void:
 		_scene._pending_org = true
 		_check(_scene._hover_info_scroll_target(party_position) == null, "action targeting keeps its existing input behavior")
 		_scene._pending_org = false
-		root.get_node("GameSettings").province_view = 1
-		_check(_scene._hover_info_scroll_target(party_position) == null, "window mode keeps its existing input behavior")
-		root.get_node("GameSettings").province_view = 0
-	print("HOVER SCROLL TEST: %s" % ("PASS" if _fails == 0 else "FAIL"))
+		print("HOVER SCROLL TEST: %s" % ("PASS" if _fails == 0 else "FAIL"))
 	root.remove_child(_scene)
 	_scene.queue_free()
 	await _frames()

@@ -338,7 +338,6 @@ func _build_category(key: String, box: VBoxContainer) -> void:
 					GameSettings.set_volume(kind, v / 100.0)
 					if kind != "music": AudioManager.play("ui_click")))
 		"play":
-			_row(box, "İl inceleme", _segments(["Panel", "Pencere"], GameSettings.province_view, GameSettings.set_province_view))
 			_row(box, "Olay animasyonları", _toggle(GameSettings.event_fx, GameSettings.set_event_fx))
 			_row(box, "Yayıncı modu", _toggle(GameSettings.streamer_mode, GameSettings.set_streamer_mode))
 		"language":

@@ -2226,9 +2226,11 @@ func _apply_play(peer_id: int, hand_index: int, target_peer_id: int = -1, target
 		card_played.emit(peer_id, card_type)
 	hand.remove_at(hand_index)
 	_event_message = ""
+	_card_province = ""
 	var seats_changed_now := _apply_card_effect(peer_id, card_type, target_peer_id, target_province)
 	var event := {"type": "played", "peer_id": peer_id, "card": card_type,
-		"target": target_peer_id, "province": target_province, "seats_changed": seats_changed_now}
+		"target": target_peer_id, "province": _card_province if _card_province != "" else target_province,
+		"seats_changed": seats_changed_now}
 	if _event_message != "":
 		event["message"] = _event_message
 	if anonymous:
@@ -2375,6 +2377,9 @@ func _apply_miting_move(peer_id: int, province_id: String, state: float = 0.0, f
 static func is_anonymous_card(card_type: String) -> bool:
 	return card_type in [CardPresets.REPUTATION_CARD_TYPE, CardPresets.REBELLION_CARD_TYPE]
 
+## Kartın etkisi kendi seçtiği bir ilde olduysa (rastgele miting) o il.
+var _card_province := ""
+
 ## Kartın etkisini uygular. Milletvekili dağılımı değiştiyse true döner.
 ## Herkese duyurulacak bir sonuç varsa _event_message'a yazar.
 func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -1, target_province: String = "") -> bool:
@@ -2412,6 +2417,7 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 				var groups := VoterGroups.GROUP_IDS.duplicate()
 				_shuffle(groups)
 				_apply_miting(peer_id, id, groups.slice(0, miting_focus_slots(peer_id, id)), miting_tier_mult(DEFAULT_MITING_TIER))
+				_card_province = id  # haritada miting animasyonu ve logda odak düğmesi
 		CardPresets.EARLY_ELECTION_CARD_TYPE:
 			GovernmentManager.submit_early_election(peer_id)
 			_event_message = L.t("%s erken seçim önergesi verdi.") % _party_name(peer_id)

@@ -42,6 +42,10 @@ func _ready() -> void:
 	_dim.color = Color(0.03, 0.02, 0.08, 0.4)
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	# 0.0.352: pencerenin dışına tıklamak meclisi kapatır.
+	_dim.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			close_flow())
 	add_child(_dim)
 	_panel = PanelContainer.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP

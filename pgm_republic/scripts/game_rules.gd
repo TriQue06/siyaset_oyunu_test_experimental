@@ -166,8 +166,8 @@ const LAW_PASS_SCORE_GOV := 5
 ## (2. seviye) ORG_UPGRADE_FUNDS_COST. Kademeli artan fiyat kaldırıldı.
 const ORG_FUNDS_COST := 5
 ## TEŞKİLAT GELİRİ: her ildeki teşkilat tur başında yerel bağış getirir
-## (0.0.327: 1. seviye +1,5, 2. seviye +5 milyon ¤). Üst sınır yok.
-const ORG_INCOME := [0.0, 1.5, 5.0]
+## (0.0.327: 1. seviye +1,5, 2. seviye +5; 0.0.352: 3. seviye +8,5 milyon ¤).
+const ORG_INCOME := [0.0, 1.5, 5.0, 8.5]
 const ORG_UPGRADE_FUNDS_COST := 20
 
 ## Bu ildeki teşkilatı bir seviye ilerletmenin bedeli (current_level: şu anki

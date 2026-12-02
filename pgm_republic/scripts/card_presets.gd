@@ -509,7 +509,7 @@ func card_description(card_type: String) -> String:
 func _card_effect_text(card_type: String) -> String:
 	match card_type:
 		PARTY_BARRIER: return L.t("Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz.")
-		EPIC_ORGANIZATION: return L.t("Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur ve oy kazancın artar.")
+		EPIC_ORGANIZATION: return L.t("Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +8,5 milyon getirir.")
 		ORGANIZATION_BONUS: return L.t("Teşkilatın olmayan en fazla üç rastgele ilde ücretsiz teşkilat kur.")
 		LOCAL_ORGANIZING: return L.t("Rastgele bir ilde rastgele hedef gruplarla ücretsiz küçük miting yap.")
 		REBELLION_CARD_TYPE: return L.t("Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır.")

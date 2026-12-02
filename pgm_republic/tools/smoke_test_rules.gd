@@ -364,8 +364,8 @@ func _initialize() -> void:
 	check("anket ayni turda degismez", str(cm.province_poll(1, TestProvinces.id("izmir"))) == str(poll3))
 	cm.organizations[TestProvinces.id("izmir")][1] = 1
 	check("teskilat 1 ve 2 ayni anketi verir", cm.poll_error(1, TestProvinces.id("izmir")) == 0.0 and cm.province_poll(1, TestProvinces.id("izmir")) == poll3)
-	check("teskilat: 5 / 20 milyon, gelir 1,5 / 5, il hamleleri x1,5 / x1,5", GameRules.ORG_FUNDS_COST == 5 and GameRules.ORG_UPGRADE_FUNDS_COST == 20
-		and str(GameRules.ORG_INCOME) == str([0.0, 1.5, 5.0]) and is_equal_approx(PublicOpinion.org_action_mult(1), 1.5) and is_equal_approx(PublicOpinion.org_action_mult(2), 1.5))
+	check("teskilat: 5 / 20 milyon, gelir 1,5 / 5 / 8,5, il hamleleri x1,5 / x1,5", GameRules.ORG_FUNDS_COST == 5 and GameRules.ORG_UPGRADE_FUNDS_COST == 20
+		and str(GameRules.ORG_INCOME) == str([0.0, 1.5, 5.0, 8.5]) and is_equal_approx(PublicOpinion.org_action_mult(1), 1.5) and is_equal_approx(PublicOpinion.org_action_mult(2), 1.5))
 	cm.organizations[TestProvinces.id("izmir")][1] = GameRules.ORG_MAX_LEVEL
 	cm.funds[1] = 1
 	check("para yetmezse miting yapilamaz", not cm.can_miting(1, TestProvinces.id("izmir")))

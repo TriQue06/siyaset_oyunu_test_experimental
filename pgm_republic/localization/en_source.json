@@ -808,7 +808,7 @@
 "Ortaklar: %s\nToplam %d/%d sandalye — %s": "Partners: %s\nTotal %d/%d seats — %s",
 "Overlay": "Overlay",
 "Oylama tamamlandı — EVET %d / ÇEKİMSER %d / HAYIR %d · sonuç açıklanıyor…": "Voting complete — YES %d / ABSTAIN %d / NO %d · announcing the result…",
-"Oylar 8 seçmen grubundan gelir. Seçmen katmanı her grubun hangi illerde yoğun olduğunu gösterir; partin hangi gruplara yakınsa o illerde güçlüdür. Bir ile tıkla: oradaki durumunu görürsün.": "Votes come from 8 voter groups. The Voters layer shows where each group is concentrated; your party is strong in provinces whose groups it's close to. Click a province to see your standing there.",
+"Oylar 8 seçmen grubundan gelir. Haritanın yanındaki panelden bir seçmen spektrumu (ör. EMEK) seçersen, teşkilatlı illerde hangi grubun %50'yi aştığını görürsün; partin hangi gruplara yakınsa o illerde güçlüdür. Bir ile tıkla: oradaki durumunu görürsün.": "Votes come from 8 voter groups. Pick a voter spectrum (e.g. LABOR) in the panel beside the map to see which group passes 50% in your organized provinces; your party is strong where its groups are. Click a province to see your standing there.",
 "Oyun Ayarları": "Game Settings",
 "Oyun Menüsü": "Game Menu",
 "Oyun başlamadan kayıt yapılamaz.": "You can't save before the game starts.",
@@ -2016,7 +2016,7 @@
 "Ücretsiz Temel Paketini aç. Paketten bir veya iki kart çıkar.": "Open your free Basic Pack for one or two cards.",
 "Bu paketi açmak için elinde %d boş yer gerekli.": "You need %d empty hand slots to open this pack.",
 "Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz.": "The chosen rival party cannot contest the next election or receive its election grant.",
-"Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur ve oy kazancın artar.": "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, and your actions win more voters.",
+"Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +8,5 milyon getirir.": "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, your actions win more voters and the organization brings +8.5 million each turn.",
 "Teşkilatın olmayan en fazla üç rastgele ilde ücretsiz teşkilat kur.": "Build a free level 1 organization in up to three random provinces where you have none.",
 "Rastgele bir ilde rastgele hedef gruplarla ücretsiz küçük miting yap.": "Hold a free small rally in a random province with random target groups.",
 "Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır.": "A rival loses support. Some of its seats go to other parties based on voter affinity.",
@@ -2042,5 +2042,12 @@
 "PAKETTEN": "PACK ONLY",
 "kart başı": "per card",
 "Ulusal": "National",
-"İl vekili": "District"
+"İl vekili": "District",
+"İŞARET": "MARKERS",
+"Sade": "Plain",
+"İlde en çok vekili alan parti": "Party with the most seats in the province",
+"yarısı": "half",
+"Şimdi seçim olsa (teşkilatlı iller)": "If the election were now (organized provinces)",
+"Teşkilat seviyem": "My organization level",
+"Hangisi %50'yi aşıyor (teşkilatlı iller)": "Which side passes 50% (organized provinces)"
 }

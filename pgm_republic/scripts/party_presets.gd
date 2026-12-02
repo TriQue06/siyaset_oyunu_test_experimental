@@ -152,7 +152,7 @@ func _load_mod_icon(path: String, target_pixel_size: int) -> Texture2D:
 	if text == "":
 		return null
 	# İki kat büyük çizilir, boş kenarları kırpılır ve yerleşik ikonlar gibi
-	# karenin ~%84'ünü kaplayacak şekilde ortalanır: modların kendi iç boşlukları farklı.
+	# karenin tamamını kaplayacak şekilde ortalanır: modların kendi iç boşlukları farklı.
 	var image := Image.new()
 	if image.load_svg_from_string(text, float(target_pixel_size * 2) / ContentPacks.svg_view_size(text)) != OK or image.is_empty():
 		return null
@@ -168,7 +168,7 @@ func _load_mod_icon(path: String, target_pixel_size: int) -> Texture2D:
 	return ImageTexture.create_from_image(canvas)
 
 ## Mod ikonunun kareyi kaplama oranı (yerleşik Material ikonlarına yakın).
-const MOD_ICON_FILL := 0.84
+const MOD_ICON_FILL := 1.0
 
 ## Mod logosu (PNG): dosyadan okunur, boyutu kullanım yerinde sığdırılır.
 func _load_bitmap_icon(path: String) -> Texture2D:

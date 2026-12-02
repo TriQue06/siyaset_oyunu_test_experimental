@@ -9,6 +9,8 @@ const OUTLINE := Color(0.11, 0.12, 0.13)
 ## Şeklin harita birimindeki yarıçapı (ekranda ~10 px).
 const RADIUS := 11.0
 const OUTLINE_WIDTH := 2.6
+## Şekil boyları (0.0.356): küçük daireden büyük üçgene (daire < kare < üçgen).
+const LEVEL_SCALE := [1.0, 0.8, 1.22, 1.0]
 
 var _levels: Dictionary = {}   # province_id -> seviye (1..3)
 var _color := Color.WHITE
@@ -38,6 +40,7 @@ func _draw() -> void:
 ## Seviye şekli (gösterge de aynısını kullanır). canvas: çizilecek öğe.
 static func draw_shape(canvas: CanvasItem, center: Vector2, level: int, r: float, fill: Color,
 		outline: Color = OUTLINE, width: float = OUTLINE_WIDTH) -> void:
+	r *= float(LEVEL_SCALE[clampi(level, 0, LEVEL_SCALE.size() - 1)])
 	var points := shape_points(center, level, r)
 	if points.is_empty():
 		return

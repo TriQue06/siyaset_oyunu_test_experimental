@@ -49,7 +49,7 @@ func _initialize() -> void:
 	check(true, "pack slot rolls exercised")
 	check(cards.PACKS["guclu_paket"]["bonus"] == [25, 40, 25, 10], "strong pack bonus odds")
 	check(cards.PACKS["mistik_paket"]["slots"] == [[25, 40, 25, 10], [25, 40, 25, 10]], "mystic guaranteed card odds")
-	for card_type in cards.PACK_ORDER + [cards.LOCAL_ORGANIZING, cards.ORGANIZATION_BONUS, cards.EPIC_ORGANIZATION, cards.PARTY_BARRIER]:
+	for card_type in cards.PACK_ORDER + [cards.EPIC_ORGANIZATION, cards.PARTY_BARRIER]:
 		check(cards.has_full_art(card_type), card_type + " uses its supplied art")
 	cm.current_turn_index = cm.turn_order.find(me)
 	cm._start_turn_flow(me)
@@ -66,21 +66,19 @@ func _initialize() -> void:
 	check(cm.my_inventory()[0] == "anket" and cm.my_inventory().size() >= 2, "pack cards are appended after existing cards")
 	cm.inventories[me] = ["anket", "anket", "anket", "anket", "anket", "mistik_paket"]
 	check(cm.open_pack_block_reason(me, 5) != "", "opening needs room for every card")
+	cm.inventories[me] = ["mistik_paket", "mistik_paket", "mistik_paket"]
+	check(not cm.can_buy_card(me, "temel_paket") and cm.can_buy_card(me, "anket"), "packs are capped at three, separately from cards")
 	check(not cm.can_play_card(me, "mistik_paket"), "packs are opened, not played")
 	cm.inventories[me] = ["anket", "anket", "anket", "anket", "anket", "anket", "anket"]
-	check(not cm.can_buy_card(me, "mistik_paket"), "a full hand cannot take a pack")
+	check(not cm.can_buy_card(me, "anket") and cm.can_buy_card(me, "mistik_paket"), "a full hand still has pack room")
 	check(not cm.can_play_card(me, cards.EPIC_ORGANIZATION, -1, province), "epic organization requires level 2")
-	cm._apply_card_effect(me, cards.ORGANIZATION_BONUS)
-	check(cm.org_count(me) == 3, "organization bonus places three distinct branches")
-	var owned: String = cm.organizations.keys()[0]
+	check(not cards.CARD_TYPES.has("teskilat_bonusu") and not cards.CARD_TYPES.has("yerel_orgutlenme"), "removed cards are gone")
+	var owned: String = province
 	cm._set_organization_level(me, owned, 2)
 	cm._apply_card_effect(me, cards.EPIC_ORGANIZATION, -1, owned)
 	check(cm.organization_level(owned, me) == 3 and not cm.can_build_organization(me, owned), "card upgrades to level 3")
 	var shares: Dictionary = cm.expected_province_shares(owned)
 	check(float(shares[me]) >= 25.0, "level 3 guarantees 25 percent in a 4-party election")
-	var mitings_before: int = int(cm._stats_party(me).get("mitings", 0))
-	cm._apply_card_effect(me, cards.LOCAL_ORGANIZING)
-	check(int(cm._stats_party(me).get("mitings", 0)) == mitings_before + 1, "local organizing holds a rally immediately when played")
 	gm.result_hold_seconds = 0.0
 	cm._hold_election(cm.round_number, false)
 	var seat_victim := -1

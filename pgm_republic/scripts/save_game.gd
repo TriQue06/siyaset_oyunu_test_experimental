@@ -197,6 +197,11 @@ static func apply(data: Dictionary) -> void:
 	var pm_state: Dictionary = data["pm"]
 	PartyManager.parties = pm_state.get("parties", {})
 	PartyManager.politicians = pm_state.get("politicians", {})
+	# Eski kayıtlardaki kaldırılmış avatar / portre alanları atılır (0.0.356).
+	for person in PartyManager.politicians.values():
+		if person is Dictionary:
+			(person as Dictionary).erase("appearance")
+			(person as Dictionary).erase("portrait")
 	PartyManager.my_politician = pm_state.get("my_politician", {})
 	BotBrain._skills = (data.get("bots", {}) as Dictionary).get("skills", {})
 	CardManager._apply_state(cm_state)

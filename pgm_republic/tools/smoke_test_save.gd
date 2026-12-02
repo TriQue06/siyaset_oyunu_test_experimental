@@ -81,9 +81,7 @@ func _initialize() -> void:
 		mm.players[id] = {"name": "Bot %d" % i, "bot": true}
 		pm.add_bot_party(id)
 		var politician: Dictionary = pm.politicians[id].duplicate(true)
-		var look := AvatarCatalog.clean({}, String(politician.gender))
-		look.hair = AvatarCatalog.options("hair", String(politician.gender))[0]
-		politician["appearance"] = look
+		politician["first_name"] = "Test%d" % i
 		pm.set_politician_host(id, politician)
 	cm.init_game()
 	mm.stage = mm.Stage.IN_GAME
@@ -122,7 +120,7 @@ func _initialize() -> void:
 			gm_same = false
 	check("hükümet durumu ve puanlar geri geldi", gm_same)
 	check("partiler (seçmen grupları dahil) geri geldi", str(parties_before) == str(pm.parties))
-	check("siyasetçi avatar seçimleri geri geldi", politicians_before == pm.politicians)
+	check("siyasetçiler geri geldi", politicians_before == pm.politicians)
 	check("parti içi karışıklık geri geldi", str(turmoil_before) == str(cm.turmoil))
 	check("rastgele sayı üreteci durumu geri geldi", cm._rng.state == rng_before)
 	check("aşama oyun içi, çevrim dışı", mm.stage == mm.Stage.IN_GAME and mm.offline_mode)

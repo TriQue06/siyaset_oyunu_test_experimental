@@ -17,7 +17,6 @@ const STEP_COUNT := 3
 ## 0.0.319: başlıkların altındaki açıklama metinleri kalktı.
 const STEP_TITLES := ["Siyasetçi", "Parti kimliği", "Seçmen"]
 const SIDE_WIDTH := 350.0
-const PORTRAIT_SIZE := 76.0
 const LOGO_SIZE := 38.0
 const PREVIEW_SIZE := 150.0
 const ICON_BUTTON_SIZE := 34.0
@@ -36,9 +35,6 @@ var _first_name: String = ""
 var _surname: String = ""
 ## Rastgele isimlerin dili; oyun diliyle başlar.
 var _name_lang: String = "en" if L.is_en() else "tr"
-var _portrait: String = ""
-var _appearance: Dictionary = {}
-var _avatar_editor: AvatarEditor
 var _party_name: String = ""
 var _icon_index: int = 0
 var _bg_color: Color = PartyPresets.COLORS[0]
@@ -91,10 +87,6 @@ func _ready() -> void:
 		GameMap.generate_new(GameMap.DEFAULT_SEED)
 	_core = VoterGroups.random_core()
 	_restore_own()
-	# Yeni siyasetçi kel ve hep aynı yüzle başlamasın: rastgele bir görünüm.
-	if _appearance.is_empty():
-		_appearance = AvatarCatalog.random(_gender, randi())
-	_appearance = AvatarCatalog.clean(_appearance, _gender)
 	_build_ui()
 	_load_fields()
 	MultiplayerManager.party_setup_finished.connect(_on_party_setup_finished)
@@ -132,11 +124,9 @@ func _politician_from(data: Dictionary) -> void:
 	_gender = String(data.get("gender", "m"))
 	_first_name = String(data.get("first_name", ""))
 	_surname = String(data.get("surname", ""))
-	_portrait = String(data.get("portrait", ""))
-	_appearance = AvatarCatalog.clean(data.get("appearance", {}), _gender)
 
 func _draft_politician() -> Dictionary:
-	return PoliticianPresets.make(_first_name, _surname, "", _gender, _portrait, _appearance)
+	return PoliticianPresets.make(_first_name, _surname, "", _gender)
 
 func _editing_bot() -> bool:
 	return _edit_target != -1 and _edit_target != multiplayer.get_unique_id()
@@ -283,14 +273,6 @@ func _build_politician_page() -> Control:
 		gb.pressed.connect(_on_gender_pressed.bind(g))
 		gender_row.add_child(gb)
 		_gender_buttons[g] = gb
-
-	var profile_button := Button.new()
-	profile_button.text = L.t("Siyasetçi Profili")
-	profile_button.custom_minimum_size = Vector2(0, 52)
-	UiSkin.skin_color_button(profile_button, UiTheme.GOLD)
-	profile_button.pressed.connect(_open_avatar_editor)
-	profile_button.visible = AvatarMedal.ENABLED
-	page.add_child(profile_button)
 
 	page.add_child(PopupKit.section(L.t("Ad ve soyad"), L.t("zarla değiştir ya da kendin yaz")))
 	var name_row := HBoxContainer.new()
@@ -540,8 +522,6 @@ func _refresh_card() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
 	_card_box.add_child(head)
-	if AvatarMedal.ENABLED:
-		head.add_child(PoliticianPortrait.make(_draft_politician(), _bg_color, PORTRAIT_SIZE))
 	var who := VBoxContainer.new()
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_theme_constant_override("separation", 2)
@@ -617,19 +597,7 @@ func _refresh_players() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var color := Color(party.get("bg_color", Color(0.3, 0.3, 0.3)))
-		if politician.is_empty() or not AvatarMedal.ENABLED:
-			row.add_child(_logo(int(party.get("icon_index", -1)), color, 40.0))
-		else:
-			# Portrenin sağ altında parti logosu (önceden logo hiç görünmüyordu).
-			var face := Control.new()
-			face.custom_minimum_size = Vector2(48, 44)
-			face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			face.add_child(PoliticianPortrait.make(politician, color, 40.0))
-			var badge := _logo(int(party.get("icon_index", -1)), color, 24.0)
-			badge.position = Vector2(24, 20)
-			face.add_child(badge)
-			row.add_child(face)
+		row.add_child(_logo(int(party.get("icon_index", -1)), color, 40.0))
 		var texts := VBoxContainer.new()
 		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		texts.add_theme_constant_override("separation", 0)
@@ -781,8 +749,6 @@ func _on_gender_pressed(gender: String) -> void:
 	if gender == _gender:
 		return
 	_gender = gender
-	# Cinsiyete özgü parçalar (saç, sakal) değişir: o cinsiyetten rastgele bir görünüm.
-	_appearance = AvatarCatalog.random(_gender, randi())
 	_reroll_name(true, false)
 
 ## Klasik düğme dokusu, cinsiyet renginde: seçili tam renk, diğeri koyu ve sönük.
@@ -977,7 +943,6 @@ func _on_parties_updated() -> void:
 
 func _own_snapshot() -> Dictionary:
 	return {"gender": _gender, "first_name": _first_name, "surname": _surname, "lang": _name_lang,
-		"portrait": _portrait, "appearance": _appearance.duplicate(true),
 		"party": _party_name, "icon": _icon_index, "color": _bg_color, "core": _core.duplicate(),
 		"step": _step, "visited": _visited.duplicate()}
 
@@ -1031,19 +996,3 @@ func _load_fields() -> void:
 func _on_party_setup_finished() -> void:
 	SceneTransition.fade_to_scene("res://scenes/GameScreen.tscn")
 
-# Visual profile is part of the draft, including before profession/home are chosen.
-func _open_avatar_editor() -> void:
-	if (_is_locked and not _editing_bot()) or is_instance_valid(_avatar_editor):
-		return
-	_avatar_editor = AvatarEditor.new()
-	# 0.0.304: stüdyo parti renginde, plakada siyasetçi ve parti.
-	_avatar_editor.context = {"name": ("%s %s" % [_first_name, _surname]).strip_edges(), "party": _party_name, "color": _bg_color,
-		"party_data": {"name": _party_name, "icon_index": _icon_index, "icon_color": ICON_COLOR, "bg_color": _bg_color}}
-	_avatar_editor.set_appearance(_appearance)
-	_avatar_editor.appearance_changed.connect(_on_appearance_changed)
-	add_child(_avatar_editor)
-
-func _on_appearance_changed(value: Dictionary) -> void:
-	_appearance = value.duplicate(true)
-	_gender = String(value.gender)
-	_politician_changed()

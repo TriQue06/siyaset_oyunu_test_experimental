@@ -5163,8 +5163,6 @@ msgstr "Nationwide"
 msgid "SEÇİM GECESİ"
 msgstr "ELECTION NIGHT"
 
-msgid "Siyasetçi Profili"
-msgstr "Politician Profile"
 
 msgid "Yüz"
 msgstr "Face"
@@ -5514,23 +5512,13 @@ msgstr "INVEST"
 msgid "Göz"
 msgstr "Eyes"
 
-msgid "Şekil"
-msgstr "Shape"
 
-msgid "%d seçenek · rengini aşağıdan seç"
-msgstr "%d options · pick a color below"
 
-msgid "Geri al"
-msgstr "Undo"
 
 msgid "Tamam"
 msgstr "Done"
 
-msgid "Siyasetçin"
-msgstr "Your politician"
 
-msgid "Genel Başkan"
-msgstr "Party Leader"
 
 msgid "Yüz rengi"
 msgstr "Face color"
@@ -6182,3 +6170,30 @@ msgstr "%d party icons"
 
 msgid "%d etkin"
 msgstr "%d active"
+
+msgid "Elin ve paket yerin dolu."
+msgstr "Your hand and pack slots are full."
+
+msgid "En fazla %d paket taşıyabilirsin; önce birini aç."
+msgstr "You can carry at most %d packs; open one first."
+
+msgid "Elinde en fazla %d kart durabilir; önce bir kart oyna."
+msgstr "You can hold at most %d cards; play one first."
+
+msgid "Bu paketi açmak için elinde %d boş kart yeri gerekli."
+msgstr "You need %d free card slots to open this pack."
+
+msgid "ELİM · %d/%d KART · %d/%d PAKET"
+msgstr "MY HAND · %d/%d CARDS · %d/%d PACKS"
+
+msgid "PAKET YERİ DOLU"
+msgstr "PACK SLOTS FULL"
+
+msgid "Paket yeri"
+msgstr "Pack slot"
+
+msgid "Kart yeri"
+msgstr "Card slot"
+
+msgid "Kasaya: +%s"
+msgstr "To treasury: +%s"

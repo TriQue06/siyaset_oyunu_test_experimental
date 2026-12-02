@@ -721,7 +721,9 @@ func _place_desk_labels() -> void:
 func _refresh_desk_labels() -> void:
 	if _desk_labels.is_empty():
 		return
-	(_desk_labels["hand"] as Label).text = L.t("ELİM · %d KART") % CardManager.my_inventory().size()
+	var me_id := multiplayer.get_unique_id()
+	(_desk_labels["hand"] as Label).text = L.t("ELİM · %d/%d KART · %d/%d PAKET") % [CardManager.card_count(me_id),
+		CardManager.MAX_HAND_SIZE, CardManager.pack_count(me_id), CardManager.MAX_PACKS]
 	_refresh_shop_button()
 	var peer_id := CardManager.current_turn_peer_id()
 	var turn_text := ""
@@ -1070,8 +1072,7 @@ func _refresh_band_turn() -> void:
 	var data := PartyManager.data_of(CardManager.party_of(peer_id))
 	var color: Color = data.get("bg_color", UiTheme.GOLD)
 	var side := UiTheme.d(48)
-	# 0.0.302: sırası gelen siyasetçinin avatarı (parti logosu köşede).
-	var badge := AvatarMedal.make(PoliticianPresets.of(peer_id), data, side)
+	var badge := PartyBadge.medal(data, side)
 	_band_turn_row.add_child(badge)
 	var texts := VBoxContainer.new()
 	texts.add_theme_constant_override("separation", int(UiTheme.d(4)))
@@ -1471,8 +1472,7 @@ func _refresh_score_table_now() -> void:
 		row.add_child(line)
 		var rank := _table_value(str(i + 1), 16.0, UiTheme.TEXT_DIM, 11)
 		line.add_child(rank)
-		# 0.0.302: siyasetçinin avatarı (parti logosu köşede).
-		line.add_child(AvatarMedal.make(PoliticianPresets.of(peer_id), party, 26.0))
+		line.add_child(PartyBadge.medal(party, 26.0))
 		var names := VBoxContainer.new()
 		names.add_theme_constant_override("separation", -3)
 		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1752,21 +1752,17 @@ func _map_fx_duration(entry: Dictionary) -> float:
 	match String(entry.get("kind", "")):
 		"miting":
 			return 2.3
-		CardPresets.LOCAL_ORGANIZING:
-			return 3.6
 		"invest":
 			return 2.6
 		"organization", CardPresets.EPIC_ORGANIZATION:
 			return 2.8 if int((entry.get("fx", {}) as Dictionary).get("level", 1)) >= 3 else 1.8
-		CardPresets.ORGANIZATION_BONUS:
-			return 1.9
 		"aid":
 			return 2.4
 	return 0.0
 
 static func _focus_icon(kind: String) -> String:
 	match kind:
-		"miting", CardPresets.LOCAL_ORGANIZING:
+		"miting":
 			return "mic"
 		CardPresets.EPIC_ORGANIZATION:
 			return "flag"
@@ -2182,9 +2178,7 @@ func _build_plaque(pid: int, width: float) -> Control:
 	row.add_theme_constant_override("separation", int(UiTheme.d(12)))
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
-	# 0.0.302 (avatar konsepti A): logonun yerine genel başkanın avatarı,
-	# parti logosu madalyonun sağ altında.
-	var badge := AvatarMedal.make(PoliticianPresets.of(pid), party, PLAQUE_BADGE * 1.15)
+	var badge := PartyBadge.medal(party, PLAQUE_BADGE * 1.15)
 	row.add_child(badge)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 0)
@@ -4994,8 +4988,7 @@ const MAP_COLOR_TITLES := {"parti": "Parti", "guc": "Güç", "teskilat": "Teşki
 const MAP_MARKS := ["vekil", "teskilat"]
 ## Spektrum renkleri: çiftin ilk grubu kırmızı, ikincisi mavi tonlar. %50'nin
 ## bir puan üstü en açık ton, SPECTRUM_FULL puan fark ve üstü en koyu ton.
-const SPECTRUM_A := [Color("F6D3CD"), Color("B0261C")]
-const SPECTRUM_B := [Color("CFDDF3"), Color("1D4C9C")]
+## 0.0.356: spektrum uçları grupların KENDİ renkleri (eskiden kırmızı / mavi).
 const SPECTRUM_EVEN := Color("EEE7DA")
 const SPECTRUM_FULL := 25.0
 static var saved_map_color := "parti"
@@ -5043,7 +5036,7 @@ func _build_layer_bar() -> void:
 		var groups: Array = VoterGroups.PAIRS[pair]
 		var button := _view_button(L.t(String(TARGET_PAIR_TITLES[pair])))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.tooltip_text = "%s (kırmızı) / %s (mavi)" % [VoterGroups.title(String(groups[0])), VoterGroups.title(String(groups[1]))]
+		button.tooltip_text = "%s / %s" % [VoterGroups.title(String(groups[0])), VoterGroups.title(String(groups[1]))]
 		var strip := Control.new()
 		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -5053,8 +5046,8 @@ func _build_layer_bar() -> void:
 		strip.offset_bottom = -UiTheme.d(6)
 		strip.draw.connect(func():
 			var half := strip.size.x * 0.5
-			strip.draw_rect(Rect2(0, 0, half, strip.size.y), SPECTRUM_A[1])
-			strip.draw_rect(Rect2(half, 0, half, strip.size.y), SPECTRUM_B[1]))
+			strip.draw_rect(Rect2(0, 0, half, strip.size.y), _spectrum_end(String(groups[0]), true))
+			strip.draw_rect(Rect2(half, 0, half, strip.size.y), _spectrum_end(String(groups[1]), true)))
 		button.add_child(strip)
 		button.pressed.connect(_set_map_color.bind(String(pair)))
 		colors.add_child(button)
@@ -5177,7 +5170,8 @@ func _rebuild_layer_legend() -> void:
 		_:
 			var groups: Array = VoterGroups.PAIRS.get(_map_color, [])
 			if groups.size() == 2:
-				_view_legend.add_child(_legend_bar([SPECTRUM_A[1], SPECTRUM_A[0], SPECTRUM_EVEN, SPECTRUM_B[0], SPECTRUM_B[1]],
+				_view_legend.add_child(_legend_bar([_spectrum_end(String(groups[0]), true), _spectrum_end(String(groups[0]), false),
+					SPECTRUM_EVEN, _spectrum_end(String(groups[1]), false), _spectrum_end(String(groups[1]), true)],
 					VoterGroups.title(String(groups[0])), VoterGroups.title(String(groups[1]))))
 	if _map_marks == "teskilat":
 		var shapes := HBoxContainer.new()
@@ -5289,7 +5283,8 @@ func _apply_map_layer_colors() -> void:
 				if groups.is_empty() or not CardManager.sees_province_groups(me, province_id):
 					colors[province_id] = MAP_UNKNOWN_COLOR
 					continue
-				colors[province_id] = _spectrum_tint(float(VoterGroups.percent(CardManager.province_profile(province_id), String(groups[0]))))
+				colors[province_id] = _spectrum_tint(float(VoterGroups.percent(CardManager.province_profile(province_id), String(groups[0]))),
+					String(groups[0]), String(groups[1]))
 	_province_base_colors = colors
 	map_holder.replace_province_colors(colors)
 	_apply_map_marks()
@@ -5298,15 +5293,21 @@ func _apply_map_layer_colors() -> void:
 		_hovered_province_id = ""
 		_highlight_province(selected)
 
-## Çiftin ilk grubunun ildeki payı: %50 tam denge; üstü kırmızı, altı mavi
-## tonlar (%51 en açık kırmızı, %75 ve üstü en koyu).
-static func _spectrum_tint(first_percent: float) -> Color:
+## Çiftin ilk grubunun ildeki payı: %50 tam denge; üstü ilk grubun, altı
+## ikinci grubun renk tonları (%51 en açık, %75 ve üstü en koyu).
+static func _spectrum_tint(first_percent: float, first: String, second: String) -> Color:
 	var diff := first_percent - 50.0
 	if absf(diff) < 0.5:
 		return SPECTRUM_EVEN
 	var t := clampf((absf(diff) - 1.0) / (SPECTRUM_FULL - 1.0), 0.0, 1.0)
-	var ends: Array = SPECTRUM_A if diff > 0.0 else SPECTRUM_B
-	return (ends[0] as Color).lerp(ends[1], t)
+	var group := first if diff > 0.0 else second
+	return _spectrum_end(group, false).lerp(_spectrum_end(group, true), t)
+
+## Grubun spektrum ucu: koyu (deep) ya da krem pano tonuna açılmış hali.
+static func _spectrum_end(group: String, deep: bool) -> Color:
+	var base := VoterGroups.color(group)
+	base.a = 1.0
+	return base.darkened(0.18) if deep else base.lerp(Color("FFF8EA"), 0.72)
 
 ## Harita işaretleri: vekil noktaları ya da teşkilat şekilleri (ya da hiçbiri).
 func _apply_map_marks() -> void:
@@ -5348,14 +5349,12 @@ func _preview_map_step(key: String, value: String) -> void:
 		"province":
 			_on_province_clicked(GameMap.province_ids()[int(value)])
 		"fx":
-			# "invest:2", "organization:3", "aid", "teskilat_bonusu"...
+			# "invest:2", "organization:3", "aid"...
 			var parts := value.split(":")
 			var ids := GameMap.province_ids()
 			var fx := {}
 			if parts.size() > 1:
 				fx = {"tier": int(parts[1]), "level": int(parts[1])}
-			if parts[0] == "teskilat_bonusu":
-				fx["provinces"] = [ids[3], ids[10], ids[17]]
 			_pulse_logged_province({"kind": parts[0], "province": ids[ids.size() / 2],
 				"peer_id": multiplayer.get_unique_id(), "fx": fx})
 

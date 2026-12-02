@@ -704,7 +704,7 @@ static func choose_play(bot: int) -> Dictionary:
 	var hand: Array = CardManager.inventories.get(bot, [])
 	var best := {}
 	var best_score := PASS_THRESHOLD
-	if hand.size() >= CardManager.MAX_HAND_SIZE:
+	if CardManager.card_count(bot) >= CardManager.MAX_HAND_SIZE:
 		best_score = -INF  # el dolu: en iyisini oyna, desteyi tıkama
 	for i in hand.size():
 		var option := _evaluate(bot, String(hand[i]))
@@ -732,13 +732,6 @@ static func _evaluate(bot: int, card_type: String) -> Dictionary:
 				return {}
 			provinces.sort_custom(func(a, b): return CardManager.province_seat_count(a) > CardManager.province_seat_count(b))
 			return {"score": 3.5, "peer": -1, "province": provinces[0]}
-		CardPresets.LOCAL_ORGANIZING:
-			return {"score": 1.8, "peer": -1, "province": ""}
-		CardPresets.ORGANIZATION_BONUS:
-			for id in CardManager.province_voters():
-				if CardManager.organization_level(id, bot) == 0:
-					return {"score": 2.4, "peer": -1, "province": ""}
-			return {"score": 0.1, "peer": -1, "province": ""}
 		CardPresets.POPULISM_CARD_TYPE:
 			# Seçime az kala ya da hiç popülizm yokken değerli.
 			if CardManager.populism_rounds_left(bot) > 0:

@@ -1,5 +1,4 @@
 {
-"Siyasetçi Profili": "Politician Profile",
 "Yüz": "Face",
 "Saç": "Hair",
 "Kaş": "Eyebrows",
@@ -1835,12 +1834,7 @@
 "Yatırım boyu": "Investment size",
 "YATIRIM YAP": "INVEST",
 "Göz": "Eyes",
-"Şekil": "Shape",
-"%d seçenek · rengini aşağıdan seç": "%d options · pick a color below",
-"Geri al": "Undo",
 "Tamam": "Done",
-"Siyasetçin": "Your politician",
-"Genel Başkan": "Party Leader",
 "Yüz rengi": "Face color",
 "Saç rengi": "Hair color",
 "Kaş rengi": "Brow color",
@@ -2056,5 +2050,14 @@
 "Yüklü mod yok. Mod zip dosyalarını mods klasörüne at, sonra Yenile'ye bas.": "No mods installed. Put mod zip files in the mods folder, then press Refresh.",
 "Yüklü değil: %s": "Not installed: %s",
 "%d parti ikonu": "%d party icons",
-"%d etkin": "%d active"
+"%d etkin": "%d active",
+"Elin ve paket yerin dolu.": "Your hand and pack slots are full.",
+"En fazla %d paket taşıyabilirsin; önce birini aç.": "You can carry at most %d packs; open one first.",
+"Elinde en fazla %d kart durabilir; önce bir kart oyna.": "You can hold at most %d cards; play one first.",
+"Bu paketi açmak için elinde %d boş kart yeri gerekli.": "You need %d free card slots to open this pack.",
+"ELİM · %d/%d KART · %d/%d PAKET": "MY HAND · %d/%d CARDS · %d/%d PACKS",
+"PAKET YERİ DOLU": "PACK SLOTS FULL",
+"Paket yeri": "Pack slot",
+"Kart yeri": "Card slot",
+"Kasaya: +%s": "To treasury: +%s"
 }

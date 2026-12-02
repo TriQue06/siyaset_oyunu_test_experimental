@@ -72,11 +72,7 @@ func _handle_turn(now: float) -> void:
 		return
 	if now < _turn_due:
 		return
-	# TUR BAŞI (0.0.231): önce kart çekilir, sonra varsa afet kararı verilir.
-	if CardManager.needs_turn_draw(bot):
-		CardManager._apply_draw(bot)
-		_turn_due = now + _delay(PLAY_SECONDS)
-		return
+	# TUR BAŞI: paket sıra gelince kendiliğinden ele girer; varsa afet kararı.
 	if CardManager.aid_pending(bot):
 		var aid := BotBrain.choose_aid(bot)
 		if aid.is_empty():
@@ -98,6 +94,13 @@ func _handle_turn(now: float) -> void:
 ## hamle {"type", "card"?, "peer"?, "province"?} döner; bot turu bitirmek
 ## istiyorsa ya da hamle reddedildiyse boş sözlük.
 static func do_action(bot: int) -> Dictionary:
+	# Elde açılabilecek paket varsa önce o açılır (sıra paketi, 0.0.356).
+	var inventory: Array = CardManager.inventories.get(bot, [])
+	for i in inventory.size():
+		if CardManager.is_pack(String(inventory[i])) and CardManager.open_pack_block_reason(bot, i) == "":
+			var pack_id := String(inventory[i])
+			CardManager._apply_open_pack(bot, i)
+			return {"type": "open_pack", "card": pack_id}
 	var action := BotBrain.choose_action(bot)
 	var funds_before := CardManager.funds_of(bot)
 	# Devletten ödenen hamle (yatırım) kasayı değiştirmez: hazine de izlenir.

@@ -1,7 +1,7 @@
 class_name TurnIntro
 extends Control
-## TUR BAŞI SUNUMU (0.0.231, yalnız kendi sıramda): ortada animasyonlu KART ÇEK
-## (ya da ATLA: bu sıra kart yok) → ŞANS KARTI ortada açılır, ~1,5 sn görünüp kendiliğinden kapanır
+## TUR BAŞI SUNUMU (yalnız kendi sıramda). 0.0.356: KART ÇEK / ATLA ekranı
+## kalktı (paket sıra gelince kendiliğinden ele girer). Hediye ŞANS KARTI ortada açılır, ~1,5 sn görünüp kendiliğinden kapanır
 ## (düğme yok; ANINDA / OLUMSUZ: "uygulandı", SAKLANABİLİR: ele uçar) → afet
 ## sürüyorsa YARDIM sahnesi. Ekrana dokunmak açılış animasyonunu HIZLANDIRIR,
 ## karar değildir; yardımdan vazgeçmek ayrı düğmedir (BU TUR YARDIM YAPMA).
@@ -23,8 +23,7 @@ const REVEAL_CARD_SIZE := Vector2(250, 370)
 ## Tam ekran sunumların arka planı hafif kararır.
 const DIM_ALPHA := 0.45
 
-## WAIT: KART ÇEK'e basıldı, çekimin olayı bekleniyor (afet sahnesi karttan önce açılmasın).
-enum Mode { NONE, PROMPT, REVEAL, AID, WAIT }
+enum Mode { NONE, REVEAL, AID }
 
 ## Elin ekrandaki dikdörtgeni (saklanabilir kart oraya uçar).
 var hand_rect: Callable = func() -> Rect2: return Rect2(Vector2(16, 560), Vector2(500, 130))
@@ -65,7 +64,7 @@ func is_busy() -> bool:
 func _process(_delta: float) -> void:
 	# Gazete (seçim sonucu, hükümet) oynarken bekleyen sunum gizlenir; gazeteler
 	# bitince açılır (üst üste binmez).
-	if mode in [Mode.PROMPT, Mode.AID, Mode.WAIT]:
+	if mode == Mode.AID:
 		visible = not hold.call()
 	if _waiting and not hold.call():
 		_waiting = false
@@ -84,20 +83,6 @@ func refresh() -> void:
 		_waiting = true
 		return
 	var me := multiplayer.get_unique_id()
-	if CardManager.needs_turn_draw(me):
-		if mode != Mode.PROMPT:
-			_show_prompt()
-		return
-	if mode == Mode.PROMPT:
-		# Kart çekildi; olay (present) birazdan gelir. Gelmezse (yeniden bağlanma) kısa süre sonra devam.
-		mode = Mode.WAIT
-		get_tree().create_timer(2.0).timeout.connect(func():
-			if mode == Mode.WAIT:
-				mode = Mode.NONE
-				refresh())
-		return
-	if mode == Mode.WAIT:
-		return
 	if CardManager.aid_pending(me) and not CardManager.is_turn_blocked():
 		var id := int(CardManager.active_disaster().get("id", 0))
 		if mode != Mode.AID or _shown_aid_for != id:
@@ -115,11 +100,7 @@ func present(draws: Array) -> void:
 		return
 	_queue = draws.duplicate()
 	if _queue.is_empty():
-		# ATLA ile çekim yapılmadı: KART ÇEK ekranı kapanır, sıradaki sahneye geçilir.
-		if mode in [Mode.PROMPT, Mode.WAIT]:
-			_reveal_next()
-		else:
-			refresh()
+		refresh()
 		return
 	_clear_layer()
 	mode = Mode.REVEAL
@@ -158,99 +139,6 @@ func _tween() -> Tween:
 	tween.set_meta("intro", true)
 	tween.set_speed_scale(_speed)
 	return tween
-
-# --- KART ÇEK --------------------------------------------------------------------
-
-func _show_prompt() -> void:
-	_clear_layer()
-	mode = Mode.PROMPT
-	show()
-	_dim.show()
-	var frame := PanelContainer.new()
-	var frame_style := UiSkin.board(UiTheme.PANEL, UiTheme.GOLD)
-	frame_style.set_content_margin_all(UiTheme.PAD_L + 4)
-	frame.add_theme_stylebox_override("panel", frame_style)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(frame)
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 14)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(box)
-	box.add_child(_centered(UiTheme.mono_label(L.t("SIRA SENDE"), 30, UiTheme.HEAD, true)))
-	var note := PopupKit.note(L.t("Ücretsiz Temel Paketini aç. Paketten bir veya iki kart çıkar."), UiTheme.TEXT, 420)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_centered(note))
-	var button := Button.new()
-	# Kart simgesi ve yazı birlikte düğmenin ORTASINDA (0.0.253: simge eskiden
-	# düğmenin sol kenarına yapışıyordu).
-	button.focus_mode = Control.FOCUS_NONE
-	var content := HBoxContainer.new()
-	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	content.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.add_theme_constant_override("separation", 16)
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(content)
-	var icon := TextureRect.new()
-	icon.texture = CardPresets.get_card_texture(CardPresets.PACK_BASIC)
-	icon.custom_minimum_size = Vector2(52, 52)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# 0.0.268: ATLA gibi beyaz yazı ve simge, altında sert gölge.
-	icon.modulate = UiTheme.ON_COLOR
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(icon)
-	var caption := Label.new()
-	caption.text = L.t("TEMEL PAKETİ AÇ")
-	caption.add_theme_font_override("font", UiTheme.mono(true))
-	caption.add_theme_font_size_override("font_size", 28)
-	caption.add_theme_color_override("font_color", UiTheme.ON_COLOR)
-	UiSkin._text_shadow(caption, true)
-	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(caption)
-	button.custom_minimum_size = Vector2(300, 92)
-	button.add_theme_font_override("font", UiTheme.mono(true))
-	button.add_theme_font_size_override("font_size", 28)
-	UiSkin.skin_color_button(button, UiTheme.GOLD_DIM)
-	for key in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(key, UiTheme.ON_COLOR)
-	var skip := Button.new()
-	skip.text = L.t("ATLA")
-	skip.focus_mode = Control.FOCUS_NONE
-	skip.custom_minimum_size = Vector2(150, 56)
-	skip.add_theme_font_override("font", UiTheme.mono(true))
-	skip.add_theme_font_size_override("font_size", 18)
-	UiSkin.skin_color_button(skip, UiTheme.GOLD_DIM)
-	button.pressed.connect(func():
-		button.disabled = true
-		skip.disabled = true
-		button.text = L.t("Çekiliyor…")
-		CardManager.draw_turn_card())
-	skip.pressed.connect(func():
-		button.disabled = true
-		skip.disabled = true
-		CardManager.skip_turn_draw())
-	box.add_child(_centered(button))
-	box.add_child(_centered(skip))
-	var timer_note := PopupKit.note(L.t("Bu ekran tur süreni harcamaz; bir süre basmazsan kart kendiliğinden çekilir."), UiTheme.TEXT_MUTED, 420)
-	timer_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_centered(timer_note))
-	frame.reset_size()
-	frame.position = (get_viewport_rect().size - frame.get_combined_minimum_size()) * 0.5
-	# Nabız: okunaklı ama ekranı sallamayan büyüme / parlama.
-	button.pivot_offset = button.custom_minimum_size * 0.5
-	var pulse := create_tween().set_loops()
-	pulse.tween_property(button, "scale", Vector2(1.07, 1.07), 0.55).set_trans(Tween.TRANS_SINE)
-	pulse.parallel().tween_property(button, "modulate", Color(1.25, 1.15, 0.8), 0.55).set_trans(Tween.TRANS_SINE)
-	pulse.tween_property(button, "scale", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE)
-	pulse.parallel().tween_property(button, "modulate", Color.WHITE, 0.55).set_trans(Tween.TRANS_SINE)
-	button.tree_exiting.connect(pulse.kill)
-	frame.modulate.a = 0.0
-	var appear := create_tween()
-	appear.tween_property(frame, "modulate:a", 1.0, 0.25)
 
 func _centered(control: Control) -> Control:
 	var center := CenterContainer.new()
@@ -362,7 +250,7 @@ func _card_face(entry: Dictionary) -> Control:
 		chip.add_child(_centered_label(String(style_info[1]), 14, UiTheme.ON_COLOR))
 		column.add_child(chip)
 		if entry.has("amount"):
-			column.add_child(_centered_label(L.t("Silinen: %s") % GameRules.cost_text(float(entry["amount"])), 16, UiTheme.RED.lightened(0.3)))
+			column.add_child(_amount_label(entry, 16))
 		return column
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = CARD_SIZE
@@ -442,8 +330,16 @@ func _card_face(entry: Dictionary) -> Control:
 	box.add_child(title)
 	box.add_child(_framed_text(CardPresets.card_description(card), accent))
 	if entry.has("amount"):
-		box.add_child(_centered_label(L.t("Silinen: %s") % GameRules.cost_text(float(entry["amount"])), 14, UiTheme.RED.lightened(0.2)))
+		box.add_child(_amount_label(entry, 14))
 	return panel
+
+## Anında para kartının tutarı: ceza kırmızı "Silinen", bağış yeşil "Kasaya".
+## (0.0.356: bağış kampanyası da "Silinen" yazıyordu; para aslında artıyordu.)
+func _amount_label(entry: Dictionary, size: int) -> Label:
+	var amount := GameRules.cost_text(float(entry["amount"]))
+	if String(entry.get("card", "")) == CardPresets.FUNDS_BONUS_CARD_TYPE:
+		return _centered_label(L.t("Kasaya: +%s") % amount, size, UiTheme.GREEN_DARK)
+	return _centered_label(L.t("Silinen: %s") % amount, size, UiTheme.RED.lightened(0.25))
 
 func _centered_label(text: String, size: int, color: Color) -> Label:
 	var label := UiTheme.mono_label(text, size, color, true)

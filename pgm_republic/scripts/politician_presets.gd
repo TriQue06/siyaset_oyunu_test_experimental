@@ -16,8 +16,7 @@ extends RefCounted
 ##   appeal: o gruplarda kazanç (yasa, miting) APPEAL_MULT kat.
 ## ARAYÜZ METİNLERİ SAYI İÇERMEZ (özet anlatım); sayılar sadece burada.
 ## Veri PartyManager.politicians[peer] içinde durur (partiden bağımsız) =
-##   {"gender", "first_name", "surname", "name" (ad + soyad), "background",
-##    "portrait" (portre kimliği, "" = yok; bkz. ContentPacks / PoliticianPortrait)}
+##   {"gender", "first_name", "surname", "name" (ad + soyad)}
 ## İSİM TAMAMEN RASTGELE (elle yazılmaz): random_name(). SOYAD ileride çok
 ## yerde kullanılacak (bkz. surname_of). Soyadlar uydurma kök + ekten üretilir;
 ## gerçek siyasetçi soyadları BANNED_SURNAMES ile ayrıca engellenir.
@@ -130,26 +129,12 @@ static func name_lang_title(lang: String) -> String:
 
 const NAME_MAX_LENGTH := 40
 
-## portrait: portre kimliği ("<paket>:<ad>"); biçimi bozuksa boş kalır.
-static func make(first_name: String, surname: String, _legacy_background: String,
-		gender: String = "m", portrait: String = "", appearance: Variant = null) -> Dictionary:
+static func make(first_name: String, surname: String, _legacy_background: String = "",
+		gender: String = "m") -> Dictionary:
 	first_name = first_name.strip_edges()
 	surname = surname.strip_edges()
-	var result := {"gender": gender if GENDERS.has(gender) else "m", "first_name": first_name, "surname": surname,
-		"name": ("%s %s" % [first_name, surname]).left(NAME_MAX_LENGTH),
-		"portrait": clean_portrait(portrait)}
-	if appearance is Dictionary and not appearance.is_empty():
-		result["appearance"] = AvatarCatalog.clean(appearance, String(result.gender))
-	return result
-
-## Portre kimliği "<paket>:<ad>" biçiminde mi? Değilse "" (ağdan gelen veri de buradan geçer).
-static func clean_portrait(portrait: String) -> String:
-	var parts := portrait.split(":", false, 1)
-	if parts.size() != 2:
-		return ""
-	var pack := ContentPacks.clean_id(parts[0])
-	var key := ContentPacks.clean_id(parts[1])
-	return "%s:%s" % [pack, key] if pack != "" and key != "" else ""
+	return {"gender": gender if GENDERS.has(gender) else "m", "first_name": first_name, "surname": surname,
+		"name": ("%s %s" % [first_name, surname]).left(NAME_MAX_LENGTH)}
 
 ## Kara liste (BANNED_SURNAMES) yalnız RASTGELE üretimde uygulanır (0.0.223):
 ## oyuncu elle istediği adı yazabilir, kendisi ya da botlar için.
@@ -279,10 +264,7 @@ static func display_name(peer_id: int) -> String:
 		return full
 	return String(MultiplayerManager.players.get(peer_id, {}).get("name", "?"))
 
-static func portrait_of(peer_id: int) -> String:
-	return String(of(peer_id).get("portrait", ""))
-
-## Baş harfler ("Ayla Gökyelken" -> "AG"): portre yokken rozet.
+## Baş harfler ("Ayla Gökyelken" -> "AG").
 static func initials(data: Dictionary) -> String:
 	var first := String(data.get("first_name", "")).strip_edges()
 	var last := String(data.get("surname", "")).strip_edges()

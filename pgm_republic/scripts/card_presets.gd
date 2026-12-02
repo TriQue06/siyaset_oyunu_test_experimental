@@ -57,14 +57,12 @@ const PENALTY_SHARE := 0.2
 
 const PARTY_BARRIER := "parti_engeli"
 const EPIC_ORGANIZATION := "destansi_teskilat"
-const ORGANIZATION_BONUS := "teskilat_bonusu"
-const LOCAL_ORGANIZING := "yerel_orgutlenme"
 const RARITY_NAMES := ["Yaygın", "Nadir", "Destansı", "Efsanevi"]
 const RARITY_COLORS := [Color("319656"), Color("297bc3"), Color("884bbb"), Color("db792c")]
 const RARITY_PRICES := [7.5, 15.0, 30.0, 60.0]
 const RARITY_POOLS := [
-	["anket", "steal_weak", LOCAL_ORGANIZING],
-	["karalama", "populizm", ORGANIZATION_BONUS],
+	["anket", "steal_weak"],
+	["karalama", "populizm"],
 	["isyan", "bagis_kampanyasi", EPIC_ORGANIZATION],
 	["kaset", "steal_strong", PARTY_BARRIER],
 ]
@@ -141,7 +139,7 @@ const AGENDAS := {
 }
 
 const CARD_TYPES: Array[String] = [
-	PARTY_BARRIER, EPIC_ORGANIZATION, ORGANIZATION_BONUS, LOCAL_ORGANIZING,
+	PARTY_BARRIER, EPIC_ORGANIZATION,
 	PACK_BASIC, "guclu_paket", "mistik_paket",
 	"steal_weak",
 	"steal_strong",
@@ -297,7 +295,7 @@ func needs_province_target(card_type: String) -> bool:
 ## Hedef gerektirmeyen bonus kart mı? (popülizm, bağış kampanyası)
 func is_self_card(card_type: String) -> bool:
 	return card_type in [POPULISM_CARD_TYPE, FUNDS_BONUS_CARD_TYPE,
-		EARLY_ELECTION_CARD_TYPE, POLL_CARD_TYPE, ORGANIZATION_BONUS, LOCAL_ORGANIZING]
+		EARLY_ELECTION_CARD_TYPE, POLL_CARD_TYPE]
 
 ## Meclise sunulan (oylanan) kart mı?
 func is_parliament_card(card_type: String) -> bool:
@@ -438,8 +436,6 @@ func card_title(card_type: String) -> String:
 	match card_type:
 		PARTY_BARRIER: return L.t("Parti Engeli")
 		EPIC_ORGANIZATION: return L.t("Destansı Teşkilat")
-		ORGANIZATION_BONUS: return L.t("Teşkilat Bonusu")
-		LOCAL_ORGANIZING: return L.t("Yerel Örgütlenme")
 	# Grup yasalarıyla (ör. işverenlerin "Vergi İndirimi ve Yatırım Teşvik
 	# Yasası") karışmasın diye BÜTÇE yasası adını taşır.
 	if is_tax_law(card_type):
@@ -510,8 +506,6 @@ func _card_effect_text(card_type: String) -> String:
 	match card_type:
 		PARTY_BARRIER: return L.t("Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz.")
 		EPIC_ORGANIZATION: return L.t("Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +8,5 milyon getirir.")
-		ORGANIZATION_BONUS: return L.t("Teşkilatın olmayan en fazla üç rastgele ilde ücretsiz teşkilat kur.")
-		LOCAL_ORGANIZING: return L.t("Rastgele bir ilde rastgele hedef gruplarla ücretsiz küçük miting yap.")
 		REBELLION_CARD_TYPE: return L.t("Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır.")
 	if is_law_card(card_type):
 		return law_description(card_type)

@@ -51,7 +51,7 @@ func _initialize() -> void:
 	check("uc adim var, meslek adimi yok", scene.STEP_COUNT == 3 and not scene.STEP_TITLES.has("Meslek"))
 	check("siyasetci meslek veya memleket olmadan gonderildi", pm.politicians.has(me)
 		and not pm.politicians[me].has("background") and not pm.politicians[me].has("hometown"))
-	check("portre alani var (bos)", pm.politicians.get(me, {}).get("portrait", "x") == "")
+	check("siyasetcide portre / avatar alani yok", not pm.politicians.get(me, {}).has("portrait") and not pm.politicians.get(me, {}).has("appearance"))
 	check("adim aciklamasi yok", scene.get("_step_hint") == null)
 
 

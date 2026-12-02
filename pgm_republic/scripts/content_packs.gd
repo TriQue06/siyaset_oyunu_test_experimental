@@ -16,8 +16,6 @@ extends RefCounted
 static var mods_dir := "user://mods"
 const INFO := "mod_info.json"
 const BASE := "base"
-const PORTRAITS_DIR := "res://assets/portraits"
-const IMAGE_EXTENSIONS := ["png", "jpg", "jpeg", "webp"]
 ## Mod ikonlarının sanal yolu: "mod://<anahtar>/<dosya>".
 const ICON_SCHEME := "mod://"
 
@@ -25,13 +23,11 @@ const ICON_SCHEME := "mod://"
 static var _mods: Array = []
 static var _scanned := false
 static var _svg_cache: Dictionary = {}
-static var _texture_cache: Dictionary = {}
 
 ## Mod klasörünü (yeniden) tarar. Geçersiz modlar atlanır.
 static func scan() -> void:
 	_mods.clear()
 	_svg_cache.clear()
-	_texture_cache.clear()
 	_scanned = true
 	DirAccess.make_dir_recursive_absolute(mods_dir)
 	var dir := DirAccess.open(mods_dir)
@@ -230,49 +226,3 @@ static func svg_view_size(text: String, fallback: float = 24.0) -> float:
 static func mods_dir_global() -> String:
 	DirAccess.make_dir_recursive_absolute(mods_dir)
 	return ProjectSettings.globalize_path(mods_dir)
-
-# --- Portreler (yalnız yerleşik; modlar şimdilik portre taşımaz) --------------
-
-## Portre kimliğinin dosya yolu; çözülemezse "".
-static func portrait_path(portrait_id: String) -> String:
-	var parts := portrait_id.split(":", false, 1)
-	if parts.size() != 2 or parts[0] != BASE:
-		return ""
-	for ext in IMAGE_EXTENSIONS:
-		var path := PORTRAITS_DIR.path_join("%s.%s" % [clean_id(parts[1]), ext])
-		if ResourceLoader.exists(path) or FileAccess.file_exists(path):
-			return path
-	return ""
-
-static func has_portrait(portrait_id: String) -> bool:
-	return portrait_id != "" and portrait_path(portrait_id) != ""
-
-## Seçilebilir bütün portre kimlikleri (yerleşik).
-static func portrait_ids() -> Array:
-	var out: Array = []
-	var dir := DirAccess.open(PORTRAITS_DIR)
-	if dir != null:
-		for file in dir.get_files():
-			var file_name := file.trim_suffix(".import").trim_suffix(".remap")
-			if IMAGE_EXTENSIONS.has(file_name.get_extension().to_lower()):
-				var id := "%s:%s" % [BASE, clean_id(file_name.get_basename())]
-				if not out.has(id):
-					out.append(id)
-	return out
-
-## Portre dokusu (önbellekli); yoksa null — çağıran baş harfli rozete düşer.
-static func portrait_texture(portrait_id: String) -> Texture2D:
-	if portrait_id == "":
-		return null
-	if _texture_cache.has(portrait_id):
-		return _texture_cache[portrait_id]
-	var path := portrait_path(portrait_id)
-	var texture: Texture2D = null
-	if path.begins_with("res://") and ResourceLoader.exists(path):
-		texture = load(path) as Texture2D
-	elif path != "":
-		var image := Image.load_from_file(path)
-		if image != null and not image.is_empty():
-			texture = ImageTexture.create_from_image(image)
-	_texture_cache[portrait_id] = texture
-	return texture

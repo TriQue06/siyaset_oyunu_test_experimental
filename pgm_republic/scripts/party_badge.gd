@@ -3,6 +3,20 @@ extends RefCounted
 ## Parti rengi ve simgesinden güncel yuvarlak pulu üretir.
 ## Kendi partisi hardal kenarla vurgulanır.
 
+## Kare kutuda, ortalanmış ve fareye geçirgen parti logosu (eski avatar
+## madalyonunun yeri; 0.0.356'da avatar özelliği kaldırıldı).
+static func medal(party: Dictionary, side: float) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(side, side)
+	holder.size = Vector2(side, side)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var logo := build(party, Vector2(side, side), 128 if side > 60.0 else 64)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(logo)
+	return holder
+
 static func build(party: Dictionary, size: Vector2, icon_pixel_size: int, is_self: bool = false) -> Control:
 	var wrap := Control.new()
 	wrap.custom_minimum_size = size

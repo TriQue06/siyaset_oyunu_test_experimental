@@ -412,27 +412,45 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	var me := multiplayer.get_unique_id()
 	_purse.text = Economy.money_full(CardManager.funds_of(me))
-	var hand := CardManager.my_inventory().size()
-	if _slots.get_child_count() != CardManager.MAX_HAND_SIZE:
+	# 0.0.356: 7 kart yeri, ardından ayrı 3 paket yeri (paketler kart yeri yemez).
+	var hand := CardManager.card_count(me)
+	var packs := CardManager.pack_count(me)
+	var total_slots := CardManager.MAX_HAND_SIZE + CardManager.MAX_PACKS
+	if _slots.get_child_count() != total_slots:
 		for child in _slots.get_children():
+			_slots.remove_child(child)
 			child.queue_free()
-		for k in CardManager.MAX_HAND_SIZE:
+		for k in total_slots:
 			var slot := Panel.new()
-			slot.custom_minimum_size = Vector2(_px(20), _px(28))
+			var is_pack_slot := k >= CardManager.MAX_HAND_SIZE
+			slot.custom_minimum_size = Vector2(_px(24) if is_pack_slot else _px(20), _px(28))
 			slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			if k == CardManager.MAX_HAND_SIZE:
+				var gap := Control.new()
+				gap.custom_minimum_size = Vector2(_px(10), 0)
+				gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_slots.add_child(gap)
 			_slots.add_child(slot)
-	for k in _slots.get_child_count():
-		var slot := _slots.get_child(k) as Panel
+	var k := 0
+	for child in _slots.get_children():
+		var slot := child as Panel
+		if slot == null:
+			continue
+		var is_pack_slot := k >= CardManager.MAX_HAND_SIZE
+		var used := (k - CardManager.MAX_HAND_SIZE < packs) if is_pack_slot else (k < hand)
 		var style := StyleBoxFlat.new()
 		style.set_corner_radius_all(int(_px(5)))
-		if k < hand:
-			style.bg_color = UiTheme.GOLD
+		if used:
+			style.bg_color = UiTheme.TEAL if is_pack_slot else UiTheme.GOLD
 		else:
 			style.bg_color = Color(0, 0, 0, 0.12)
 			style.border_color = Color(CREAM, 0.55)
 			style.set_border_width_all(int(maxf(1.0, _px(2))))
 		slot.add_theme_stylebox_override("panel", style)
-	var full := hand >= CardManager.MAX_HAND_SIZE
+		slot.tooltip_text = L.t("Paket yeri") if is_pack_slot else L.t("Kart yeri")
+		k += 1
+	var cards_full := hand >= CardManager.MAX_HAND_SIZE
+	var packs_full := packs >= CardManager.MAX_PACKS
 	for card_type in _wares.keys():
 		var ware: Dictionary = _wares[card_type]
 		var card := ware["card"] as Control
@@ -445,7 +463,8 @@ func _refresh() -> void:
 		else:
 			var price := CardManager.shop_price(String(card_type))
 			var ok := CardManager.can_buy_card(me, String(card_type))
-			price_label.text = L.t("EL DOLU") if full else L.t("AL · %s") % Economy.money_full(price)
+			var full := packs_full if CardManager.is_pack(String(card_type)) else cards_full
+			price_label.text = (L.t("PAKET YERİ DOLU") if CardManager.is_pack(String(card_type)) else L.t("EL DOLU")) if full 				else L.t("AL · %s") % Economy.money_full(price)
 			price_label.add_theme_color_override("font_color", UiTheme.GREEN_DARK if ok else UiTheme.TEXT_MUTED)
 			card.modulate = Color.WHITE if CardManager.funds_of(me) + 0.001 >= price else Color(0.75, 0.75, 0.75)
 		tag.reset_size()

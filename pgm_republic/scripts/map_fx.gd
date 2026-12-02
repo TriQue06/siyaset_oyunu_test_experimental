@@ -4,12 +4,10 @@ extends Node2D
 ## ProvinceMap'in çocuğu; hamle olunca ve logdaki odak düğmesine basınca
 ## ilin üstünde, hamleyi yapan partinin renginde oynar.
 ##   miting (M2)          : megafon rozeti iner, il merkezden dalga dalga boyanır
-##   rastgele miting (R1) : zar haritada yuvarlanıp ile oturur, ardından miting
 ##   yatırım (Y2)         : fabrika rozeti, sikke yağmuru, altın dolgu yükselir;
 ##                          kademe büyüdükçe sikke ve parıltı artar
 ##   teşkilat (T1/T2/T3-A): daire çakılır / daire üçgene döner + bayrak /
 ##                          kare altın taçla oturur, kenarda altın ışık turu
-##   teşkilat bonusu (TB) : üç daire kavis çizerek üç ile düşer
 ##   afet yardımı (A1)    : paraşütlü koliler iner, afet nabzı yatışır
 ## Boyutlar ekran pikseliyle (harita ölçeğinden bağımsız) çizilir.
 
@@ -50,8 +48,6 @@ func play(kind: String, province_id: String, color: Color, fx: Dictionary = {}) 
 	match kind:
 		"miting":
 			type = "miting"; dur = 2.3
-		CardPresets.LOCAL_ORGANIZING:
-			type = "random"; dur = 3.6
 		"invest":
 			type = "invest"; dur = 2.6
 		"organization":
@@ -60,8 +56,6 @@ func play(kind: String, province_id: String, color: Color, fx: Dictionary = {}) 
 			dur = float([1.6, 1.8, 2.8][clampi(level, 1, 3) - 1])
 		CardPresets.EPIC_ORGANIZATION:
 			type = "org3"; dur = 2.8
-		CardPresets.ORGANIZATION_BONUS:
-			type = "bonus"; dur = 1.9
 		"aid":
 			type = "aid"; dur = 2.4
 	if type == "":
@@ -100,8 +94,6 @@ func _draw() -> void:
 		match String(a["type"]):
 			"miting":
 				_draw_miting(a, t, px)
-			"random":
-				_draw_random(a, t, px)
 			"invest":
 				_draw_invest(a, t, px)
 			"org1":
@@ -110,8 +102,6 @@ func _draw() -> void:
 				_draw_org2(a, t, px)
 			"org3":
 				_draw_org3(a, t, px)
-			"bonus":
-				_draw_bonus(a, t, px)
 			"aid":
 				_draw_aid(a, t, px)
 
@@ -305,42 +295,6 @@ func _draw_miting(a: Dictionary, t: float, px: float, offset: float = 0.0) -> vo
 	var pos := c + Vector2(0, -70.0 * px * (1.0 - drop))
 	_badge(pos, px, color, clampf(t / 0.2, 0.0, 1.0) * fade, 1.0, "megaphone")
 
-# --- R1 · Rastgele miting: zar yuvarlanır ------------------------------------------
-
-func _draw_random(a: Dictionary, t: float, px: float) -> void:
-	var id := String(a["id"])
-	var c := _center(id)
-	var ids: Array = GameMap.ids
-	var seed := int(a["seed"])
-	# Zarın uğradığı üç il (ile göre sabit; tekrar oynatınca aynı yol).
-	var path: Array = []
-	for k in 3:
-		path.append(GameMap.center_of(String(ids[(seed / (k + 1) + k * 7) % ids.size()])))
-	path.append(c)
-	var roll := 1.3
-	if t < roll + 0.15:
-		var u := _ease_out(t / roll) * float(path.size() - 1)
-		var k := mini(int(u), path.size() - 2)
-		var f := u - k
-		var p: Vector2 = (path[k] as Vector2).lerp(path[k + 1], f)
-		p.y -= sin(f * PI) * 26.0 * px  # sekme
-		_die(p, px, u * 2.6)
-	else:
-		var ring := _phase(t, roll, 0.7)
-		if ring < 1.0:
-			draw_arc(c, (16.0 + 70.0 * ring) * px, 0.0, TAU, 40, Color(a["color"], 1.0 - ring), 3.0 * px, true)
-	_draw_miting(a, t, px, roll)
-
-func _die(pos: Vector2, px: float, rotation: float) -> void:
-	var s := 13.0 * px
-	draw_set_transform(pos, rotation, Vector2.ONE)
-	draw_rect(Rect2(Vector2(-s, -s) + Vector2(0, 2.5 * px), Vector2(s, s) * 2.0), Color(0, 0, 0, 0.25))
-	draw_rect(Rect2(Vector2(-s, -s), Vector2(s, s) * 2.0), CREAM)
-	draw_rect(Rect2(Vector2(-s, -s), Vector2(s, s) * 2.0), INK, false, 2.4 * px)
-	for pip in [Vector2(-6, -6), Vector2(6, 6), Vector2(0, 0), Vector2(6, -6), Vector2(-6, 6)]:
-		draw_circle(pip * px, 2.3 * px, INK)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
 # --- Y2 · Yatırım: sikke yağmuru + altın dolgu ---------------------------------------
 
 func _draw_invest(a: Dictionary, t: float, px: float) -> void:
@@ -464,27 +418,6 @@ func _draw_org3(a: Dictionary, t: float, px: float) -> void:
 	var grow := _phase(t, 0.35, 0.6)
 	if grow > 0.0:
 		_shape(c, 3, 14.0 * px * _ease_back(grow), color, fade, px, (1.0 - grow) * -PI * 0.5)
-
-# --- TB · Teşkilat bonusu: üç il -------------------------------------------------------
-
-func _draw_bonus(a: Dictionary, t: float, px: float) -> void:
-	var provinces: Array = (a["fx"] as Dictionary).get("provinces", [a["id"]])
-	var color: Color = a["color"]
-	var fade := _fade_end(a)
-	var size := GameMap.map_size()
-	var start := Vector2(size.x * 0.5, size.y + 40.0 * px)
-	for i in provinces.size():
-		var id := String(provinces[i])
-		if not GameMap.ids.has(id):
-			continue
-		var target := GameMap.center_of(id)
-		var f := _ease_out(_phase(t, i * 0.22, 0.75))
-		if f <= 0.0:
-			continue
-		_tint(a, id, color, 0.32 * _phase(t, i * 0.22 + 0.6, 0.3) * fade)
-		var mid := (start + target) * 0.5 + Vector2(0, -90.0 * px)
-		var pos := start.lerp(mid, f).lerp(mid.lerp(target, f), f)  # ikinci derece eğri
-		_shape(pos, 1, 11.0 * px * (0.5 + 0.5 * f), color, fade, px)
 
 # --- A1 · Afet yardımı: paraşütlü koliler ---------------------------------------------
 

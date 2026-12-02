@@ -57,8 +57,7 @@ static func _badge(peer_id: int) -> Control:
 ## "Başbakan [logo] Parti  ·  Yrd. [logo]" — TEK SATIR.
 ## Dar sol panelde iki parti adı yan yana sığmıyor, ikisi de kırpılıyordu;
 ## bu yüzden yardımcının partisi sadece LOGOSUYLA gösterilir (adı ipucunda).
-## 0.0.302 (avatar konsepti A): Başbakan ve Yardımcısı yan yana iki kartta,
-## genel başkanlarının avatarıyla (parti logosu madalyonun köşesinde).
+## Başbakan ve Yardımcısı yan yana iki kartta: parti logosu ve kalın parti adı.
 static func _leadership_row(pm: int, deputy: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -93,7 +92,7 @@ static func _post_card(title: String, pid: int) -> Control:
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(none)
 		return card
-	var medal := AvatarMedal.make(PoliticianPresets.of(pid), PartyManager.data_of(pid), 46.0)
+	var medal := PartyBadge.medal(PartyManager.data_of(pid), 46.0)
 	medal.tooltip_text = party_name_of(pid)
 	box.add_child(medal)
 	# 0.0.355: yalnız parti adı, kalın (başkanın adı madalyanın ipucunda).

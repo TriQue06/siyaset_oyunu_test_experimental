@@ -72,7 +72,8 @@ signal pack_opened(event: Dictionary)
 ## hazine/gösterge animasyonlarını oynatır (değerler zaten durumda).
 signal economy_event(data: Dictionary)
 
-const MAX_HAND_SIZE := 7  # 0.0.328
+const MAX_HAND_SIZE := 7  # 0.0.328: kart (paketler ayrı sayılır)
+const MAX_PACKS := 3  # 0.0.356: açılmamış paket
 ## Olay logunda tutulan en fazla kayıt.
 const EVENT_LOG_LIMIT := 80
 const HEARTBEAT_INTERVAL := 5.0
@@ -243,11 +244,10 @@ var _pending_log: Array = []
 var _rng := RandomNumberGenerator.new()
 
 # --- TUR AKIŞI (0.0.231) ----------------------------------------------------------
-## Sıranın başı: KART ÇEK (sırada tek sefer) → varsa AFET YARDIM kararı →
-## serbest tur (haritadaki il paneli, MECLİS akışı, Turu Bitir).
+## Sıranın başı: paket otomatik ele girer (bkz. _grant_turn_pack) → varsa
+## AFET YARDIM kararı → serbest tur (il paneli, MECLİS akışı, Turu Bitir).
 ## Durum host'ta tutulur ve yayılır (istemci kendi kararını bundan okur):
 ##   turn_flow = {"serial", "peer", "drawn", "draws": [{card, result}],
-##     "intro_left": çekim beklenirken kalan sunum süresi (tur sayacı durur),
 ##     "aid_for": bu sırada karar verilen afet id'si, "parl_closed": kapanan
 ##     meclis aşamaları}. Miting ve yatırımın sıra sınırı yok (0.0.323): para belirler.
 ## MECLİS SEKMELERİ (0.0.246) PARL_STAGES: sıra yok, oyuncu istediği sekmeden
@@ -257,11 +257,6 @@ var _rng := RandomNumberGenerator.new()
 ## enforce_turn_flow: testler eski serbest akışa dönebilsin (çekim zorunluluğu
 ## ve meclis sırası uygulanmaz).
 const PARL_STAGES := ["censure", "law"]
-## Çekim bekleyen oyuncunun sunum süresi: bu sürede tur sayacı işlemez; dolunca
-## kart kendiliğinden çekilir (AFK açığı yok).
-const INTRO_TIMEOUT := 15.0
-## Kart açılış ve afet sahnesi animasyonları karar süresinden yemesin.
-const DRAW_GRACE_SECONDS := 4.0
 ## Küçük miting para başına daha verimli, büyük miting tek hamlede daha güçlü.
 const MITING_TIERS := [{"cost": GameRules.MITING_FUNDS_COST, "mult": 0.7}, {"cost": 25.0, "mult": 1.4}]
 const DEFAULT_MITING_TIER := 0
@@ -315,15 +310,15 @@ static func valid_tier(tier: int) -> bool:
 ## Yeni sıra başladı (host): akış sıfırlanır. Kart almayan üye çekim yapmaz.
 func _start_turn_flow(peer_id: int) -> void:
 	_turn_serial += 1
-	turn_flow = {"serial": _turn_serial, "peer": peer_id, "drawn": peer_id == -1 or is_party_member(peer_id),
-		"draws": [], "intro_left": INTRO_TIMEOUT, "aid_for": -1, "parl_closed": []}
+	turn_flow = {"serial": _turn_serial, "peer": peer_id, "drawn": true,
+		"draws": [], "aid_for": -1, "parl_closed": []}
 
 ## Bu oyuncunun sırasının akışı (yoksa oluşturur). Sıra başında kurulmamış
 ## akış (eski kayıt, test) çekim hakkını kullanılmış sayar: çift kart olmaz.
 func _flow_for(peer_id: int) -> Dictionary:
 	if int(turn_flow.get("peer", -1)) != peer_id:
 		_turn_serial += 1
-		turn_flow = {"serial": _turn_serial, "peer": peer_id, "drawn": true, "draws": [], "intro_left": 0.0,
+		turn_flow = {"serial": _turn_serial, "peer": peer_id, "drawn": true, "draws": [],
 			"aid_for": -1, "parl_closed": []}
 	return turn_flow
 
@@ -332,70 +327,36 @@ func _flow_value(peer_id: int, key: String, default: Variant) -> Variant:
 		return default
 	return turn_flow.get(key, default)
 
-## Sırası gelen oyuncu henüz kart çekmedi mi? (KART ÇEK düğmesi.)
-func needs_turn_draw(peer_id: int) -> bool:
-	return enforce_turn_flow and peer_id == current_turn_peer_id() and not game_finished and not is_turn_blocked() \
-		and int(turn_flow.get("peer", -1)) == peer_id and not bool(turn_flow.get("drawn", true))
-
 func turn_draws(peer_id: int) -> Array:
 	return _flow_value(peer_id, "draws", [])
 
-func draw_turn_card() -> void:
-	var me := multiplayer.get_unique_id()
-	if not needs_turn_draw(me):
+## ENVANTER (0.0.356): elde en çok MAX_HAND_SIZE kart ve ayrıca MAX_PACKS
+## açılmamış paket durur. Envanteri taşıracak her hamle önceden engellenir
+## (oyuncu korunur: kart ya da paket boşa gitmez).
+static func is_pack(card_type: String) -> bool:
+	return CardPresets.PACKS.has(card_type)
+
+func card_count(peer_id: int) -> int:
+	return (inventories.get(peer_id, []) as Array).filter(func(c): return not is_pack(String(c))).size()
+
+func pack_count(peer_id: int) -> int:
+	return (inventories.get(peer_id, []) as Array).filter(func(c): return is_pack(String(c))).size()
+
+## Paketin açılınca getirebileceği en çok kart (garanti kartlar + bonus).
+static func pack_card_room(pack_id: String) -> int:
+	return (CardPresets.PACKS[pack_id]["slots"] as Array).size() + 1
+
+## SIRA PAKETİ (0.0.356): sıra gelince oyuncuya en düşük seviyeli paket verilir
+## (kart çek / atla ekranı yok). Paket yeri doluysa (3 paket) verilmez.
+func _grant_turn_pack(peer_id: int) -> void:
+	if peer_id == -1 or is_party_member(peer_id) or pack_count(peer_id) >= MAX_PACKS:
 		return
-	if _is_authority():
-		_apply_draw(me)
-	else:
-		_request_draw.rpc_id(1)
-
-@rpc("any_peer", "reliable")
-func _request_draw() -> void:
-	if MultiplayerManager.is_host:
-		_apply_draw(multiplayer.get_remote_sender_id())
-
-## ATLA: oyuncu bu sıra kart çekmekten vazgeçer (çekim hakkı kullanılmış sayılır).
-func skip_turn_draw() -> void:
-	var me := multiplayer.get_unique_id()
-	if not needs_turn_draw(me):
-		return
-	if _is_authority():
-		_apply_skip_draw(me)
-	else:
-		_request_skip_draw.rpc_id(1)
-
-@rpc("any_peer", "reliable")
-func _request_skip_draw() -> void:
-	if MultiplayerManager.is_host:
-		_apply_skip_draw(multiplayer.get_remote_sender_id())
-
-func _apply_skip_draw(peer_id: int) -> void:
-	if not needs_turn_draw(peer_id):
-		return
-	turn_flow["drawn"] = true
-	turn_flow["draws"] = []
-	_push_state({"type": "draw", "peer_id": peer_id, "draws": []})
-
-## KART ÇEKİMİ (host): sırada tek sefer. Anında kart hemen uygulanır, saklanabilir
-## kart ele girer. El doluysa (eski kural) kart çekilmez. automatic: süre doldu
-## ya da tur çekmeden bitti (sunum payı eklenmez).
-func _apply_draw(peer_id: int, automatic: bool = false) -> void:
-	if not needs_turn_draw(peer_id):
-		return
-	turn_flow["drawn"] = true
-	var draws: Array = []
-	var messages: PackedStringArray = []
-	if (inventories.get(peer_id, []) as Array).size() >= MAX_HAND_SIZE:
-		draws.append({"card": "", "result": "full"})
-	else:
-		_open_pack(peer_id, CardPresets.PACK_BASIC, draws, messages)
-	turn_flow["draws"] = draws
-	if not automatic:
-		_turn_time_left += DRAW_GRACE_SECONDS + (2.0 if aid_pending(peer_id) else 0.0)
-	var event := {"type": "draw", "peer_id": peer_id, "draws": draws}
-	if not messages.is_empty():
-		event["message"] = " ".join(messages)
-	_push_state(event)
+	if not inventories.has(peer_id):
+		inventories[peer_id] = []
+	# Ele uçma animasyonu (host'ta yerel; istemcilere olayla "dealt" gider).
+	card_drawn.emit(peer_id, String(CardPresets.PACK_ORDER[0]))
+	(inventories[peer_id] as Array).append(String(CardPresets.PACK_ORDER[0]))
+	_pending_dealt = {"peer_id": peer_id, "card": String(CardPresets.PACK_ORDER[0])}
 
 ## Kart fiyatları nadirliğe göre sabittir.
 
@@ -425,14 +386,15 @@ func buy_block_reason(peer_id: int, card_type: String = "") -> String:
 		return L.t("Sıra sende değil.")
 	if is_party_member(peer_id):
 		return L.t("Kartları partinin genel başkanı alır.")
-	if needs_turn_draw(peer_id):
-		return L.t("Önce bu sıranın kartını çek.")
-	if (inventories.get(peer_id, []) as Array).size() >= MAX_HAND_SIZE:
-		return L.t("Elin dolu.")
+	if card_count(peer_id) >= MAX_HAND_SIZE and pack_count(peer_id) >= MAX_PACKS:
+		return L.t("Elin ve paket yerin dolu.")
 	if card_type == "":
 		return ""
-	if CardPresets.PACKS.has(card_type):
-		pass
+	if is_pack(card_type):
+		if pack_count(peer_id) >= MAX_PACKS:
+			return L.t("En fazla %d paket taşıyabilirsin; önce birini aç.") % MAX_PACKS
+	elif card_count(peer_id) >= MAX_HAND_SIZE:
+		return L.t("Elinde en fazla %d kart durabilir; önce bir kart oyna.") % MAX_HAND_SIZE
 	elif not shop_cards(peer_id).has(card_type):
 		return L.t("Bu kart şu an pazarda yok.")
 	if funds_of(peer_id) + 0.001 < shop_price(card_type):
@@ -477,11 +439,10 @@ func open_pack_block_reason(peer_id: int, hand_index: int) -> String:
 		return L.t("Bu bir paket değil.")
 	if peer_id != current_turn_peer_id() or is_turn_blocked() or game_finished:
 		return L.t("Paketi kendi sırandayken açabilirsin.")
-	var slots: Array = CardPresets.PACKS[String(hand[hand_index])]["slots"]
-	# Paket elden çıkar; bonus kart gelebileceği için kart sayısı kadar + 1 yer.
-	var free := MAX_HAND_SIZE - hand.size() + 1
-	if free < slots.size() + 1:
-		return L.t("Bu paketi açmak için elinde %d boş yer gerekli.") % (slots.size() + 1 - 1)
+	# Bonus kart da gelebilir: paketin getirebileceği her kart için yer olmalı.
+	var need := pack_card_room(String(hand[hand_index]))
+	if MAX_HAND_SIZE - card_count(peer_id) < need:
+		return L.t("Bu paketi açmak için elinde %d boş kart yeri gerekli.") % need
 	return ""
 
 func open_pack(hand_index: int) -> void:
@@ -516,7 +477,7 @@ func _resolve_draw(peer_id: int, card_type: String, draws: Array, messages: Pack
 	if not is_instant_card(card_type):
 		if not inventories.has(peer_id):
 			inventories[peer_id] = []
-		if (inventories[peer_id] as Array).size() >= MAX_HAND_SIZE:
+		if card_count(peer_id) >= MAX_HAND_SIZE:
 			draws.append({"card": "", "result": "full"})
 			return
 		if append:
@@ -588,7 +549,7 @@ func province_card_poll(peer_id: int, province_id: String) -> Dictionary:
 ## AFET SAHNESİ bekleniyor mu? (Kart çekildikten sonra bir kez açılır; yardım
 ## ya da "şimdilik atla" ile kapanır. Sonra YARDIM hamlesi tur boyunca açık.)
 func aid_pending(peer_id: int) -> bool:
-	return has_disaster() and not needs_turn_draw(peer_id) and not aid_decided(peer_id) and can_aid(peer_id)
+	return has_disaster() and not aid_decided(peer_id) and can_aid(peer_id)
 
 ## Bu sırada afet sahnesi geçildi mi (yardım yapıldı ya da "şimdilik atla")?
 func aid_decided(peer_id: int) -> bool:
@@ -735,15 +696,9 @@ func tick(delta: float) -> void:
 		return
 	if not turn_order.is_empty() and not game_finished and not is_turn_blocked():
 		var current := current_turn_peer_id()
-		if needs_turn_draw(current):
-			# Kart çekme sunumu karar süresini yemez; uzarsa kart kendiliğinden çekilir.
-			turn_flow["intro_left"] = float(turn_flow.get("intro_left", INTRO_TIMEOUT)) - delta
-			if float(turn_flow["intro_left"]) <= 0.0:
-				_apply_draw(current, true)
-		else:
-			_turn_time_left -= delta
-			if _turn_time_left <= 0.0:
-				_apply_pass(current, false)
+		_turn_time_left -= delta
+		if _turn_time_left <= 0.0:
+			_apply_pass(current, false)
 	if not _is_local_only():
 		_heartbeat_timer += delta
 		if _heartbeat_timer >= HEARTBEAT_INTERVAL:
@@ -820,8 +775,8 @@ static func funds_text(value: float) -> String:
 
 ## Sıradaki oyuncunun kalan süresi (saniye).
 func turn_seconds_left() -> float:
-	if is_turn_blocked() or needs_turn_draw(current_turn_peer_id()):
-		# Engel (oylama...) ve kart çekme sunumu sırasında sayaç DURUR.
+	if is_turn_blocked():
+		# Engel (oylama...) sırasında sayaç DURUR.
 		return maxf(0.0, _turn_time_left if _is_authority() else _turn_time_synced)
 	if _is_authority():
 		return maxf(0.0, _turn_time_left)
@@ -1884,7 +1839,8 @@ func election_trend(pid: int) -> String:
 ## Eski sürüm kayıtlarındaki kart adları ve yeni karşılıkları.
 const OLD_CARD_TYPES := {"mana_bonusu": "bagis_kampanyasi", "mana_bonusu_guclu": "bagis_kampanyasi", "bagis_kampanyasi_guclu": "bagis_kampanyasi"}
 ## Oyundan kaldırılan kartlar: eski kayıttaki ellerden düşer (0.0.232: bonus kart).
-const REMOVED_CARD_TYPES := ["bonus_kart"]
+## 0.0.356: teşkilat bonusu ve yerel örgütlenme kartları kaldırıldı.
+const REMOVED_CARD_TYPES := ["bonus_kart", "teskilat_bonusu", "yerel_orgutlenme"]
 const PLAYER_HIDDEN_LOG_KINDS := ["bagis_kampanyasi"]
 
 ## fx: haritadaki hamle animasyonunun ayrıntısı (yatırım kademesi, teşkilat
@@ -2119,7 +2075,7 @@ func _open_pack(peer_id: int, pack_id: String, draws: Array, messages: PackedStr
 	if _rng.randf() < 0.5:
 		slots.append(pack["bonus"])
 	for slot in slots:
-		if (inventories.get(peer_id, []) as Array).size() >= MAX_HAND_SIZE:
+		if card_count(peer_id) >= MAX_HAND_SIZE:
 			break
 		_resolve_draw(peer_id, _pick_pack_card(peer_id, slot), draws, messages, append)
 
@@ -2231,11 +2187,10 @@ func _apply_play(peer_id: int, hand_index: int, target_peer_id: int = -1, target
 		card_played.emit(peer_id, card_type)
 	hand.remove_at(hand_index)
 	_event_message = ""
-	_card_province = ""
 	_card_fx = {}
 	var seats_changed_now := _apply_card_effect(peer_id, card_type, target_peer_id, target_province)
 	var event := {"type": "played", "peer_id": peer_id, "card": card_type,
-		"target": target_peer_id, "province": _card_province if _card_province != "" else target_province,
+		"target": target_peer_id, "province": target_province,
 		"seats_changed": seats_changed_now}
 	if not _card_fx.is_empty():
 		event["fx"] = _card_fx
@@ -2258,9 +2213,6 @@ func _apply_play(peer_id: int, hand_index: int, target_peer_id: int = -1, target
 func _apply_pass(peer_id: int, voluntary: bool = true) -> void:
 	if is_turn_blocked() or peer_id != current_turn_peer_id():
 		return
-	# Kartını çekmeden biten sıra: kart yine verilir (eski otomatik dağıtım gibi).
-	if needs_turn_draw(peer_id):
-		_apply_draw(peer_id, true)
 	var wrapped := _advance_turn()
 	_push_state({"type": "passed", "peer_id": peer_id})
 	_finish_round_if_needed(wrapped)
@@ -2385,8 +2337,7 @@ func _apply_miting_move(peer_id: int, province_id: String, state: float = 0.0, f
 static func is_anonymous_card(card_type: String) -> bool:
 	return card_type in [CardPresets.REPUTATION_CARD_TYPE, CardPresets.REBELLION_CARD_TYPE]
 
-## Kartın etkisi kendi seçtiği bir ilde olduysa (rastgele miting) o il.
-var _card_province := ""
+## Kartın haritadaki animasyon ayrıntısı (destansı teşkilat: seviye 3).
 var _card_fx := {}
 
 ## Kartın etkisini uygular. Milletvekili dağılımı değiştiyse true döner.
@@ -2414,24 +2365,6 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 			_set_organization_level(peer_id, target_province, GameRules.ORG_EPIC_LEVEL)
 			_card_fx = {"level": GameRules.ORG_EPIC_LEVEL}
 			_event_message = L.t("%s, %s ilinde destansı teşkilat kurdu.") % [_actor_name(peer_id), _province_name(target_province)]
-		CardPresets.ORGANIZATION_BONUS:
-			var choices := _province_ids.filter(func(id): return organization_level(id, peer_id) == 0)
-			_shuffle(choices)
-			choices = choices.slice(0, 3)
-			for id in choices:
-				_set_organization_level(peer_id, id, 1)
-			if not choices.is_empty():
-				_card_province = String(choices[0])
-				_card_fx = {"level": 1, "provinces": choices.duplicate()}
-			_event_message = L.t("%s, teşkilat bonusuyla %d ilde teşkilat kurdu.") % [_actor_name(peer_id), choices.size()]
-		CardPresets.LOCAL_ORGANIZING:
-			if not _province_ids.is_empty():
-				var id := String(_province_ids[_rng.randi_range(0, _province_ids.size() - 1)])
-				var groups := VoterGroups.GROUP_IDS.duplicate()
-				_shuffle(groups)
-				_apply_miting(peer_id, id, groups.slice(0, miting_focus_slots(peer_id, id)), miting_tier_mult(DEFAULT_MITING_TIER))
-				_card_province = id  # haritada miting animasyonu ve logda odak düğmesi
-				_card_fx = {"random": true}
 		CardPresets.EARLY_ELECTION_CARD_TYPE:
 			GovernmentManager.submit_early_election(peer_id)
 			_event_message = L.t("%s erken seçim önergesi verdi.") % _party_name(peer_id)
@@ -3694,10 +3627,9 @@ func _order_turns_by_votes() -> void:
 	current_turn_index = 0
 	_turn_time_left = GameRules.TURN_TIMEOUT
 
-## Sırası gelen oyuncu para gelirini VE bir kart alır.
-## KART ÇEKME HAMLESİ KALDIRILDI: deste butonu yerine her elin başında
-## otomatik olarak bir kart geliyor. Dağıtılan kart, bu hamleden sonra
-## gönderilecek state olayına iliştirilsin diye _pending_dealt'ta beklet.
+## Sırası gelen oyuncu para gelirini VE (yeri varsa) en düşük seviyeli paketi
+## alır (0.0.356; eskiden KART ÇEK / ATLA ekranı vardı). Verilen paket, bu
+## hamleden sonra gönderilecek state olayına iliştirilir (_pending_dealt).
 func _grant_turn_income() -> void:
 	var peer_id := current_turn_peer_id()
 	_start_turn_flow(peer_id)
@@ -3707,23 +3639,13 @@ func _grant_turn_income() -> void:
 	funds[peer_id] = funds_of(peer_id) + turn_income(peer_id)
 	if not inventories.has(peer_id):
 		inventories[peer_id] = []
-	# 0.0.231: kart artık otomatik dağıtılmaz; oyuncu sırasının başında KART
-	# ÇEK'e basar (bkz. _apply_draw). Akış kapalıysa (testler) eski dağıtım.
-	if enforce_turn_flow:
-		return
-	turn_flow["drawn"] = true
-	var card_type := _peek_turn_card(peer_id)
-	if card_type == "":
-		return
-	card_drawn.emit(peer_id, card_type)
-	inventories[peer_id].insert(inventories[peer_id].size() / 2, card_type)
-	_pending_dealt = {"peer_id": peer_id, "card": card_type}
+	_grant_turn_pack(peer_id)
 
 ## Elin başında verilecek kartı seçer (ele koymaz). El doluysa "" döner.
 func _peek_turn_card(peer_id: int) -> String:
 	if not inventories.has(peer_id):
 		inventories[peer_id] = []
-	if inventories[peer_id].size() >= MAX_HAND_SIZE or is_party_member(peer_id):
+	if card_count(peer_id) >= MAX_HAND_SIZE or is_party_member(peer_id):
 		return ""  # üye kart oynayamaz: kart da almaz
 	return _pick_pack_card(peer_id, CardPresets.PACKS[CardPresets.PACK_BASIC]["slots"][0])
 

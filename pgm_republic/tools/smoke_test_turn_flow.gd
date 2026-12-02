@@ -36,6 +36,7 @@ func new_game() -> void:
 	cm.init_game()
 	cm.turn_order = [1, 2, 3]
 	cm.current_turn_index = 0
+	cm.inventories = {1: [], 2: [], 3: []}
 	cm._grant_turn_income()
 
 ## Sırayı peer'e verir ve yeni sıra başlatır (gelir + akış).
@@ -84,22 +85,33 @@ func _initialize() -> void:
 	mm.election_threshold = 0.0
 	cm.set_rng_seed(77)
 
-	print("=== 1) ILK SECIM ONCESI: KART CEK, MECLIS YOK, IL HAMLELERI ===")
+	print("=== 1) ILK SECIM ONCESI: SIRA PAKETI, MECLIS YOK, IL HAMLELERI ===")
 	new_game()
 	check("0.0.323: miting / yatirim siniri yok (lobi ayari da yok)", not cm.has_method("action_limit") and not mm.WORLD_OPTIONS.has("action_limit"))
-	check("sira basinda kart cekilmedi, KART CEK bekleniyor", cm.needs_turn_draw(1) and cm.inventories[1].is_empty())
+	# 0.0.356: KART ÇEK / ATLA yok; sıra gelince en düşük paket ele girer.
+	check("sira basinda temel paket ele girdi", cm.inventories[1] == ["temel_paket"], str(cm.inventories[1]))
+	check("kart cekme akisi kalkti", not cm.has_method("needs_turn_draw") and not cm.has_method("draw_turn_card") and not cm.has_method("skip_turn_draw"))
 	var time_before: float = cm._turn_time_left
 	cm.tick(5.0)
-	check("cekim beklenirken tur sayaci islemez", is_equal_approx(cm._turn_time_left, time_before))
-	var funds0: float = cm.funds_of(1)
-	cm._apply_draw(1)
-	var draws: Array = cm.turn_draws(1)
-	check("kart cekildi", not cm.needs_turn_draw(1) and not draws.is_empty(), str(draws))
-	cm._apply_draw(1)
-	check("ayni sirada ikinci cekim yok", cm.turn_draws(1) == draws)
+	check("tur sayaci hemen isler", cm._turn_time_left < time_before)
+	cm._turn_time_left = time_before
+	check("envanter: 7 kart + 3 paket", cm.MAX_HAND_SIZE == 7 and cm.MAX_PACKS == 3 and cm.card_count(1) == 0 and cm.pack_count(1) == 1)
+	var keep_inv: Array = (cm.inventories[1] as Array).duplicate()
+	cm.inventories[1] = ["temel_paket", "temel_paket", "temel_paket"]
+	cm._grant_turn_pack(1)
+	check("paket yeri doluysa sira paketi verilmez", cm.pack_count(1) == 3)
+	cm.funds[1] = 1000.0
+	check("3 paket varken paket alinmaz", not cm.can_buy_card(1, "temel_paket") and cm.can_buy_card(1, "anket"))
+	cm.inventories[1] = ["anket", "anket", "anket", "anket", "anket", "anket", "anket", "temel_paket"]
+	check("7 kart varken paket acilmaz", cm.open_pack_block_reason(1, 7) != "")
+	check("7 kart varken kart alinmaz ama paket alinir", not cm.can_buy_card(1, "anket") and cm.can_buy_card(1, "temel_paket"))
+	cm.inventories[1] = ["anket", "anket", "anket", "anket", "anket", "temel_paket"]
+	check("paket, getirebilecegi her kart icin yer ister", cm.open_pack_block_reason(1, 5) == "")
+	cm._apply_open_pack(1, 5)
+	check("acilan paket kart sinirini asmaz", cm.card_count(1) <= cm.MAX_HAND_SIZE and cm.pack_count(1) == 0)
+	cm.inventories[1] = keep_inv
 	# 0.0.328: KART PAZARI (ek kart çekme yerine): taban fiyat + tur başına zam.
 	check("ek kart cekme kalkti", not cm.has_method("extra_draw") and not cm.has_method("can_extra_draw"))
-	check("el en fazla 7 kart", cm.MAX_HAND_SIZE == 7)
 	check("sabit kart fiyatları nadirliğe göre", cm.shop_price("anket") == 7.5 and cm.shop_price("karalama") == 15.0
 		and cm.shop_price("isyan") == 30.0 and cm.shop_price("kaset") == 60.0)
 	var hold_elections: int = cm.elections_held
@@ -122,7 +134,7 @@ func _initialize() -> void:
 	cm.funds[1] = 1000.0
 	for k in cm.MAX_HAND_SIZE:
 		cm._apply_buy(1, "karalama")
-	check("el dolunca alinmaz (7)", cm.inventories[1].size() == cm.MAX_HAND_SIZE and not cm.can_buy_card(1, "anket"))
+	check("el dolunca alinmaz (7)", cm.card_count(1) == cm.MAX_HAND_SIZE and not cm.can_buy_card(1, "anket"))
 	give_turn(2)
 	check("sira baskasindayken pazar kapali", cm.buy_block_reason(1) != "")
 	give_turn(1)
@@ -131,7 +143,6 @@ func _initialize() -> void:
 	cm.inventories[1] = hold_hand
 	# Yeniden bağlanma: durum paketlenip geri uygulanınca çekim hakkı geri gelmez.
 	cm._apply_state(cm._pack_state(true))
-	check("yeniden baglanma cift cekim saglamaz", not cm.needs_turn_draw(1))
 	check("ilk secimden once meclis akisi yok", cm.parliament_stage(1) == "")
 	var province: String = cm._province_ids[0]
 	cm.funds[1] = 200.0
@@ -147,7 +158,6 @@ func _initialize() -> void:
 	check("para yettikce miting sinirsiz (6 miting)", is_equal_approx(before_miting - cm.funds_of(1), 75.0))
 	cm.funds[2] = 5.0
 	give_turn(2)
-	cm._apply_draw(2)
 	var poor: float = cm.funds_of(2)
 	cm.funds[2] = 9.0
 	cm._apply_miting_move(2, province, 0.0, [], 0)
@@ -163,8 +173,9 @@ func _initialize() -> void:
 		cm.inventories[3] = []
 		cm.populism.erase(3)
 		var funds_before: float = cm.funds_of(3)
-		cm._apply_draw(3)
-		for entry in cm.turn_draws(3):
+		var pack_draws: Array = []
+		cm._open_pack(3, "temel_paket", pack_draws, PackedStringArray())
+		for entry in pack_draws:
 			var card := String(entry["card"])
 			if String(entry["result"]) == "instant":
 				if cm.inventories[3].has(card):
@@ -173,7 +184,7 @@ func _initialize() -> void:
 				saw_hand = true
 				if not cm.inventories[3].has(card):
 					hand_ok = false
-		var expected: float = cm.instant_funds_of(3, cm.turn_draws(3))
+		var expected: float = cm.instant_funds_of(3, pack_draws)
 		if not is_equal_approx(cm.funds_of(3) - funds_before, expected):
 			instant_ok = false
 		# Aynı durumun yeniden yayını bonusu tekrar vermez.
@@ -218,12 +229,13 @@ func _initialize() -> void:
 	cm.inventories[3] = []
 	for k in cm.MAX_HAND_SIZE:
 		cm.inventories[3].append(cp.REBELLION_CARD_TYPE)
-	cm._apply_draw(3)
-	check("el doluysa kart cekilmez (eski kural), kayip kart yok", cm.inventories[3].size() == cm.MAX_HAND_SIZE
-		and String(cm.turn_draws(3)[0]["result"]) == "full")
+	var full_draws: Array = []
+	cm._resolve_draw(3, cp.REPUTATION_CARD_TYPE, full_draws, PackedStringArray())
+	check("el doluysa kart ele girmez, kayip kart yok", cm.card_count(3) == cm.MAX_HAND_SIZE
+		and String(full_draws[0]["result"]) == "full")
 	give_turn(1)
 	cm._apply_pass(1)
-	check("kart cekmeden biten sirada kart yine verilir", cm.current_turn_peer_id() == 2 and cm.turn_flow.get("peer") == 2)
+	check("sira devredilir", cm.current_turn_peer_id() == 2 and cm.turn_flow.get("peer") == 2)
 
 	print("=== 3) MECLIS: GRUBU OLAN MUHALEFET ===")
 	new_game()
@@ -231,7 +243,6 @@ func _initialize() -> void:
 	check("hukumet kuruldu", gm.has_government() and gm.has_majority())
 	cm.funds = {1: 200.0, 2: 200.0, 3: 200.0}
 	give_turn(2)
-	cm._apply_draw(2)
 	check("cogunluk hukumetinde gensoru yok, ilk asama yasa", cm.parliament_stage(2) == "law", cm.parliament_stage(2))
 	check("yasa sunulabilir", cm.can_propose_law(2, cp.law_type("isci")))
 	cm._apply_law(2, cp.law_type("isci"))
@@ -251,7 +262,6 @@ func _initialize() -> void:
 
 	print("=== 4) GECILEN ASAMA GERI ALINAMAZ, MECLISE GIRMEDEN TUR BITER ===")
 	give_turn(3)
-	cm._apply_draw(3)
 	check("muhalefette yasa asamasi", cm.parliament_stage(3) == "law", cm.parliament_stage(3))
 	cm._apply_parl_pass(3, "law")
 	check("yasa gecildi: ayni sira acilmaz", cm.parliament_stage(3) == "" and not cm.can_early_election(3))
@@ -265,7 +275,6 @@ func _initialize() -> void:
 	print("=== 5) GRUBU / VEKILI OLMAYAN OYUNCU ===")
 	cm.last_seats = {1: 480, 2: 20, 3: 0}
 	give_turn(3)
-	cm._apply_draw(3)
 	check("vekilsiz oyuncuda meclis akisi yok", cm.parliament_stage(3) == "", cm.parliament_stage(3))
 
 	print("=== 6) AZINLIK HUKUMETI: GENSORU ONCELIKLI ===")
@@ -275,10 +284,8 @@ func _initialize() -> void:
 	cm.funds = {1: 200.0, 2: 200.0, 3: 200.0}
 	gm.formed_round = -5
 	give_turn(1)
-	cm._apply_draw(1)
 	check("hukumet partisine gensoru acilmaz", cm.parliament_stage(1) != "censure", cm.parliament_stage(1))
 	give_turn(2)
-	cm._apply_draw(2)
 	check("yetkili muhalefette ilk asama gensoru", cm.parliament_stage(2) == "censure", cm.parliament_stage(2))
 	check("sekmeler sirasiz: gensoru vermeden de yasa sunulabilir", cm.parliament_stage_available(2, "law"))
 	cm._apply_censure_move(2)
@@ -290,11 +297,9 @@ func _initialize() -> void:
 
 	print("=== 7) VERGI, ANAYASA VE ERKEN SECIM YASA ALANINDA ===")
 	give_turn(1)
-	cm._apply_draw(1)
 	check("hukumet: yasa alaninda vergi yasasi", cm.parliament_stage(1) == "law" and cm.can_propose_tax_law(1, 0))
 	check("yasa alaninda anayasa", cm.can_propose_constitution(1))
 	give_turn(3)
-	cm._apply_draw(3)
 	if cm.parliament_stage(3) == "censure":
 		cm._apply_parl_pass(3, "censure")
 	cm.round_number = 2
@@ -310,11 +315,9 @@ func _initialize() -> void:
 	cm.last_seats = {1: 300, 2: 120, 3: 80}
 	cm.funds = {1: 200.0, 2: 200.0, 3: 200.0}
 	give_turn(1)
-	check("afet yokken yardim sahnesi yok", not cm.aid_pending(1) or cm.needs_turn_draw(1))
+	check("afet yokken yardim sahnesi yok", not cm.aid_pending(1))
 	cm.start_disaster("deprem", [province])
-	check("kart cekilmeden yardim sahnesi acilmaz", not cm.aid_pending(1))
-	cm._apply_draw(1)
-	check("karttan sonra yardim karari bekleniyor", cm.aid_pending(1))
+	check("afet varken sira basinda yardim karari bekleniyor", cm.aid_pending(1))
 	cm._apply_skip_aid(1)
 	check("SIMDILIK ATLA: sahne kapandi", not cm.aid_pending(1) and cm.aid_decided(1))
 	# 0.0.260: atlanan yardim ayni sirada YARDIM hamlesiyle, ust uste de yapilabilir.
@@ -324,23 +327,19 @@ func _initialize() -> void:
 	cm._apply_aid_move(1, 10.0, 0.0)
 	check("ust uste ikinci yardim", is_equal_approx(cm.funds_of(1), aid_funds - 20.0) and not cm.aid_pending(1))
 	give_turn(2)
-	cm._apply_draw(2)
 	check("sonraki oyuncu yardim karari verebilir", cm.aid_pending(2))
 	cm._apply_aid_move(2, 10.0, 0.0)
 	check("yardim yapildi, karar kapandi", not cm.aid_pending(2) and cm.disaster_aid_of(2) >= 10.0)
 	give_turn(3)
-	cm._apply_draw(3)
 	cm._apply_organization(3, cm._province_ids[1])
 	check("karar vermeden baska hamle: yardim sahnesi gecilmis sayilir", not cm.aid_pending(3))
 	give_turn(1)
-	cm._apply_draw(1)
 	check("yeni sirada yardim yeniden acilir", cm.aid_pending(1))
 
 	print("=== 9) MITINGTE KARALAMA ===")
 	new_game()
 	cm.funds = {1: 200.0, 2: 200.0, 3: 200.0}
 	give_turn(1)
-	cm._apply_draw(1)
 	var home := province
 	cm.organizations[home] = {1: 1}
 	cm.inventories[1] = []
@@ -362,7 +361,6 @@ func _initialize() -> void:
 	cm.funds = {1: 500.0, 2: 200.0, 3: 200.0}
 	cm.economy["treasury"] = 2000.0
 	give_turn(1)
-	cm._apply_draw(1)
 	var quota_before: float = cm.state_quota(1)
 	var treasury_before: float = cm.state_treasury()
 	cm._apply_invest_move(1, province, 1.0, 0)
@@ -378,7 +376,6 @@ func _initialize() -> void:
 	cm._apply_invest_move(1, province, 1.0, 0)
 	check("hazine ve kota yettikce yatirim sinirsiz", cm.can_invest(1, province, 1.0, 0) == (cm.state_quota(1) >= 50.0 and cm.state_treasury() >= 50.0))
 	give_turn(2)
-	cm._apply_draw(2)
 	check("muhalefet yatirim yapamaz", not cm.can_invest(2, province))
 	check("kota eksiye dusmez", cm.state_quota(1) >= -0.001, "%.1f / %.1f" % [quota_before, cm.state_quota(1)])
 
@@ -398,7 +395,8 @@ func _initialize() -> void:
 		if cm.round_number >= 14 or cm.game_finished:
 			break
 	check("botlar turlari oynadi (secim dahil)", cm.round_number >= 12 or cm.game_finished, "tur %d" % cm.round_number)
-	check("botlar kart cekti", draws_ok and int(cm.turn_flow.get("serial", 0)) > 20)
+	check("botlarin envanteri sinirda kalir (7 kart, 3 paket)", draws_ok and int(cm.turn_flow.get("serial", 0)) > 20
+		and [1, 2, 3].all(func(id): return cm.card_count(id) <= cm.MAX_HAND_SIZE and cm.pack_count(id) <= cm.MAX_PACKS))
 
 	print("=== TUR AKISI: %s ===" % ("PASS" if fails == 0 else "%d HATA" % fails))
 	quit(1 if fails > 0 else 0)

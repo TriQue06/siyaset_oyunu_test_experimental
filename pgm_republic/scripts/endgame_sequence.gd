@@ -10,7 +10,7 @@ extends Control
 ##      parti, spot ışığı altında gazete kupürleri olarak flaşla dizilir.
 ##   4. SEÇİM GRAFİĞİ (4A): tur tur oy oranı çizgileri; logo merkezi çizginin
 ##      ucunda; seçim turunda beyaz flaş, seçim çizgisi, rozet ve yüzdeler.
-##   5. PUAN SIRALAMASI (5A Kürsü): basamaklar yükselir, avatarlar iner, taç ve konfeti.
+##   5. PUAN SIRALAMASI (5A Kürsü): basamaklar yükselir, parti logoları iner, taç ve konfeti.
 ## Herkes bütün sahneleri izler (atlama yok). Veriler: CardManager.game_stats,
 ## axis_history, final_ranking (her istemci kendi ekranında oynatır).
 
@@ -239,7 +239,7 @@ class _TitlesStage extends Control:
 			col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(col)
 			var data := EndgameSequence.party_data(int(pid))
-			var medal := AvatarMedal.make(PoliticianPresets.of(int(pid)), data, 64.0)
+			var medal := PartyBadge.medal(data, 64.0)
 			medal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			col.add_child(medal)
 			var name_label := EndgameSequence.text(String(data.get("name", "?")), true, 18, Color("fff6e0"))
@@ -953,7 +953,7 @@ class _PodiumStage extends Control:
 			var top := VBoxContainer.new()
 			top.alignment = BoxContainer.ALIGNMENT_END
 			top.add_theme_constant_override("separation", 6)
-			var medal := AvatarMedal.make(PoliticianPresets.of(pid), data, 96.0 if k == 0 else 80.0)
+			var medal := PartyBadge.medal(data, 96.0 if k == 0 else 80.0)
 			medal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			top.add_child(medal)
 			var name_label := EndgameSequence.text(String(data.get("name", "?")), true, 20, EndgameSequence.C_CREAM)

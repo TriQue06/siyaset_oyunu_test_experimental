@@ -5832,8 +5832,8 @@ msgstr "TARGET · %d"
 msgid "HEDEF YARDIMCISI"
 msgstr "TARGET HELPER"
 
-msgid "Hedeflediğin seçmen gruplarını seç; istediğin kadar seçebilirsin. Grup yasasında, seçmen haritasında (grubun %50'yi aştığı illerde) ve mitingte işaretlenirler."
-msgstr "Pick the voter groups you are targeting; choose as many as you like. They are highlighted on group laws, on the voter map (provinces where the group is above 50%) and at rallies."
+msgid "Hedeflediğin seçmen gruplarını seç; istediğin kadar seçebilirsin. Grup yasasında ve mitingte işaretlenirler."
+msgstr "Pick the voter groups you are targeting; choose as many as you like. They are highlighted on group laws and at rallies."
 
 msgid "Hedefleri temizle"
 msgstr "Clear targets"

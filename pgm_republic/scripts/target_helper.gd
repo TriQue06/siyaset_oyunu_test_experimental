@@ -2,7 +2,7 @@ class_name TargetHelper
 extends RefCounted
 ## HEDEF YARDIMCISI (0.0.334): oyuncunun hedeflediği seçmen grupları. Yalnız bu
 ## istemcide tutulur (oyun kuralını değiştirmez, ağa gitmez). Hedef gruplar
-## grup yasası düğmelerinde, seçmen haritasında ve miting gruplarında sıra
+## grup yasası düğmelerinde ve miting gruplarında (0.0.353: haritada işaret yok) sıra
 ## yılanıyla (TurnSnake; beyaz ve grubun renginde) işaretlenir.
 
 ## Haritada ve mitingde "grup ağırlıklı il" eşiği (karşıt çift içinde yüzde).

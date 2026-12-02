@@ -201,7 +201,6 @@ var _map_layer_tween: Tween
 var _target_button: Button
 var _target_panel: PanelContainer
 var _target_backdrop: ColorRect
-var _target_stripes: TargetStripes
 var _target_rev := -1
 var _game_over_overlay: Control
 ## Sol paneldeki canlı olay logu ve harita odak animasyonu.
@@ -1715,14 +1714,13 @@ func _focus_log_entry(entry: Dictionary) -> void:
 	# Harita kutusunun dışına fazla taşmasın.
 	var min_pos := _map_clip.size - GameMap.map_size() * zoom
 	target = Vector2(clampf(target.x, min_pos.x, 0.0), clampf(target.y, min_pos.y, 0.0))
-	var color: Color = PartyManager.data_of(int(entry.get("peer_id", -1))).get("bg_color", UiTheme.GOLD)
+	var hold := maxf(FOCUS_HOLD, _map_fx_duration(entry))
 	_focus_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_focus_tween.set_parallel(true)
 	_focus_tween.tween_property(map_holder, "scale", Vector2(zoom, zoom), FOCUS_MOVE)
 	_focus_tween.tween_property(map_holder, "position", target, FOCUS_MOVE)
-	_focus_tween.chain().tween_callback(func():
-		map_holder.pulse_province(province_id, color, _focus_icon(String(entry.get("kind", ""))), FOCUS_HOLD))
-	_focus_tween.chain().tween_interval(FOCUS_HOLD)
+	_focus_tween.chain().tween_callback(_pulse_logged_province.bind(entry))
+	_focus_tween.chain().tween_interval(hold)
 	_focus_tween.chain().tween_property(map_holder, "scale", Vector2(base_scale, base_scale), FOCUS_MOVE)
 	_focus_tween.parallel().tween_property(map_holder, "position", Vector2.ZERO, FOCUS_MOVE)
 
@@ -1736,7 +1734,37 @@ func _pulse_logged_province(entry: Dictionary) -> void:
 	if province_id == "" or map_holder == null:
 		return
 	var color: Color = PartyManager.data_of(int(entry.get("peer_id", -1))).get("bg_color", UiTheme.GOLD)
+	# 0.0.353: hamlenin kendi animasyonu (miting, yatırım, teşkilat, yardım);
+	# türü olmayan kayıtlarda eski parıltı.
+	if _ensure_map_fx().play(String(entry.get("kind", "")), province_id, color, entry.get("fx", {})):
+		return
 	map_holder.pulse_province(province_id, color, _focus_icon(String(entry.get("kind", ""))), FOCUS_HOLD)
+
+var _map_fx: MapFx
+
+func _ensure_map_fx() -> MapFx:
+	if _map_fx == null:
+		_map_fx = MapFx.new()
+		_map_fx.name = "MapFx"
+		map_holder.add_child(_map_fx)
+	return _map_fx
+
+## Odak yakınlaşmasında harita, animasyon bitene kadar yakın kalır.
+func _map_fx_duration(entry: Dictionary) -> float:
+	match String(entry.get("kind", "")):
+		"miting":
+			return 2.3
+		CardPresets.LOCAL_ORGANIZING:
+			return 3.6
+		"invest":
+			return 2.6
+		"organization", CardPresets.EPIC_ORGANIZATION:
+			return 2.8 if int((entry.get("fx", {}) as Dictionary).get("level", 1)) >= 3 else 1.8
+		CardPresets.ORGANIZATION_BONUS:
+			return 1.9
+		"aid":
+			return 2.4
+	return 0.0
 
 static func _focus_icon(kind: String) -> String:
 	match kind:
@@ -5278,7 +5306,6 @@ func _apply_map_layer_colors() -> void:
 				colors[province_id] = _spectrum_tint(float(VoterGroups.percent(CardManager.province_profile(province_id), String(groups[0]))))
 	_province_base_colors = colors
 	map_holder.replace_province_colors(colors)
-	_refresh_target_stripes()
 	_apply_map_marks()
 	if _hovered_province_id != "":
 		var selected := _hovered_province_id
@@ -5334,6 +5361,17 @@ func _preview_map_step(key: String, value: String) -> void:
 			_toggle_map_marks(value)
 		"province":
 			_on_province_clicked(GameMap.province_ids()[int(value)])
+		"fx":
+			# "invest:2", "organization:3", "aid", "teskilat_bonusu"...
+			var parts := value.split(":")
+			var ids := GameMap.province_ids()
+			var fx := {}
+			if parts.size() > 1:
+				fx = {"tier": int(parts[1]), "level": int(parts[1])}
+			if parts[0] == "teskilat_bonusu":
+				fx["provinces"] = [ids[3], ids[10], ids[17]]
+			_pulse_logged_province({"kind": parts[0], "province": ids[ids.size() / 2],
+				"peer_id": multiplayer.get_unique_id(), "fx": fx})
 
 # --- HEDEF YARDIMCISI (0.0.334) ----------------------------------------------------
 ## Harita panosunun sağ üstünde "HEDEF" düğmesi; basınca hedef grup penceresi.
@@ -5408,7 +5446,7 @@ func _fill_target_panel() -> void:
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(names)
 	names.add_child(UiTheme.mono_label(L.t("HEDEF YARDIMCISI"), UiTheme.fs(28), UiTheme.HEAD, true))
-	var sub := PopupKit.note(L.t("Hedeflediğin seçmen gruplarını seç; istediğin kadar seçebilirsin. Grup yasasında, seçmen haritasında (grubun %50'yi aştığı illerde) ve mitingte işaretlenirler."), UiTheme.TEXT_MUTED, UiTheme.d(700))
+	var sub := PopupKit.note(L.t("Hedeflediğin seçmen gruplarını seç; istediğin kadar seçebilirsin. Grup yasasında ve mitingte işaretlenirler."), UiTheme.TEXT_MUTED, UiTheme.d(700))
 	sub.add_theme_font_size_override("font_size", UiTheme.fs(15))
 	names.add_child(sub)
 	var count := PopupKit.chip(L.t("%d / %d grup") % [TargetHelper.groups.size(), VoterGroups.GROUP_IDS.size()], UiTheme.GOLD)
@@ -5537,7 +5575,6 @@ func _on_targets_changed() -> void:
 		_fill_target_panel()
 		_place_target_panel.call_deferred()
 	_refresh_target_button()
-	_refresh_target_stripes()
 	if _law_rows != null and _law_rows.is_visible_in_tree():
 		_refresh_law_designer()
 	if _province_actions != null and _province_actions.visible:
@@ -5546,26 +5583,6 @@ func _on_targets_changed() -> void:
 	if _abstain_button != null:
 		_refresh_vote_ui()
 
-## Seçmen katmanında seçili grup hedefliyse, grubun %50'yi aştığı (ve
-## oyuncunun gördüğü) iller şeritlenir.
-func _refresh_target_stripes() -> void:
-	if map_holder == null:
-		return
-	if _target_stripes == null:
-		_target_stripes = TargetStripes.new()
-		_target_stripes.name = "TargetStripes"
-		map_holder.add_child(_target_stripes)
-	var ids: Array = []
-	var me := multiplayer.get_unique_id()
-	var stripe_color := Color.WHITE
-	for group in VoterGroups.PAIRS.get(_map_color, []):
-		if not TargetHelper.has(String(group)):
-			continue
-		stripe_color = VoterGroups.color(String(group))
-		for province_id in map_holder.get_all_province_ids():
-			if CardManager.sees_province_groups(me, province_id) 					and TargetHelper.strong_in(CardManager.province_profile(province_id), String(group)) 					and not ids.has(province_id):
-				ids.append(province_id)
-	_target_stripes.set_targets(ids, stripe_color)
 
 
 ## Güç katmanı: TÜM partilerin gücüyle, şimdi seçim olsa bu ilde durumum.

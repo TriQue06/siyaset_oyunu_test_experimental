@@ -1201,7 +1201,8 @@ func _apply_aid_move(peer_id: int, party_m: float, state_m: float) -> void:
 			Disaster.title(String(active["kind"])), _party_name(peer_id), Economy.money_full(total)])
 	_add_national(peer_id, Disaster.national_gain(prev, prev + total))
 	var message := L.t("%s, afet bölgesi %s iline %s yardım götürdü.") % [_party_name(peer_id), _province_name(String(provinces[0])), Economy.money_full(total)] 		if provinces.size() == 1 else L.t("%s, afetteki %d ile %s yardım götürdü.") % [_party_name(peer_id), provinces.size(), Economy.money_full(total)]
-	var event := {"type": "aid", "peer_id": peer_id, "province": String(provinces[0]), "message": message}
+	var event := {"type": "aid", "peer_id": peer_id, "province": String(provinces[0]), "message": message,
+		"fx": {"provinces": provinces.duplicate()}}
 	if state_m > 0.0:
 		event["econ"] = {"kind": "invest", "peer_id": peer_id, "province": String(provinces[0]), "cost": state_m,
 			"party_cost": party_m, "before": before, "after": state_treasury()}
@@ -1886,7 +1887,9 @@ const OLD_CARD_TYPES := {"mana_bonusu": "bagis_kampanyasi", "mana_bonusu_guclu":
 const REMOVED_CARD_TYPES := ["bonus_kart"]
 const PLAYER_HIDDEN_LOG_KINDS := ["bagis_kampanyasi"]
 
-func log_event(text: String, peer_id: int = -1, province: String = "", kind: String = "system") -> void:
+## fx: haritadaki hamle animasyonunun ayrıntısı (yatırım kademesi, teşkilat
+## seviyesi, birden çok il...); logdaki odak düğmesi aynı animasyonu oynatır.
+func log_event(text: String, peer_id: int = -1, province: String = "", kind: String = "system", fx: Dictionary = {}) -> void:
 	if text.strip_edges() == "":
 		return
 	# ANA (geliştirici) LOG: her şey konsola ve indirilebilir oyun günlüğüne yazılır.
@@ -1896,6 +1899,8 @@ func log_event(text: String, peer_id: int = -1, province: String = "", kind: Str
 	if kind in PLAYER_HIDDEN_LOG_KINDS:
 		return
 	var entry := {"text": text, "peer_id": peer_id, "province": province, "kind": kind, "round": round_number}
+	if not fx.is_empty():
+		entry["fx"] = fx
 	event_log.append(entry)
 	while event_log.size() > EVENT_LOG_LIMIT:
 		event_log.pop_front()
@@ -2227,10 +2232,13 @@ func _apply_play(peer_id: int, hand_index: int, target_peer_id: int = -1, target
 	hand.remove_at(hand_index)
 	_event_message = ""
 	_card_province = ""
+	_card_fx = {}
 	var seats_changed_now := _apply_card_effect(peer_id, card_type, target_peer_id, target_province)
 	var event := {"type": "played", "peer_id": peer_id, "card": card_type,
 		"target": target_peer_id, "province": _card_province if _card_province != "" else target_province,
 		"seats_changed": seats_changed_now}
+	if not _card_fx.is_empty():
+		event["fx"] = _card_fx
 	if _event_message != "":
 		event["message"] = _event_message
 	if anonymous:
@@ -2291,7 +2299,7 @@ func _apply_organization(peer_id: int, province_id: String) -> void:
 	funds[peer_id] = funds_of(peer_id) - org_cost_for(peer_id, province_id)
 	var level := organization_level(province_id, peer_id) + 1
 	_set_organization_level(peer_id, province_id, level)
-	_push_state({"type": "organization", "peer_id": peer_id, "province": province_id,
+	_push_state({"type": "organization", "peer_id": peer_id, "province": province_id, "fx": {"level": level},
 		"message": L.t("%s, %s teşkilatını %d. seviyeye çıkardı.") % [_actor_name(peer_id), _province_name(province_id), level]})
 
 func _set_organization_level(peer_id: int, province_id: String, level: int) -> void:
@@ -2321,7 +2329,7 @@ func _apply_invest_move(peer_id: int, province_id: String, state: float = 1.0, t
 	_event_message = ""
 	_apply_investment(peer_id, province_id, amount)
 	_fulfil_invest_request(province_id, amount)
-	_push_state({"type": "invest", "peer_id": peer_id, "province": province_id, "message": _event_message,
+	_push_state({"type": "invest", "peer_id": peer_id, "province": province_id, "message": _event_message, "fx": {"tier": tier},
 		"econ": {"kind": "invest", "peer_id": peer_id, "province": province_id, "cost": float(split["state"]),
 			"party_cost": float(split["party"]), "before": before, "after": state_treasury()}})
 
@@ -2379,6 +2387,7 @@ static func is_anonymous_card(card_type: String) -> bool:
 
 ## Kartın etkisi kendi seçtiği bir ilde olduysa (rastgele miting) o il.
 var _card_province := ""
+var _card_fx := {}
 
 ## Kartın etkisini uygular. Milletvekili dağılımı değiştiyse true döner.
 ## Herkese duyurulacak bir sonuç varsa _event_message'a yazar.
@@ -2403,6 +2412,7 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 			_event_message = L.t("%s bir sonraki seçime katılamayacak.") % _party_name(pid)
 		CardPresets.EPIC_ORGANIZATION:
 			_set_organization_level(peer_id, target_province, GameRules.ORG_EPIC_LEVEL)
+			_card_fx = {"level": GameRules.ORG_EPIC_LEVEL}
 			_event_message = L.t("%s, %s ilinde destansı teşkilat kurdu.") % [_actor_name(peer_id), _province_name(target_province)]
 		CardPresets.ORGANIZATION_BONUS:
 			var choices := _province_ids.filter(func(id): return organization_level(id, peer_id) == 0)
@@ -2410,6 +2420,9 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 			choices = choices.slice(0, 3)
 			for id in choices:
 				_set_organization_level(peer_id, id, 1)
+			if not choices.is_empty():
+				_card_province = String(choices[0])
+				_card_fx = {"level": 1, "provinces": choices.duplicate()}
 			_event_message = L.t("%s, teşkilat bonusuyla %d ilde teşkilat kurdu.") % [_actor_name(peer_id), choices.size()]
 		CardPresets.LOCAL_ORGANIZING:
 			if not _province_ids.is_empty():
@@ -2418,6 +2431,7 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 				_shuffle(groups)
 				_apply_miting(peer_id, id, groups.slice(0, miting_focus_slots(peer_id, id)), miting_tier_mult(DEFAULT_MITING_TIER))
 				_card_province = id  # haritada miting animasyonu ve logda odak düğmesi
+				_card_fx = {"random": true}
 		CardPresets.EARLY_ELECTION_CARD_TYPE:
 			GovernmentManager.submit_early_election(peer_id)
 			_event_message = L.t("%s erken seçim önergesi verdi.") % _party_name(peer_id)
@@ -4707,7 +4721,7 @@ func _emit_post_event(event: Dictionary) -> void:
 		economy_event.emit(event["econ"])
 	if event.has("message"):
 		opinion_event.emit(str(event["message"]))
-		log_event(str(event["message"]), int(event.get("peer_id", -1)), String(event.get("province", "")), _log_kind(event))
+		log_event(str(event["message"]), int(event.get("peer_id", -1)), String(event.get("province", "")), _log_kind(event), event.get("fx", {}))
 	for extra in event.get("extra_log", []):
 		log_event(String(extra["text"]), int(extra["peer_id"]), String(extra["province"]), String(extra["kind"]))
 	if type == "secret_news":

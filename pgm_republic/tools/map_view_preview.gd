@@ -58,6 +58,12 @@ func _initialize() -> void:
 	for step in steps.split(",", false):
 		var kv := step.split("=")
 		scene.call("_preview_map_step", kv[0], kv[1] if kv.size() > 1 else "")
+		if kv[0] == "fx":
+			for k in 4:
+				await create_timer(0.55).timeout
+				_shot(step.replace("=", "_").replace(":", "") + "_%d" % k)
+			await create_timer(1.6).timeout
+			continue
 		await create_timer(0.5).timeout
 		_shot(step.replace("=", "_"))
 	quit()

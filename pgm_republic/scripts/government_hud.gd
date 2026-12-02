@@ -96,12 +96,9 @@ static func _post_card(title: String, pid: int) -> Control:
 	var medal := AvatarMedal.make(PoliticianPresets.of(pid), PartyManager.data_of(pid), 46.0)
 	medal.tooltip_text = party_name_of(pid)
 	box.add_child(medal)
-	var person := _label(leader_name_of(pid), 11)
-	person.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	person.clip_text = true
-	person.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	box.add_child(person)
-	var party := _label(party_name_of(pid), 9, DIM_COLOR)
+	# 0.0.355: yalnız parti adı, kalın (başkanın adı madalyanın ipucunda).
+	medal.tooltip_text = "%s · %s" % [party_name_of(pid), leader_name_of(pid)]
+	var party := _label(party_name_of(pid), 11)
 	party.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	party.clip_text = true
 	party.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

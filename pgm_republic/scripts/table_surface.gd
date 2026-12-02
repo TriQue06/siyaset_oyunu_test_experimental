@@ -131,16 +131,21 @@ class Sea extends Panel:
 			scroll = value
 			if _waves != null:
 				_waves.queue_redraw()
-	## Dalgalar kenar çizgisinin içinde, kırpılan ayrı katmanda; desen boyut
-	## değişince bir kez kurulur, kayarken yalnız ötelenerek çizilir.
+	## Dalgalar kenar çizgisinin içinde, kırpılan ayrı katmanda. 0.0.355: desen
+	## TEK HÜCRELİK bir dokuya (ekran pikseli çözünürlüğünde) bir kez çizilir ve
+	## döşenir; eskiden binlerce yumuşatılmış çizgi parçası her karede yeniden
+	## çiziliyordu (~150 bin çizim nesnesi, boşta bile 7 ms).
 	var _waves: Control
-	var _pts := PackedVector2Array()
+	var _tile: ImageTexture
+	var _tile_scale := 0.0
+	var _period := Vector2.ONE
 
 	func _ready() -> void:
 		clip_contents = true
 		_waves = Control.new()
 		_waves.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_waves.clip_contents = true
+		_waves.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		_waves.draw.connect(_draw_waves)
 		add_child(_waves)
 		resized.connect(_build)
@@ -150,29 +155,38 @@ class Sea extends Panel:
 		var inset := UiTheme.d(3)
 		_waves.position = Vector2(inset, inset)
 		_waves.size = (size - Vector2(inset, inset) * 2.0).max(Vector2.ZERO)
-		# Desen hücresi 26x12 (harita birimi, ≈1,29 ölçek) -> tasarım birimi.
-		var k := 1.29 / 1.5
-		var ch := 12.0 * k
-		_pts.clear()
-		var y := ch * 0.5
-		while y < _waves.size.y:
-			var x := -CELL_W
-			while x < _waves.size.x:
-				var prev := Vector2.ZERO
-				for i in 9:
-					var u := float(i) / 8.0
-					var pt := Vector2(x + (2.0 + 16.0 * u) * k, y + (1.0 - 2.0 * sin(u * TAU)) * k)
-					if i > 0:
-						_pts.append(prev)
-						_pts.append(pt)
-					prev = pt
-				x += CELL_W
-			y += ch
 		_waves.queue_redraw()
 
+	## Desen hücresi 26x12 (harita birimi, ≈1,29 ölçek) -> tasarım birimi;
+	## doku ekran ölçeğinde (keskin) üretilir.
+	func _ensure_tile(scale: float) -> void:
+		if _tile != null and is_equal_approx(scale, _tile_scale):
+			return
+		_tile_scale = scale
+		var k := 1.29 / 1.5
+		var ch := 12.0 * k
+		var w := maxi(2, int(round(CELL_W * scale)))
+		var h := maxi(2, int(round(ch * scale)))
+		var pts := PackedStringArray()
+		for i in 9:
+			var u := float(i) / 8.0
+			pts.append("%.3f,%.3f" % [(2.0 + 16.0 * u) * k, ch * 0.5 + (1.0 - 2.0 * sin(u * TAU)) * k])
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%.3f" height="%.3f" viewBox="0 0 %.3f %.3f"><polyline points="%s" fill="none" stroke="#e6f6f7" stroke-opacity="0.6" stroke-width="%.3f" stroke-linecap="round" stroke-linejoin="round"/></svg>' % [
+			CELL_W, ch, CELL_W, ch, " ".join(pts), maxf(1.0 / scale, 1.29 / 1.5)]
+		var image := Image.new()
+		image.load_svg_from_string(svg, scale)
+		if image.get_width() != w or image.get_height() != h:
+			image.resize(w, h, Image.INTERPOLATE_BILINEAR)
+		_tile = ImageTexture.create_from_image(image)
+		# Döşeme periyodu (tasarım birimi): yuvarlanmış piksel boyutundan.
+		_period = Vector2(float(w), float(h)) / scale
+
 	func _draw_waves() -> void:
-		_waves.draw_set_transform(Vector2(fposmod(scroll, CELL_W), 0.0))
-		_waves.draw_multiline(_pts, Color(0.9, 0.965, 0.97, 0.6), maxf(1.0, 1.29 / 1.5), true)
+		var scale := maxf(0.25, (get_viewport().get_final_transform() * _waves.get_global_transform()).get_scale().x)
+		_ensure_tile(scale)
+		var shift := fposmod(scroll, _period.x) - _period.x
+		_waves.draw_set_transform(Vector2(shift, 0.0), 0.0, Vector2.ONE / scale)
+		_waves.draw_texture_rect(_tile, Rect2(Vector2.ZERO, (_waves.size + Vector2(_period.x * 2.0, 0.0)) * scale), true)
 
 ## Sahnenin düz renkli "Background" zeminini çuhayla değiştirir (en arkaya).
 static func cover(root: Control) -> void:

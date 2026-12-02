@@ -619,12 +619,12 @@ func _board_inner() -> Rect2:
 	return _panel_inner(_r(R_BOARD))
 
 ## HARİTA ALANI: orta panonun içinde, sekmelerin altında (konsept .mapwrap).
-## 0.0.352: sekmeler yok; solda harita görünüm paneli, harita sağında.
+## 0.0.355: harita görünüm barı üstte, harita altında.
 func _map_area() -> Rect2:
 	var panel := _r(R_MAP)
 	var pad := UiTheme.d(16)
-	var left := pad + _view_panel_width() + UiTheme.d(10)
-	return Rect2(panel.position + Vector2(left, pad), panel.size - Vector2(left + pad, pad * 2.0))
+	var top := UiTheme.d(14) + _view_bar_height() + UiTheme.d(10)
+	return Rect2(panel.position + Vector2(pad, top), panel.size - Vector2(pad * 2.0, top + pad))
 
 func _set_rect(control: Control, rect: Rect2) -> void:
 	control.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -1288,8 +1288,6 @@ func _update_vote_swap(delta: float) -> void:
 	var z := 5 if engaged else 0
 	_map_bg.z_index = z
 	_map_clip.z_index = z
-	if _view_box != null:
-		_view_box.visible = not engaged
 	_ensure_swap_fx()
 	_swap_frame.visible = engaged
 	var big: Rect2 = _swap_parl_rect if _vote_swapped else _swap_map_rect
@@ -3030,6 +3028,11 @@ func _update_live_province(mouse: Vector2 = Vector2.INF) -> void:
 			_hide_profile()
 		if _province_panel != null and _province_panel.embedded_mode and _province_panel.visible:
 			_province_panel.hide()
+
+func _show_province_info_next_frame(province_id: String) -> void:
+	await get_tree().process_frame
+	if is_inside_tree() and _province_actions.visible and _province_actions.province_id == province_id:
+		_show_province_info(province_id)
 
 func _show_province_info(province_id: String) -> void:
 	# Ayar değiştiyse eski türdeki il paneli atılır.
@@ -4979,6 +4982,7 @@ func _ensure_map_clip() -> void:
 	move_child(_map_clip, map_holder.get_index())
 	map_holder.reparent(_map_clip, false)
 	_build_layer_bar()
+	_ensure_map_fx()  # hamle animasyonlarının shader'ı şimdiden derlensin
 
 # --- HARİTA GÖRÜNÜMÜ (0.0.352) -------------------------------------------------------
 ## Eski dört ayrı harita (Vekil / Teşkilat / Güç / Seçmen) yerine tek harita ve
@@ -5001,90 +5005,81 @@ var _map_marks := "vekil"
 var _view_box: PanelContainer
 var _view_color_buttons: Dictionary = {}
 var _view_mark_buttons: Dictionary = {}
-var _view_legend: VBoxContainer
+var _view_legend: HBoxContainer
 var _org_markers: Node2D
 
-func _view_panel_width() -> float:
-	return UiTheme.d(204)
+## 0.0.355: görünüm paneli haritanın ÜSTÜNDE iki satırlık bar (yan panel
+## değil); meclis oylamasında da yerinde kalır.
+func _view_bar_height() -> float:
+	return UiTheme.d(104)
 
 func _build_layer_bar() -> void:
 	_map_color = saved_map_color
 	_map_marks = saved_map_marks
 	_view_box = PanelContainer.new()
-	_view_box.name = "MapViewPanel"
+	_view_box.name = "MapViewBar"
 	_view_box.z_index = 5
 	_view_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	var style := UiSkin.groove(UiTheme.PANEL_DARK)
-	style.set_content_margin_all(UiTheme.d(10))
+	style.set_content_margin_all(UiTheme.d(8))
 	_view_box.add_theme_stylebox_override("panel", style)
 	add_child(_view_box)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", UiTheme.d(6))
 	_view_box.add_child(box)
-	box.add_child(_view_heading(L.t("RENK")))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", UiTheme.d(5))
-	grid.add_theme_constant_override("v_separation", UiTheme.d(5))
-	box.add_child(grid)
+	# 1. satır: RENK · Parti Güç Teşkilat Sade · EMEK KUŞAK İNANÇ YÖNETİM
+	var colors := HBoxContainer.new()
+	colors.add_theme_constant_override("separation", UiTheme.d(5))
+	box.add_child(colors)
+	colors.add_child(_view_heading(L.t("RENK")))
 	for key in ["parti", "guc", "teskilat", "sade"]:
 		var button := _view_button(L.t(String(MAP_COLOR_TITLES[key])))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_set_map_color.bind(key))
-		grid.add_child(button)
+		colors.add_child(button)
 		_view_color_buttons[key] = button
-	# Seçmen spektrumları: karşıt iki grubun simgesi iki uçta, çiftin adı ortada.
+	# Seçmen spektrumları: çiftin adı; altında kırmızı / mavi şerit (iki grup).
 	for pair in VoterGroups.PAIR_IDS:
 		var groups: Array = VoterGroups.PAIRS[pair]
-		var button := _view_button("")
-		button.tooltip_text = "%s / %s" % [VoterGroups.title(String(groups[0])), VoterGroups.title(String(groups[1]))]
-		var row := HBoxContainer.new()
-		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		row.offset_left = UiTheme.d(5)
-		row.offset_right = -UiTheme.d(5)
-		row.offset_bottom = -UiTheme.d(3)
-		row.add_theme_constant_override("separation", UiTheme.d(3))
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(row)
-		var icon_size := UiTheme.d(26)
-		var left := VoterGroupIcon.make(String(groups[0]), icon_size)
-		left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(left)
-		var title := Label.new()
-		title.name = "Title"
-		title.text = L.t(String(TARGET_PAIR_TITLES[pair]))
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title.add_theme_font_override("font", UiTheme.mono(true))
-		title.add_theme_font_size_override("font_size", UiTheme.fs(18))
-		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(title)
-		var right := VoterGroupIcon.make(String(groups[1]), icon_size)
-		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(right)
+		var button := _view_button(L.t(String(TARGET_PAIR_TITLES[pair])))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.tooltip_text = "%s (kırmızı) / %s (mavi)" % [VoterGroups.title(String(groups[0])), VoterGroups.title(String(groups[1]))]
+		var strip := Control.new()
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		strip.offset_left = UiTheme.d(12)
+		strip.offset_right = -UiTheme.d(12)
+		strip.offset_top = -UiTheme.d(10)
+		strip.offset_bottom = -UiTheme.d(6)
+		strip.draw.connect(func():
+			var half := strip.size.x * 0.5
+			strip.draw_rect(Rect2(0, 0, half, strip.size.y), SPECTRUM_A[1])
+			strip.draw_rect(Rect2(half, 0, half, strip.size.y), SPECTRUM_B[1]))
+		button.add_child(strip)
 		button.pressed.connect(_set_map_color.bind(String(pair)))
-		box.add_child(button)
+		colors.add_child(button)
 		_view_color_buttons[pair] = button
-	box.add_child(_view_heading(L.t("İŞARET")))
+	# 2. satır: İŞARET · Vekil Teşkilat · renk anahtarı · HEDEF
 	var marks := HBoxContainer.new()
 	marks.add_theme_constant_override("separation", UiTheme.d(5))
 	box.add_child(marks)
+	marks.add_child(_view_heading(L.t("İŞARET")))
 	for key in MAP_MARKS:
 		var button := _view_button(L.t("Vekil") if key == "vekil" else L.t("Teşkilat"))
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.x = UiTheme.d(104)
 		button.pressed.connect(_toggle_map_marks.bind(key))
 		marks.add_child(button)
 		_view_mark_buttons[key] = button
-	_view_legend = VBoxContainer.new()
-	_view_legend.add_theme_constant_override("separation", UiTheme.d(3))
-	_view_legend.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_view_legend = HBoxContainer.new()
+	_view_legend.add_theme_constant_override("separation", UiTheme.d(8))
+	_view_legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_view_legend.alignment = BoxContainer.ALIGNMENT_CENTER
 	_view_legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(_view_legend)
+	marks.add_child(_view_legend)
 	_build_target_button()
-	_target_button.custom_minimum_size = Vector2(0, UiTheme.d(42))
+	_target_button.custom_minimum_size = Vector2(UiTheme.d(120), UiTheme.d(40))
 	_target_button.z_index = 0
-	_target_button.reparent(box, false)
+	_target_button.reparent(marks, false)
 	_refresh_layer_bar()
 
 static func _view_heading(text: String) -> Label:
@@ -5101,7 +5096,7 @@ func _view_button(text: String) -> Button:
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.clip_text = true
-	button.custom_minimum_size = Vector2(0, UiTheme.d(42))
+	button.custom_minimum_size = Vector2(0, UiTheme.d(40))
 	return button
 
 func _set_map_color(key: String) -> void:
@@ -5135,8 +5130,8 @@ func _place_layer_bar() -> void:
 		return
 	var rect := _r(R_MAP)
 	var pad := UiTheme.d(16)
-	_view_box.position = rect.position + Vector2(pad, pad)
-	_view_box.size = Vector2(_view_panel_width(), rect.size.y - pad * 2.0)
+	_view_box.position = rect.position + Vector2(pad, UiTheme.d(14))
+	_view_box.size = Vector2(rect.size.x - pad * 2.0, _view_bar_height())
 	_place_target_panel()
 
 func _refresh_layer_bar() -> void:
@@ -5147,15 +5142,12 @@ func _refresh_layer_bar() -> void:
 		var active: bool = key == _map_color
 		UiSkin.skin_tab(button, active)
 		button.add_theme_font_size_override("font_size", UiTheme.fs(18))
-		button.custom_minimum_size.y = UiTheme.d(42)
-		var title := button.find_child("Title", true, false) as Label
-		if title != null:
-			title.add_theme_color_override("font_color", button.get_theme_color("font_color"))
+		button.custom_minimum_size.y = UiTheme.d(40)
 	for key in _view_mark_buttons.keys():
 		var button: Button = _view_mark_buttons[key]
 		UiSkin.skin_tab(button, key == _map_marks)
 		button.add_theme_font_size_override("font_size", UiTheme.fs(18))
-		button.custom_minimum_size.y = UiTheme.d(42)
+		button.custom_minimum_size.y = UiTheme.d(40)
 	_rebuild_layer_legend()
 
 ## Renk anahtarı: seçili renklendirmenin ölçeği ve açık işaretin şekilleri.
@@ -5175,13 +5167,11 @@ func _rebuild_layer_legend() -> void:
 			for c in STRENGTH_STOPS:
 				stops.append(c)
 			_view_legend.add_child(_legend_bar(stops, L.t("vekil yok"), L.t("yarısı")))
-			_view_legend.add_child(_legend_note(L.t("Şimdi seçim olsa (teşkilatlı iller)")))
 		"teskilat":
 			var stops: Array = []
 			for level in GameRules.ORG_EPIC_LEVEL + 1:
 				stops.append(_map_tint(mine, float(level) / GameRules.ORG_EPIC_LEVEL))
 			_view_legend.add_child(_legend_bar(stops, "0", "3", true))
-			_view_legend.add_child(_legend_note(L.t("Teşkilat seviyem")))
 		"sade":
 			pass
 		_:
@@ -5189,7 +5179,6 @@ func _rebuild_layer_legend() -> void:
 			if groups.size() == 2:
 				_view_legend.add_child(_legend_bar([SPECTRUM_A[1], SPECTRUM_A[0], SPECTRUM_EVEN, SPECTRUM_B[0], SPECTRUM_B[1]],
 					VoterGroups.title(String(groups[0])), VoterGroups.title(String(groups[1]))))
-				_view_legend.add_child(_legend_note(L.t("Hangisi %50'yi aşıyor (teşkilatlı iller)")))
 	if _map_marks == "teskilat":
 		var shapes := HBoxContainer.new()
 		shapes.add_theme_constant_override("separation", UiTheme.d(4))
@@ -5201,8 +5190,7 @@ func _rebuild_layer_legend() -> void:
 func _legend_note(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = _view_panel_width() - UiTheme.d(20)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", UiTheme.body())
 	label.add_theme_font_size_override("font_size", UiTheme.fs(16))
 	label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED.lerp(UiTheme.TEXT, 0.35))
@@ -5210,13 +5198,14 @@ func _legend_note(text: String) -> Label:
 	return label
 
 ## Ölçek şeridi: renk durakları eşit dilimler (blocks) ya da yumuşak geçiş;
-## altında iki uç yazısı.
+## iki uç yazısı şeridin solunda ve sağında (tek satır).
 func _legend_bar(stops: Array, left_text: String, right_text: String, blocks: bool = false) -> Control:
-	var holder := VBoxContainer.new()
-	holder.add_theme_constant_override("separation", 1)
+	var holder := HBoxContainer.new()
+	holder.add_theme_constant_override("separation", UiTheme.d(6))
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bar := Control.new()
-	bar.custom_minimum_size = Vector2(0, UiTheme.d(16))
+	bar.custom_minimum_size = Vector2(UiTheme.d(150), UiTheme.d(16))
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.draw.connect(func():
 		var w := bar.size.x
@@ -5232,20 +5221,17 @@ func _legend_bar(stops: Array, left_text: String, right_text: String, blocks: bo
 				var k := mini(int(t), n - 2)
 				bar.draw_rect(Rect2(w * i / steps, 0, w / steps + 1.0, h), (stops[k] as Color).lerp(stops[k + 1], t - k))
 		bar.draw_rect(Rect2(0, 0, w, h), UiTheme.INK, false, 1.0))
-	holder.add_child(bar)
-	var ends := HBoxContainer.new()
-	ends.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in 2:
 		var label := Label.new()
 		label.text = left_text if i == 0 else right_text
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_font_override("font", UiTheme.body())
 		label.add_theme_font_size_override("font_size", UiTheme.fs(16))
 		label.add_theme_color_override("font_color", UiTheme.TEXT)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ends.add_child(label)
-	holder.add_child(ends)
+		holder.add_child(label)
+		if i == 0:
+			holder.add_child(bar)
 	return holder
 
 func _legend_shape(level: int, color: Color) -> Control:
@@ -5780,7 +5766,9 @@ func _open_province_actions(province_id: String) -> void:
 	_province_actions.place_at(get_viewport().get_mouse_position(), board)
 	_province_actions.open(province_id)
 	_highlight_province(province_id)
-	_show_province_info(province_id)
+	# 0.0.355: sağdaki il bilgisi bir sonraki karede kurulur; menü açılırken
+	# iki ağır arayüz aynı karede kurulup takılma yaratmasın.
+	_show_province_info_next_frame(province_id)
 	# İl bilgisi odak yakınlaşması başlatır; menü açıkken harita yerinde kalır.
 	if _focus_tween != null and _focus_tween.is_running():
 		_focus_tween.kill()

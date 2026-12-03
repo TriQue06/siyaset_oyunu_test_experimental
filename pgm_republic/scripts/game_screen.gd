@@ -314,6 +314,8 @@ var _agenda_label: Label
 var _economy_panel: EconomyPanel
 ## HÜKÜMET ONAYI ibresi: meclis diyagramının altında (hükümet varken).
 var _approval_gauge: ApprovalGauge
+## Kabine toplantısı ekranı (0.0.360; yalnız toplantı sürerken var).
+var _cabinet_view: CabinetMeeting
 ## AFET YARDIMI paneli (YARDIM hamlesi).
 var _aid_panel: AidPanel
 ## EVRENSEL PARTİ LİSTESİ (karalama hedefi...).
@@ -362,6 +364,8 @@ func _ready() -> void:
 	CardManager.event_logged.connect(_pulse_logged_province)
 	CardManager.election_completed.connect(_on_election_completed)
 	CardManager.round_advanced.connect(_on_round_advanced)
+	CardManager.cabinet_changed.connect(_on_cabinet_changed)
+	_on_cabinet_changed.call_deferred()
 	CardManager.game_over.connect(_on_game_over)
 	CardManager.seats_changed.connect(_on_seats_changed)
 	GovernmentManager.proposal_resolved.connect(_on_proposal_resolved)
@@ -4705,6 +4709,19 @@ func _refresh_economy() -> void:
 	_refresh_approval()
 
 ## Onay ibresi: hükümet varken Hükümet sekmesinde (oylamada meclis büyür, yer açar).
+## KABİNE TOPLANTISI (0.0.360): toplantı açılınca ekran kurulur; ekran
+## durumu kendisi izler ve toplantı bitince kapanır.
+func _on_cabinet_changed() -> void:
+	if not is_inside_tree():
+		return
+	if _cabinet_view != null and is_instance_valid(_cabinet_view) and not _cabinet_view.is_queued_for_deletion():
+		_cabinet_view.sync()
+		return
+	if CardManager.cabinet_stage() == "":
+		return
+	_cabinet_view = CabinetMeeting.new()
+	add_child(_cabinet_view)
+
 func _refresh_approval() -> void:
 	if _approval_gauge == null:
 		return

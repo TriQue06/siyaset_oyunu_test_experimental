@@ -87,6 +87,7 @@ func _initialize() -> void:
 	cm = root.get_node("CardManager")
 	# Eski serbest akış: bu test mekanikleri sınar (tur akışı: smoke_test_turn_flow).
 	cm.enforce_turn_flow = false
+	cm.cabinet_meetings = false
 	cm.fixed_map_seed = 1950
 	gm = root.get_node("GovernmentManager")
 	gp = root.get_node("GovernmentPresets")
@@ -244,7 +245,7 @@ func _initialize() -> void:
 	cm.turn_order = [3, 1, 2]
 	cm.current_turn_index = 0
 	check("gensoru destede degil (hamle)", not cm._draw_weights(3).has("gensoru"))
-	check("cogunluk hukumeti: gensoru verilemez", not cm.can_censure(3))
+	check("0.0.360: cogunluk hukumetine de gensoru verilebilir", cm.can_censure(3))
 	cm.last_seats = {1: 100, 2: 50, 3: 240}
 	check("azinlik hukumeti: muhalefet gensoru verebilir", cm.can_censure(3))
 	cm.current_turn_index = 1

@@ -81,6 +81,7 @@ func _initialize() -> void:
 	cm = root.get_node("CardManager")
 	# Eski serbest akış: bu test ekonomi mekaniklerini sınar (tur akışı: smoke_test_turn_flow).
 	cm.enforce_turn_flow = false
+	cm.cabinet_meetings = false
 	gm = root.get_node("GovernmentManager")
 	cp = root.get_node("CardPresets")
 	cm.fixed_map_seed = 1950

@@ -6183,3 +6183,123 @@ msgstr "Sure? All attempts are lost"
 
 msgid "%s hükümet kurma görevini iade etti."
 msgstr "%s returned the mandate to form a government."
+
+msgid "hazır"
+msgstr "ready"
+
+msgid "düşünüyor"
+msgstr "thinking"
+
+msgid "KABİNE TOPLANTISI"
+msgstr "CABINET MEETING"
+
+msgid "%d. TUR · GİZLİ DAĞITIM"
+msgstr "TURN %d · SECRET ALLOCATION"
+
+msgid "JETONLARIN"
+msgstr "YOUR TOKENS"
+
+msgid "Her koltuk 2 puan. Ortakların ne verdiğini toplantı bitince görürsün; zıt uçlara giden puanlar kararsızlık yaratır ve iki taraftan da oy kaybettirir."
+msgstr "Each seat is worth 2 points. You will see what your partners gave once the meeting ends; points on opposite ends create indecision and cost votes on both sides."
+
+msgid "Sıfırla"
+msgstr "Reset"
+
+msgid "Geçen toplantı (tutanak) · %s"
+msgstr "Last meeting (minutes) · %s"
+
+msgid "%d PUAN KALDI"
+msgstr "%d POINTS LEFT"
+
+msgid "KABİNE TOPLANIYOR"
+msgstr "CABINET IN SESSION"
+
+msgid "%d. TUR"
+msgstr "TURN %d"
+
+msgid "Hükümet ortakları bu turun icraat hedeflerini birbirinden habersiz belirliyor. Sonuç birazdan açıklanacak."
+msgstr "The governing partners are secretly setting this turn's policy targets. The result will be announced shortly."
+
+msgid "Kararın verildi. Ortakların bekleniyor; puanlar herkes hazır olunca açılır."
+msgstr "Your decision is in. Waiting for your partners; the points are revealed once everyone is ready."
+
+msgid "Puanları partinin genel başkanı dağıtıyor."
+msgstr "Your party leader is allocating the points."
+
+msgid "KABİNE KARARLARI"
+msgstr "CABINET DECISIONS"
+
+msgid "Tıkla: atla"
+msgstr "Click: skip"
+
+msgid "GİZLİDİR · KOALİSYON ORTAKLARINA"
+msgstr "CONFIDENTIAL · COALITION PARTNERS"
+
+msgid "BASINA DUYURULDU"
+msgstr "PRESS RELEASE"
+
+msgid "Kabine Tutanağı"
+msgstr "Cabinet Minutes"
+
+msgid "Kabine Kararları"
+msgstr "Cabinet Decisions"
+
+msgid "%d. tur · hükümet %d puan dağıttı"
+msgstr "turn %d · the government allocated %d points"
+
+msgid "Partinin seçmen etkisi"
+msgstr "Effect on your party's voters"
+
+msgid "Hükümetin yönü"
+msgstr "Government direction"
+
+msgid "belirsiz"
+msgstr "unclear"
+
+msgid "Kabinede kararsızlık"
+msgstr "Indecision in the cabinet"
+
+msgid "etki yok"
+msgstr "no effect"
+
+msgid "NET YÖN"
+msgstr "CLEAR"
+
+msgid "AZ ZITLIK"
+msgstr "SOME DISSENT"
+
+msgid "KARARSIZ"
+msgstr "UNDECIDED"
+
+msgid "SESSİZ"
+msgstr "SILENT"
+
+msgid "KABİNE"
+msgstr "CABINET"
+
+msgid "Yardımcı"
+msgstr "Deputy"
+
+msgid "Eğitim"
+msgstr "Education"
+
+msgid "Savunma"
+msgstr "Defense"
+
+msgid "KARARSIZ · ONAY DÜŞER"
+msgstr "UNDECIDED · APPROVAL DROPS"
+
+msgid "Kabine toplandı."
+msgstr "The cabinet met."
+
+msgid "Hükümetin hedefi: %s."
+msgstr "Government targets: %s."
+
+msgid "Kabinede kararsızlık: %s (iki taraftan da oy kaybı)."
+msgstr "Cabinet indecision: %s (votes lost on both sides)."
+
+msgid "Hükümet onayı %%%s (%s)."
+msgstr "Government approval %s%% (%s)."
+
+msgid "Hükümeti düşürmek için meclisten oylama isteyebilirsin. EVET diyen vekiller HAYIR diyenlerden fazlaysa hükümet düşer."
+msgstr "You can call a parliamentary vote to bring down the government. If YES seats outnumber NO seats, the government falls."

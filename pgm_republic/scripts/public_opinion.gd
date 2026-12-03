@@ -74,14 +74,38 @@ const CENSURE_REJECTED_NATIONAL := -0.25
 ## GÜNDEME YANIT: gündemdeki gruba yasa sunan ya da o yasaya EVET diyen
 ## parti bu kadar ulusal puan kazanır (eski kriz 0,4).
 const CRISIS_RESPONSE_NATIONAL := 0.6
-## HÜKÜMET ONAYI (0.0.282): kurulan hükümetin %0..%100 onayı. Başlangıç:
-## ortakların oy oranı × bakanlık payı toplamı. Yalnız TUR SONUNDA güncellenir
-## (tur içindeki olaylar bekleyen değişim olarak birikir). %50 nötr; her tur
-## sonunda üstü hükümet ortaklarına ülke geneli seçmen kazandırır, altı
-## kaybettirir (puan, bakanlık payına göre bölünür).
+## HÜKÜMET GÖREV ONAYI (0.0.360): hükümet ortaklarının OY DEĞİŞİMİNİ gösterir.
+## Hükümet kurulunca %50'den başlar; her tur sonunda ortakların şimdi seçim
+## olsa alacakları ulusal oy oranlarının kuruluştakine göre TOPLAM farkı
+## (yüzde puan) × APPROVAL_PER_VOTE_POINT kadar %50'den sapar. Başbakanın
+## partisi eriyip ortaklar yükselirse onay yine yüksek görünür.
+## Onay %50'nin altındaysa hükümette kalmak her tur oy kaybettirir (bakanlık
+## payına göre); çekilen ortak bu kayıptan kurtulur. Üstü artı yazmaz.
 const APPROVAL_NEUTRAL := 50.0
-## Onay %100 (ya da %0) iken tek başına iktidara her tur sonunda yazılan puan (±).
+const APPROVAL_PER_VOTE_POINT := 5.0
+## Onay %0 iken tek başına iktidara her tur sonunda yazılan kayıp (puan).
 const APPROVAL_NATIONAL_MAX := 1.5
+## Onay olayları (afet, yatırım isteği, kriz yasası) artık doğrudan oy olarak
+## yazılır: olayın onay puanı × bu × bakanlık payı = ulusal puan (eskiden onayda
+## kalıcı duran etkinin bir dönemdeki toplamı kadar).
+const APPROVAL_EVENT_NATIONAL := 0.2
+
+# --- Kabine toplantısı (0.0.360, bkz. CabinetRules) -----------------------------
+## Hükümetteki her koltuk (başbakanlık, yardımcılık, bakanlık) bu kadar puan.
+const CABINET_POINTS_PER_SEAT := 2
+## Kendi verdiğin puan başına grup etkisi: bir bakanlık (2 puan) eski grup
+## toplantısının (6) yarısı kadar.
+const CABINET_POINT_GAIN := 1.5
+## Net kararda hükümetin net farkının her ortağa yansıyan payı (ortalama).
+const CABINET_SHARED := 0.3
+## Kaybeden uca verdiğin kendi puanının getirisi (az zıtlıkta) bu oranda.
+const CABINET_DISSENT_GAIN := 0.5
+## Net kararda puan verilmeyen (kaybeden) uçtan kayıp, net fark başına.
+const CABINET_BACKLASH := 0.4
+## Kararsız eksende İKİ uçtan toplam kayıp, eksene verilen toplam puan başına.
+const CABINET_SPLIT_LOSS := 0.6
+## Azınlık uç eksen toplamının üçte birini geçerse (kararlılık <= 1/3) kararsız.
+const CABINET_SPLIT_BAND := 1.0 / 3.0
 ## Afet bitti: hükümet ortaklarının yardımı muhalefetinkinden fazlaysa / değilse.
 const APPROVAL_DISASTER_MORE := 4.0
 const APPROVAL_DISASTER_LESS := -3.0

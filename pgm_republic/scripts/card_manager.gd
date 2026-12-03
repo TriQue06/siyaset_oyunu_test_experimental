@@ -71,6 +71,8 @@ signal pack_opened(event: Dictionary)
 ## yatırım, {"kind": "round", "revenue"} tur sonu geliri. Arayüz bununla
 ## hazine/gösterge animasyonlarını oynatır (değerler zaten durumda).
 signal economy_event(data: Dictionary)
+## Kabine toplantısının durumu değişti (bkz. cabinet).
+signal cabinet_changed
 
 const MAX_HAND_SIZE := 7  # 0.0.328: kart (paketler ayrı sayılır)
 const MAX_PACKS := 3  # 0.0.356: açılmamış paket
@@ -197,6 +199,15 @@ var disaster: Dictionary = {}
 ## HÜKÜMET ONAYI (bkz. PublicOpinion.APPROVAL_*): {"value", "delta", "history",
 ## "pending": [{"text", "amount"}]}. Hükümet kurulunca start_approval başlatır.
 var approval: Dictionary = {}
+## KABİNE TOPLANTISI (0.0.360, bkz. CabinetRules): her tur başında hükümet
+## ortakları puanlarını seçmen gruplarına gizlice dağıtır; tur o sırada durur.
+## Herkese gider: {"round", "stage": "open" / "reveal", "left": kalan saniye,
+## "budgets": {parti: puan}, "ready": [parti], "result": CabinetRules.resolve}.
+var cabinet: Dictionary = {}
+## Son toplantının sonucu (tutanak, botların ortak tahmini): result + "round".
+var last_cabinet: Dictionary = {}
+## Sadece host: açık toplantıda partilerin dağıtımı (gizli kalsın diye gönderilmez).
+var _cabinet_picks: Dictionary = {}
 ## YATIRIM İSTEKLERİ: province_id -> {"amount": milyon ¤, "done": bool}. Tur
 ## sonunda karşılanmayanlar cezalandırılır, sonra yeni tur için yenileri seçilir.
 var invest_requests: Dictionary = {}
@@ -266,6 +277,8 @@ const LARGE_MITING_TIER := 1
 const INVEST_TIERS := [{"cost": 50.0}, {"cost": 100.0}, {"cost": 150.0}]
 const DEFAULT_TIER := 1
 var enforce_turn_flow := true
+## Testler kapatabilir: tur başında kabine toplantısı açılmaz (0.0.360).
+var cabinet_meetings := true
 ## Seçim sonrası herkese verilen paket (orta seviye) ve son seçimde alanlar.
 const ELECTION_PACK := "guclu_paket"
 var last_election_packs: Array = []
@@ -696,6 +709,7 @@ func _election_rng(at_round: int) -> RandomNumberGenerator:
 func tick(delta: float) -> void:
 	if not _is_authority():
 		return
+	_tick_cabinet(delta)
 	if not turn_order.is_empty() and not game_finished and not is_turn_blocked():
 		var current := current_turn_peer_id()
 		_turn_time_left -= delta
@@ -753,7 +767,8 @@ const VOTE_RETURN_MIN_SECONDS := 8.0
 func is_turn_blocked() -> bool:
 	return game_finished \
 		or GovernmentManager.phase == GovernmentManager.Phase.FORMING \
-		or GovernmentManager.phase == GovernmentManager.Phase.VOTING
+		or GovernmentManager.phase == GovernmentManager.Phase.VOTING \
+		or cabinet_stage() != ""
 
 func is_my_turn() -> bool:
 	return current_turn_peer_id() == multiplayer.get_unique_id()
@@ -908,6 +923,163 @@ func has_proposed_law_this_round(peer_id: int, kind: String = "") -> bool:
 
 # --- Afet ve YARDIM GÖTÜR (bkz. Disaster) -------------------------------------
 
+# --- KABİNE TOPLANTISI (0.0.360) ---------------------------------------------------
+
+## Dağıtım süresi; dolunca karar vermeyen partinin puanları otomatik dağıtılır.
+const CABINET_TIMEOUT := 35.0
+## Açılış animasyonu ve tutanak bu kadar ekranda kalır (tur durur).
+const CABINET_REVEAL_SECONDS := 13.0
+
+func cabinet_stage() -> String:
+	return String(cabinet.get("stage", ""))
+
+## Partinin bu toplantıdaki puanı (hükümette değilse 0).
+func cabinet_budget(peer_id: int) -> int:
+	return int((cabinet.get("budgets", {}) as Dictionary).get(party_of(peer_id), 0))
+
+func cabinet_parties() -> Array:
+	var ids: Array = (cabinet.get("budgets", {}) as Dictionary).keys()
+	ids.sort()
+	return ids
+
+func cabinet_is_ready(peer_id: int) -> bool:
+	return (cabinet.get("ready", []) as Array).has(party_of(peer_id))
+
+## Dağıtımı GENEL BAŞKAN yapar (parti anahtarı = genel başkan).
+func can_submit_cabinet(peer_id: int) -> bool:
+	return cabinet_stage() == "open" and peer_id == party_of(peer_id) and cabinet_budget(peer_id) > 0 \
+		and not cabinet_is_ready(peer_id)
+
+func cabinet_seconds_left() -> float:
+	return maxf(0.0, float(cabinet.get("left", 0.0)))
+
+## Hükümetteki koltuk (makam) sayısı.
+func cabinet_seats_of(peer_id: int) -> int:
+	var pid := party_of(peer_id)
+	var n := 0
+	for post_id in GovernmentManager.government.keys():
+		if int(GovernmentManager.government[post_id]) == pid:
+			n += 1
+	return n
+
+## picks: {grup: puan}; toplam partinin puanı olmalı (eksikse tamamlanır).
+func submit_cabinet(picks: Dictionary) -> void:
+	if _is_authority():
+		_apply_cabinet_submit(multiplayer.get_unique_id(), picks)
+	else:
+		_request_cabinet_submit.rpc_id(1, picks)
+
+## Tek insan oyuncu varsa açılış ekranını erken kapatabilir.
+func skip_cabinet_reveal() -> void:
+	if _is_authority() and cabinet_stage() == "reveal" and MultiplayerManager.players.size() - MultiplayerManager.bot_ids().size() <= 1:
+		_close_cabinet()
+
+## Host, yeni turun başında: hükümet görevdeyse toplantıyı açar.
+func _open_cabinet() -> void:
+	cabinet = {}
+	_cabinet_picks = {}
+	if not _is_authority() or not cabinet_meetings or game_finished or not GovernmentManager.has_government() \
+			or GovernmentManager.phase != GovernmentManager.Phase.GOVERNING:
+		return
+	var budgets := {}
+	for pid in GovernmentManager.government_party_ids():
+		if PartyManager.parties.has(int(pid)):
+			budgets[int(pid)] = cabinet_seats_of(int(pid)) * PublicOpinion.CABINET_POINTS_PER_SEAT
+	if budgets.is_empty():
+		return
+	cabinet = {"round": round_number, "stage": "open", "left": CABINET_TIMEOUT, "budgets": budgets, "ready": []}
+	for pid in budgets.keys():
+		if MultiplayerManager.is_ai_controlled(int(pid)):
+			_cabinet_picks[int(pid)] = CabinetRules.normalize(BotBrain.cabinet_picks(int(pid), int(budgets[pid])),
+				int(budgets[pid]), _cabinet_fallback(int(pid)))
+			(cabinet["ready"] as Array).append(int(pid))
+	if (cabinet["ready"] as Array).size() >= budgets.size():
+		_resolve_cabinet()
+		return
+	_push_state({"type": "cabinet"})
+
+func _cabinet_fallback(pid: int) -> String:
+	var ranked := VoterGroups.ranked_groups(PartyManager.groups_of(pid))
+	return String(ranked[0]) if not ranked.is_empty() else String(VoterGroups.GROUP_IDS[0])
+
+func _apply_cabinet_submit(peer_id: int, picks: Dictionary) -> void:
+	if not can_submit_cabinet(peer_id):
+		return
+	var pid := party_of(peer_id)
+	_cabinet_picks[pid] = CabinetRules.normalize(picks, cabinet_budget(pid), _cabinet_fallback(pid))
+	(cabinet["ready"] as Array).append(pid)
+	if (cabinet["ready"] as Array).size() >= (cabinet["budgets"] as Dictionary).size():
+		_resolve_cabinet()
+	else:
+		_push_state({"type": "cabinet"})
+
+func _tick_cabinet(delta: float) -> void:
+	var stage := cabinet_stage()
+	if stage == "":
+		return
+	var before := ceili(cabinet_seconds_left())
+	cabinet["left"] = cabinet_seconds_left() - delta
+	if cabinet_seconds_left() <= 0.0:
+		if stage == "open":
+			# Süre doldu: karar vermeyenin puanları bot mantığıyla dağıtılır.
+			for pid in (cabinet["budgets"] as Dictionary).keys():
+				if not _cabinet_picks.has(int(pid)):
+					_cabinet_picks[int(pid)] = CabinetRules.normalize(BotBrain.cabinet_picks(int(pid), int(cabinet["budgets"][pid])),
+						int(cabinet["budgets"][pid]), _cabinet_fallback(int(pid)))
+			_resolve_cabinet()
+		else:
+			_close_cabinet()
+	elif stage == "open" and ceili(cabinet_seconds_left()) != before and before % 5 == 0:
+		_push_state({"type": "cabinet"})
+
+func _resolve_cabinet() -> void:
+	var picks := {}
+	for pid in (cabinet["budgets"] as Dictionary).keys():
+		if PartyManager.parties.has(int(pid)):
+			picks[int(pid)] = _cabinet_picks.get(int(pid), {})
+	var result := CabinetRules.resolve(picks)
+	var effects: Dictionary = result["effects"]
+	for pid in effects.keys():
+		for group in (effects[pid] as Dictionary).keys():
+			_vb_national_group(int(pid), String(group), _own_effect(int(pid), float(effects[pid][group])))
+	_national_cache_frame = -1
+	result["picks"] = picks
+	cabinet["stage"] = "reveal"
+	# Oyunda insan yoksa (yalnız botlar) açılış beklenmez.
+	var watchers := MultiplayerManager.players.size() - MultiplayerManager.bot_ids().size()
+	cabinet["left"] = CABINET_REVEAL_SECONDS
+	cabinet["result"] = result
+	last_cabinet = result.duplicate(true)
+	last_cabinet["round"] = round_number
+	_cabinet_picks = {}
+	_pending_log.append({"text": _cabinet_log_text(result), "peer_id": -1, "province": "", "kind": "government"})
+	_push_state({"type": "cabinet"})
+	if watchers <= 0:
+		_close_cabinet()
+
+## Herkese açık özet (kimin ne verdiği yazmaz).
+func _cabinet_log_text(result: Dictionary) -> String:
+	var clear: PackedStringArray = []
+	var split: PackedStringArray = []
+	for axis in result.get("axes", []):
+		match String(axis["kind"]):
+			CabinetRules.KIND_CLEAR, CabinetRules.KIND_MILD:
+				clear.append(VoterGroups.title(String(axis["winner"])))
+			CabinetRules.KIND_SPLIT:
+				split.append("%s / %s" % [VoterGroups.title(String(axis["a"])), VoterGroups.title(String(axis["b"]))])
+	var text := L.t("Kabine toplandı.")
+	if not clear.is_empty():
+		text += " " + L.t("Hükümetin hedefi: %s.") % ", ".join(clear)
+	if not split.is_empty():
+		text += " " + L.t("Kabinede kararsızlık: %s (iki taraftan da oy kaybı).") % ", ".join(split)
+	return text
+
+func _close_cabinet() -> void:
+	cabinet = {}
+	_cabinet_picks = {}
+	_push_state({"type": "cabinet"})
+	on_block_state_changed(false)
+
 # --- HÜKÜMET ONAYI ----------------------------------------------------------------
 
 func has_approval() -> bool:
@@ -921,23 +1093,41 @@ func approval_delta() -> float:
 	return float(approval.get("delta", 0.0))
 
 ## Onayın bu hükümet partisine her tur sonunda yazdığı ülke geneli seçmen
-## etkisi (puan): %50'den uzaklık × APPROVAL_NATIONAL_MAX, bakanlık payına göre.
+## etkisi (puan, 0.0.360'tan beri yalnız KAYIP): %50'nin altındaki uzaklık ×
+## APPROVAL_NATIONAL_MAX, bakanlık payına göre. Çekilen ortak bu kayıptan kurtulur.
 func approval_national(pid: int) -> float:
-	if not has_approval():
+	if not has_approval() or approval_value() >= PublicOpinion.APPROVAL_NEUTRAL:
 		return 0.0
 	return PublicOpinion.APPROVAL_NATIONAL_MAX * (approval_value() - PublicOpinion.APPROVAL_NEUTRAL) \
 		/ PublicOpinion.APPROVAL_NEUTRAL * quota_share(pid)
 
-## Hükümet güvenoyu aldı: her ortağın oy oranı × bakanlık payı toplanır
-## (%50 oyla tek başına iktidar %50'den başlar).
+## Şimdi seçim olsa partinin ulusal oy oranı (yüzde, gürültüsüz).
+func expected_national_percent(peer_id: int) -> float:
+	_national_cache_frame = -1
+	return float(_expected_national().get(party_of(peer_id), 0.0)) * 100.0
+
+## GÖREV ONAYI (0.0.360): ortakların kuruluştan bu yana ulusal oy oranı
+## değişimlerinin toplamı × APPROVAL_PER_VOTE_POINT, %50 üstüne.
+func _approval_from_votes() -> float:
+	var base: Dictionary = approval.get("base", {})
+	var change := 0.0
+	for pid in GovernmentManager.government_party_ids():
+		if not base.has(int(pid)):
+			base[int(pid)] = expected_national_percent(int(pid))
+		change += expected_national_percent(int(pid)) - float(base[int(pid)])
+	approval["base"] = base
+	return clampf(snappedf(PublicOpinion.APPROVAL_NEUTRAL + change * PublicOpinion.APPROVAL_PER_VOTE_POINT, 0.1), 0.0, 100.0)
+
+## Hükümet güvenoyu aldı: onay %50'den başlar; ortakların o anki ulusal oy
+## oranları taban olarak saklanır.
 func start_approval() -> void:
 	if not _is_authority():
 		return
-	var value := 0.0
+	var base := {}
 	for pid in GovernmentManager.government_party_ids():
-		value += float(last_vote_shares.get(pid, 0.0)) * quota_share(int(pid))
-	value = clampf(snappedf(value, 0.1), 0.0, 100.0)
-	approval = {"value": value, "delta": 0.0, "history": [value], "pending": []}
+		base[int(pid)] = expected_national_percent(int(pid))
+	var value := PublicOpinion.APPROVAL_NEUTRAL
+	approval = {"value": value, "delta": 0.0, "history": [value], "pending": [], "base": base}
 	_pending_log.append({"text": L.t("Hükümet onayı %%%s ile başladı.") % L.dec(value, 0), "peer_id": -1, "province": "", "kind": "government"})
 	invest_requests = {}
 	_ensure_invest_requests()
@@ -1020,35 +1210,45 @@ func _settle_invest_requests() -> void:
 		_pending_log.append({"text": L.t("Karşılanmayan yatırım istekleri: %s. Hükümet bu illerde oy kaybetti.") % ", ".join(missed),
 			"peer_id": -1, "province": "", "kind": "invest"})
 
-## Tur içindeki bir olayın onaya etkisi: tur sonunda topluca uygulanır.
-func _approval_add(text: String, amount: float) -> void:
+## Tur içindeki bir olayın onaya etkisi: tur sonunda topluca OY olarak yazılır
+## (olay puanı × APPROVAL_EVENT_NATIONAL × bakanlık payı); onay oy değişiminden
+## hesaplandığı için ona da yansır. target verilirse yalnız o parti etkilenir.
+func _approval_add(text: String, amount: float, target: int = -1) -> void:
 	if not has_approval() or is_zero_approx(amount):
 		return
 	var pending: Array = approval.get("pending", [])
-	pending.append({"text": text, "amount": amount})
+	pending.append({"text": text, "amount": amount, "peer": target})
 	approval["pending"] = pending
 
 func _settle_approval() -> void:
 	if not has_approval():
 		return
 	var before := approval_value()
-	var total := 0.0
 	var parts: PackedStringArray = []
+	var gov_ids := GovernmentManager.government_party_ids()
 	for item in approval.get("pending", []):
-		total += float(item["amount"])
-		parts.append("%s %s" % [String(item["text"]), _signed_points(float(item["amount"]))])
-	var value := clampf(snappedf(before + total, 0.1), 0.0, 100.0)
+		var amount := float(item["amount"])
+		var target := int(item.get("peer", -1))
+		for pid in gov_ids:
+			if target == -1 or int(pid) == target:
+				_add_national(int(pid), amount * PublicOpinion.APPROVAL_EVENT_NATIONAL * quota_share(int(pid)))
+		parts.append(String(item["text"]))
+	# Onay %50'nin altındaysa hükümette kalmak oy kaybettirir (önceki onayla).
+	for pid in gov_ids:
+		_add_national(int(pid), approval_national(int(pid)))
+	approval["pending"] = []
+	var value := _approval_from_votes()
 	var history: Array = approval.get("history", [])
 	history.append(value)
 	while history.size() > PublicOpinion.APPROVAL_HISTORY:
 		history.pop_front()
-	approval = {"value": value, "delta": value - before, "history": history, "pending": []}
-	# Onay %50'nin üstündeyse hükümet ortakları ülke genelinde seçmen kazanır, altındaysa kaybeder.
-	for pid in GovernmentManager.government_party_ids():
-		_add_national(int(pid), approval_national(int(pid)))
+	approval["value"] = value
+	approval["delta"] = value - before
+	approval["history"] = history
+	var text := L.t("Hükümet onayı %%%s (%s).") % [L.dec(value, 0), _signed_points(value - before)]
 	if not parts.is_empty():
-		_pending_log.append({"text": L.t("Hükümet onayı %%%s (%s): %s.") % [L.dec(value, 0), _signed_points(value - before), ", ".join(parts)],
-			"peer_id": -1, "province": "", "kind": "government"})
+		text = L.t("Hükümet onayı %%%s (%s): %s.") % [L.dec(value, 0), _signed_points(value - before), ", ".join(parts)]
+	_pending_log.append({"text": text, "peer_id": -1, "province": "", "kind": "government"})
 
 static func _signed_points(amount: float) -> String:
 	return ("+" if amount >= 0.0 else "−") + L.dec(absf(amount), 0)
@@ -1067,7 +1267,7 @@ func _crisis_law_approval(votes: Dictionary, passed: bool, gov_ids: Array) -> vo
 			continue
 		if GovernmentManager.normalize_vote(votes[voter]) == GovernmentManager.VOTE_NO:
 			said_no = true
-			_approval_add(L.t("%s kriz yasasına HAYIR dedi") % _party_name(pid), PublicOpinion.APPROVAL_CRISIS_LAW_NO * quota_share(pid))
+			_approval_add(L.t("%s kriz yasasına HAYIR dedi") % _party_name(pid), PublicOpinion.APPROVAL_CRISIS_LAW_NO, pid)
 	if said_no and not passed:
 		_approval_add(L.t("Kriz yasası hükümet oylarıyla düştü"), PublicOpinion.APPROVAL_CRISIS_LAW_FAILED)
 
@@ -1291,11 +1491,12 @@ func funding_block_reason(peer_id: int, kind: String, state: float, total: float
 func has_seats(peer_id: int) -> bool:
 	return int(last_seats.get(party_of(peer_id), 0)) > 0
 
-## Gensoru hamlesi: muhalefet, hükümet görevde ve salt çoğunluğu yokken.
+## Gensoru hamlesi: muhalefet, hükümet görevdeyken HER ZAMAN (0.0.360'a kadar
+## hükümetin salt çoğunluğu kaybetmesi gerekiyordu).
 func can_censure(peer_id: int) -> bool:
 	return can_choose_main_action(peer_id) and not is_party_member(peer_id) and funds_of(peer_id) >= GameRules.CENSURE_FUNDS_COST and has_seats(peer_id) \
 		and GovernmentManager.phase == GovernmentManager.Phase.GOVERNING and GovernmentManager.has_government() \
-		and not GovernmentManager.has_majority() and not is_government_party(peer_id) and _parl_stage_ok(peer_id, "censure")
+		and not is_government_party(peer_id) and _parl_stage_ok(peer_id, "censure")
 
 ## ERKEN SEÇİM hamlesi: meclis gerekir, oylama açık olmamalı, zaten erken
 ## seçim kararı yoksa.
@@ -1898,6 +2099,9 @@ func init_game() -> void:
 	funds = {}
 	approval = {}
 	invest_requests = {}
+	cabinet = {}
+	last_cabinet = {}
+	_cabinet_picks = {}
 	for peer_id in MultiplayerManager.players.keys():
 		inventories[peer_id] = []
 		funds[peer_id] = GameRules.FUNDS_START
@@ -3917,6 +4121,7 @@ func _finish_round() -> void:
 		_decay_opinion()
 		_begin_round_turn()
 		_push_state({"type": "round"})
+		_open_cabinet()
 	_schedule_agenda()
 
 ## SEÇİM (0.0.284): sandıkta yalnız seçmen tabanı sayılır (bkz. ElectionModel):
@@ -4460,6 +4665,8 @@ func _pack_state(include_results: bool) -> Dictionary:
 		"disaster": disaster,
 		"approval": approval,
 		"invest_requests": invest_requests,
+		"cabinet": cabinet,
+		"last_cabinet": last_cabinet,
 		"funds": funds,
 		"game_finished": game_finished,
 		"final_ranking": final_ranking,
@@ -4532,6 +4739,8 @@ func _apply_state(state: Dictionary) -> void:
 	disaster = state.get("disaster", {})
 	approval = state.get("approval", {})
 	invest_requests = state.get("invest_requests", {})
+	cabinet = state.get("cabinet", {})
+	last_cabinet = state.get("last_cabinet", {})
 	# PARTİ KASASI (milyon ¤). 0.0.166 öncesi durumda alan "mana" adındaydı;
 	# para ölçeği eski değerlerle birebir kurulduğu için (bkz. GameRules) değer
 	# aynen taşınır. İkisi de yoksa boş başlar (herkes 0).
@@ -4633,6 +4842,8 @@ func _emit_post_event(event: Dictionary) -> void:
 		event_log.clear()  # yeni oyun (istemci tarafı)
 	if event.has("econ"):
 		economy_event.emit(event["econ"])
+	if type in ["cabinet", "round", "full"]:
+		cabinet_changed.emit()
 	if event.has("message"):
 		opinion_event.emit(str(event["message"]))
 		log_event(str(event["message"]), int(event.get("peer_id", -1)), String(event.get("province", "")), _log_kind(event), event.get("fx", {}))
@@ -4738,6 +4949,12 @@ func _request_miting(province_id: String, state: float = 0.0, focus: Array = [],
 	if not MultiplayerManager.is_host:
 		return
 	_apply_miting_move(multiplayer.get_remote_sender_id(), province_id, state, focus, tier, smear_target)
+
+@rpc("any_peer", "reliable")
+func _request_cabinet_submit(picks: Dictionary) -> void:
+	if not MultiplayerManager.is_host:
+		return
+	_apply_cabinet_submit(multiplayer.get_remote_sender_id(), picks)
 
 @rpc("any_peer", "reliable")
 func _request_pass() -> void:

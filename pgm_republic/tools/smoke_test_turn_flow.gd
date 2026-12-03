@@ -75,6 +75,7 @@ func _initialize() -> void:
 	mm = root.get_node("MultiplayerManager")
 	pm = root.get_node("PartyManager")
 	cm = root.get_node("CardManager")
+	cm.cabinet_meetings = false
 	gm = root.get_node("GovernmentManager")
 	gp = root.get_node("GovernmentPresets")
 	cp = root.get_node("CardPresets")
@@ -243,7 +244,9 @@ func _initialize() -> void:
 	check("hukumet kuruldu", gm.has_government() and gm.has_majority())
 	cm.funds = {1: 200.0, 2: 200.0, 3: 200.0}
 	give_turn(2)
-	check("cogunluk hukumetinde gensoru yok, ilk asama yasa", cm.parliament_stage(2) == "law", cm.parliament_stage(2))
+	check("0.0.360: cogunluk hukumetinde de ilk asama gensoru", cm.parliament_stage(2) == "censure", cm.parliament_stage(2))
+	cm._apply_parl_pass(2, "censure")
+	check("gensoru gecilince yasa", cm.parliament_stage(2) == "law", cm.parliament_stage(2))
 	check("yasa sunulabilir", cm.can_propose_law(2, cp.law_type("isci")))
 	cm._apply_law(2, cp.law_type("isci"))
 	check("yasa oylamasi acildi", gm.phase == gm.Phase.VOTING)
@@ -262,6 +265,7 @@ func _initialize() -> void:
 
 	print("=== 4) GECILEN ASAMA GERI ALINAMAZ, MECLISE GIRMEDEN TUR BITER ===")
 	give_turn(3)
+	cm._apply_parl_pass(3, "censure")
 	check("muhalefette yasa asamasi", cm.parliament_stage(3) == "law", cm.parliament_stage(3))
 	cm._apply_parl_pass(3, "law")
 	check("yasa gecildi: ayni sira acilmaz", cm.parliament_stage(3) == "" and not cm.can_early_election(3))

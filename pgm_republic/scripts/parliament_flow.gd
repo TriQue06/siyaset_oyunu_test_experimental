@@ -243,7 +243,7 @@ func _big_button(text: String, color: Color, action: Callable) -> Button:
 # --- Sekmeler ----------------------------------------------------------------------
 
 func _build_censure(color: Color) -> void:
-	_explain(L.t("Hükümet meclisteki çoğunluğunu kaybetti. Hükümeti düşürmek için oylama isteyebilirsin."))
+	_explain(L.t("Hükümeti düşürmek için meclisten oylama isteyebilirsin. EVET diyen vekiller HAYIR diyenlerden fazlaysa hükümet düşer."))
 	_explain(L.t("Kabul edilirse hükümet düşer ve yeni hükümet kurulur; reddedilirse küçük bir itibar kaybı yaşarsın."), UiTheme.TEXT_MUTED)
 	_content.add_child(_big_button(L.t("GENSORU VER · %s") % GameRules.cost_text(GameRules.CENSURE_FUNDS_COST), color, func():
 		CardManager.censure()))

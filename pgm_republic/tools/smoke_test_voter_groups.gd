@@ -386,7 +386,8 @@ func _initialize() -> void:
 	cm._apply_constitution_proposal(1, {"threshold": 0.0, "interval": 2, "seat_method": "yok"})
 	check("gecersiz sayim yontemi reddedilir", gm.proposal_kind == "")
 	new_game({1: groups(["isveren", "dindar"]), 2: groups(["isci", "ilerici"])})
-	check("yeni oyunda sayim D'Hondt'a doner", mm.seat_method == "dhondt" and ElectionModel.seat_method == "dhondt")
+	check("0.0.361: yeni oyunda lobide secilen sayim korunur", mm.seat_method == "wta" and ElectionModel.seat_method == "wta")
+	mm.reset_seat_method()
 
 	print("")
 	print("=== 4) OLAY LOGU ===")

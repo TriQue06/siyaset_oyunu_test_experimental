@@ -2175,8 +2175,9 @@ func init_game() -> void:
 	_round_end_pending = false
 	final_election_pending = false
 	GovernmentManager.reset()
-	# Yeni oyun: sayım yöntemi D'Hondt'a döner.
-	MultiplayerManager.reset_seat_method()
+	# Yeni oyun: sayım yöntemi lobide seçilendir (0.0.361; önceden D'Hondt'a
+	# sıfırlanıyor, lobi seçimi yok sayılıyordu).
+	MultiplayerManager._set_seat_method(MultiplayerManager.seat_method)
 	if not _is_local_only():
 		MultiplayerManager._sync_seat_method.rpc(MultiplayerManager.seat_method)
 	_push_state({"type": "full"}, true)

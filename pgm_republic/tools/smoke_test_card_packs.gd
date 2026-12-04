@@ -50,7 +50,7 @@ func _initialize() -> void:
 	check(cards.PACKS["guclu_paket"]["bonus"] == [25, 40, 25, 10], "strong pack bonus odds")
 	check(not cards.PACKS[cards.PACK_BASIC].has("bonus"), "0.0.362: basic pack gives exactly one card")
 	check(cards.PACKS["mistik_paket"]["slots"] == [[25, 40, 25, 10], [25, 40, 25, 10]], "mystic guaranteed card odds")
-	for card_type in cards.PACK_ORDER + [cards.EPIC_ORGANIZATION, cards.PARTY_BARRIER]:
+	for card_type in cards.PACK_ORDER + [cards.EPIC_ORGANIZATION]:
 		check(cards.has_full_art(card_type), card_type + " uses its supplied art")
 	cm.current_turn_index = cm.turn_order.find(me)
 	cm._start_turn_flow(me)
@@ -99,21 +99,9 @@ func _initialize() -> void:
 		for seats in cm.last_seats.values():
 			after += int(seats)
 		check(int(cm.last_seats[seat_victim]) < before and after == total, "rebellion redistributes seats without destroying them")
-	check(cm.can_play_card(me, cards.PARTY_BARRIER, rival), "electoral ban targets rival")
-	cm._apply_card_effect(me, cards.PARTY_BARRIER, rival)
-	check(not cm.expected_province_shares(province).has(rival), "ban is reflected in projections")
+	# 0.0.367: parti engeli (rakibi seçime sokmama) kartı oyundan kalktı.
+	check(not cards.CARD_TYPES.has("parti_engeli") and cards.rarity("parti_engeli") == -1, "party barrier card removed")
+	cm.inventories[me] = ["parti_engeli", "anket"]
 	cm._apply_state(cm._pack_state(true).duplicate(true))
-	check(cm.election_barriers.has(rival), "ban persists through state serialization")
-	for id in cm.turn_order:
-		var hand: Array = []
-		hand.resize(cm.MAX_HAND_SIZE)
-		hand.fill("anket")
-		cm.inventories[id] = hand
-	cm._income_deferred = false
-	var rival_funds: float = cm.funds_of(rival)
-	var own_funds: float = cm.funds_of(me)
-	cm._hold_election(cm.round_number, false)
-	check(is_equal_approx(cm.funds_of(rival), rival_funds)
-		and is_equal_approx(cm.funds_of(me), own_funds + GameRules.ELECTION_FUNDS_BONUS), "barred party receives no election grant")
-	check(cm.last_seats.get(rival, -1) == 0 and cm.last_vote_shares.get(rival, -1.0) == 0.0 and not cm.election_barriers.has(rival), "ban excludes exactly one election")
+	check(not (cm.inventories[me] as Array).has("parti_engeli"), "old saves drop the party barrier card")
 	quit(1 if failures else 0)

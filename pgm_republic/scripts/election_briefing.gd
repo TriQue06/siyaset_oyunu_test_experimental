@@ -9,7 +9,7 @@ extends Control
 signal finished
 
 ## Bölmeler (gösterim sırası). Her olay türü: manşet, durum etiketi, renk, kart görseli.
-const KINDS := ["parti_engeli", "kaset", "isyan", "parti_ici_karisiklik", "steal"]
+const KINDS := ["kaset", "isyan", "parti_ici_karisiklik", "steal"]
 const SHOW_SECONDS := 6.0
 const PAPER := Color("F1EAD8")
 const INK := Color("1C1A2E")
@@ -24,12 +24,10 @@ var _items: Dictionary = {}   # tür -> [{"party", "text"}]
 var _done := false
 var _timer: SceneTreeTimer
 
-## Dönemin olayları (bu istemcinin logundan + seçime giremeyen partiler).
+## Dönemin olayları (bu istemcinin logundan).
 ## Önceki seçimden bu yana; ilk seçimde oyunun başından.
 static func collect() -> Dictionary:
 	var items := {}
-	for pid in CardManager.barred_last_election.keys():
-		_add(items, "parti_engeli", int(pid), L.t("%s bu seçimde sandıkta yok.") % String(PartyManager.data_of(int(pid)).get("name", "?")))
 	var log: Array = CardManager.event_log
 	for i in range(log.size() - 1, -1, -1):
 		var entry: Dictionary = log[i]
@@ -38,7 +36,7 @@ static func collect() -> Dictionary:
 			break
 		if kind in [CardPresets.STEAL_WEAK_CARD_TYPE, CardPresets.STEAL_STRONG_CARD_TYPE]:
 			kind = "steal"
-		if kind in KINDS and kind != "parti_engeli":
+		if kind in KINDS:
 			_add(items, kind, int(entry.get("peer_id", -1)), String(entry.get("text", "")))
 	# Eski olay altta, yeni olay üstte görünsün.
 	for kind in items.keys():
@@ -52,9 +50,6 @@ static func _add(items: Dictionary, kind: String, party: int, text: String) -> v
 
 static func _style(kind: String) -> Dictionary:
 	match kind:
-		"parti_engeli":
-			return {"headline": L.t("SEÇİME GİREMEYECEK!"), "status": L.t("SEÇİM YASAĞI"), "accent": UiTheme.RED_DARK,
-				"card": CardPresets.PARTY_BARRIER}
 		"kaset":
 			return {"headline": L.t("SİYASETİ SARSAN KASET!"), "status": L.t("İTİBAR SUİKASTI"), "accent": UiTheme.RED,
 				"card": CardPresets.REPUTATION_CARD_TYPE}

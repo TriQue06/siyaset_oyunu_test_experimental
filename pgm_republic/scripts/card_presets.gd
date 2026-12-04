@@ -55,7 +55,6 @@ const POLL_CARD_TYPE := "anket"
 ## Para cezası kasadaki paranın bu oranını siler.
 const PENALTY_SHARE := 0.2
 
-const PARTY_BARRIER := "parti_engeli"
 const EPIC_ORGANIZATION := "destansi_teskilat"
 const RARITY_NAMES := ["Yaygın", "Nadir", "Destansı", "Efsanevi"]
 const RARITY_COLORS := [Color("319656"), Color("297bc3"), Color("884bbb"), Color("db792c")]
@@ -64,7 +63,7 @@ const RARITY_POOLS := [
 	["anket", "steal_weak"],
 	["karalama", "populizm"],
 	["isyan", "bagis_kampanyasi", EPIC_ORGANIZATION],
-	["kaset", "steal_strong", PARTY_BARRIER],
+	["kaset", "steal_strong"],  # 0.0.367: parti engeli kartı kalktı
 ]
 const PACK_BASIC := "temel_paket"
 const PACK_ORDER := [PACK_BASIC, "guclu_paket", "mistik_paket"]
@@ -140,7 +139,7 @@ const AGENDAS := {
 }
 
 const CARD_TYPES: Array[String] = [
-	PARTY_BARRIER, EPIC_ORGANIZATION,
+	EPIC_ORGANIZATION,
 	PACK_BASIC, "guclu_paket", "mistik_paket",
 	"steal_weak",
 	"steal_strong",
@@ -286,7 +285,7 @@ func needs_target(card_type: String) -> bool:
 
 ## Hedef parti seçilen TÜM kartlar: vekil çalma + kaset + iç karışıklık.
 func needs_party_target(card_type: String) -> bool:
-	return needs_target(card_type) or card_type in [REPUTATION_CARD_TYPE, REBELLION_CARD_TYPE, PARTY_BARRIER]
+	return needs_target(card_type) or card_type in [REPUTATION_CARD_TYPE, REBELLION_CARD_TYPE]
 
 ## Bu kart oynanırken haritadan İL seçilmesi gerekiyor mu? (Karalamada ilden
 ## sonra hedef parti de seçilir.)
@@ -435,7 +434,6 @@ func card_title(card_type: String) -> String:
 	if PACKS.has(card_type):
 		return L.t(PACKS[card_type]["title"])
 	match card_type:
-		PARTY_BARRIER: return L.t("Parti Engeli")
 		EPIC_ORGANIZATION: return L.t("Destansı Teşkilat")
 	# Grup yasalarıyla (ör. işverenlerin "Vergi İndirimi ve Yatırım Teşvik
 	# Yasası") karışmasın diye BÜTÇE yasası adını taşır.
@@ -505,7 +503,6 @@ func card_description(card_type: String) -> String:
 ## formüller kartta yazmaz; büyüklükler EffectWords ile sözcüğe çevrilir.
 func _card_effect_text(card_type: String) -> String:
 	match card_type:
-		PARTY_BARRIER: return L.t("Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz.")
 		EPIC_ORGANIZATION: return L.t("Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +8,5 milyon getirir.")
 		REBELLION_CARD_TYPE: return L.t("Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır.")
 	if is_law_card(card_type):

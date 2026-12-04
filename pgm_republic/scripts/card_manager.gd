@@ -141,8 +141,6 @@ var round_number: int = 1
 var last_election_round: int = 0
 ## Bu oyunda yapılmış seçim sayısı (kart pazarı zammı için, 0.0.329).
 var elections_held: int = 0
-var election_barriers: Dictionary = {}
-var barred_last_election: Dictionary = {}
 var last_election_was_early: bool = false
 # peer_id -> float (yüzde, toplamı 100). Son seçimin sonucu.
 var last_vote_shares: Dictionary = {}
@@ -1687,10 +1685,6 @@ func can_play_card(peer_id: int, card_type: String, target_peer_id: int = -1, ta
 	# Hedef PARTİ: kendi partin olamaz.
 	var other_party := target_peer_id != -1 and party_ids().has(party_of(target_peer_id)) \
 		and not PartyManager.same_party(target_peer_id, peer_id)
-	if card_type == CardPresets.PARTY_BARRIER:
-		var candidate := party_of(target_peer_id)
-		var candidates := _election_parties()
-		return other_party and candidates.has(candidate) and candidates.size() > 1
 	if card_type == CardPresets.EPIC_ORGANIZATION:
 		return has_province(target_province) and organization_level(target_province, peer_id) == GameRules.ORG_MAX_LEVEL
 	if card_type == CardPresets.REPUTATION_CARD_TYPE:
@@ -1927,8 +1921,7 @@ func expected_province_shares(province_id: String) -> Dictionary:
 	return _expected_province_shares(province_id, _election_parties())
 
 func _election_parties() -> Array:
-	var parties := _vb_parties()
-	return parties if election_barriers.is_empty() else parties.filter(func(pid): return not election_barriers.has(pid))
+	return _vb_parties()
 
 func _expected_province_shares(province_id: String, parties: Array) -> Dictionary:
 	var shares := ElectionModel.voter_shares(_vb_province_state(province_id, parties), parties, {})
@@ -2008,7 +2001,7 @@ func projection_all(viewer: int = -1) -> Dictionary:
 func _group_profiles() -> Dictionary:
 	var result := {}
 	for peer_id in party_ids():
-		if PartyManager.is_independent(peer_id) or election_barriers.has(peer_id):
+		if PartyManager.is_independent(peer_id):
 			continue
 		result[peer_id] = effective_groups(peer_id)
 	return result
@@ -2056,7 +2049,7 @@ func election_trend(pid: int) -> String:
 const OLD_CARD_TYPES := {"mana_bonusu": "bagis_kampanyasi", "mana_bonusu_guclu": "bagis_kampanyasi", "bagis_kampanyasi_guclu": "bagis_kampanyasi"}
 ## Oyundan kaldırılan kartlar: eski kayıttaki ellerden düşer (0.0.232: bonus kart).
 ## 0.0.356: teşkilat bonusu ve yerel örgütlenme kartları kaldırıldı.
-const REMOVED_CARD_TYPES := ["bonus_kart", "teskilat_bonusu", "yerel_orgutlenme"]
+const REMOVED_CARD_TYPES := ["bonus_kart", "teskilat_bonusu", "yerel_orgutlenme", "parti_engeli"]
 const PLAYER_HIDDEN_LOG_KINDS := ["bagis_kampanyasi"]
 
 ## fx: haritadaki hamle animasyonunun ayrıntısı (yatırım kademesi, teşkilat
@@ -2144,8 +2137,6 @@ func init_game() -> void:
 	round_number = 1
 	last_election_round = 0
 	elections_held = 0
-	election_barriers = {}
-	barred_last_election = {}
 	last_election_was_early = false
 	last_vote_shares = {}
 	last_seats = {}
@@ -2234,8 +2225,6 @@ func abandon_game() -> void:
 	round_number = 1
 	last_election_round = 0
 	elections_held = 0
-	election_barriers = {}
-	barred_last_election = {}
 	last_election_was_early = false
 	last_vote_shares = {}
 	last_seats = {}
@@ -2577,11 +2566,6 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 			var moved := _redistribute_rebellion(peer_id, target_peer_id)
 			_event_message = L.t("%s iç karışıklık nedeniyle destek kaybetti. %d milletvekili diğer partilere dağıldı.") % [_party_name(target_peer_id), moved]
 			return moved > 0
-		CardPresets.PARTY_BARRIER:
-			var pid := party_of(target_peer_id)
-			_national_cache_frame = -1
-			election_barriers[pid] = true
-			_event_message = L.t("%s bir sonraki seçime katılamayacak.") % _party_name(pid)
 		CardPresets.EPIC_ORGANIZATION:
 			_set_organization_level(peer_id, target_province, GameRules.ORG_EPIC_LEVEL)
 			_card_fx = {"level": GameRules.ORG_EPIC_LEVEL}
@@ -3574,7 +3558,7 @@ func _vb_province_state(province_id: String, parties: Array) -> Dictionary:
 	var protected_parties: Array = []
 	for gi in VB_GROUPS:
 		electorate += _vb_count(pi, gi)
-	var all_parties := parties if election_barriers.is_empty() else _vb_parties()
+	var all_parties := parties
 	for pid in all_parties:
 		var n := 0.0
 		if voter_base.has(pid):
@@ -3776,7 +3760,7 @@ func _redistribute_rebellion(actor: int, target: int) -> int:
 	var seats := mini(int(last_seats.get(victim, 0)), maxi(1, roundi(wanted * steal_efficiency(actor))))
 	var weights := {}
 	for pid in _vb_parties():
-		if pid != victim and (not barred_last_election.has(pid) or has_seats(int(pid))):
+		if pid != victim:
 			weights[pid] = maxf(0.001, group_closeness(victim, int(pid)))
 	if weights.is_empty():
 		return 0
@@ -4182,12 +4166,7 @@ func _hold_election(finished_round: int, early: bool) -> void:
 	var result := ElectionModel.compute(groups, _province_seat_counts, province_voters(),
 		MultiplayerManager.election_threshold, _election_rng(finished_round), vb_election_state())
 	_add_independent_seats(result, groups)
-	barred_last_election = election_barriers.duplicate()
-	election_barriers.clear()
 	_national_cache_frame = -1
-	for pid in barred_last_election:
-		result["seats"][pid] = 0
-		result["vote_shares"][pid] = 0.0
 	# Fesihten kalan Bağımsızlar bloğu seçimle dağılır (aşağıda sonuçlar yazılınca).
 	if PartyManager.parties.has(PartyManager.BLOC_ID):
 		PartyManager.parties.erase(PartyManager.BLOC_ID)
@@ -4225,8 +4204,7 @@ func _hold_election(finished_round: int, early: bool) -> void:
 	# hediye kart). Paket yeri doluysa (3 paket) paketten yararlanılamaz.
 	last_election_packs.clear()
 	for peer_id in turn_order:
-		if not barred_last_election.has(party_of(peer_id)):
-			funds[peer_id] = funds_of(peer_id) + float(GameRules.ELECTION_FUNDS_BONUS)
+		funds[peer_id] = funds_of(peer_id) + float(GameRules.ELECTION_FUNDS_BONUS)
 		if is_party_member(peer_id) or pack_count(peer_id) >= MAX_PACKS:
 			continue
 		if not inventories.has(peer_id):
@@ -4636,7 +4614,7 @@ func _rekey_party(old_id: int, new_id: int, new_member: int) -> void:
 	if voter_base.has(old_id):
 		voter_base[new_id] = voter_base[old_id]
 		voter_base.erase(old_id)
-	for table in [election_barriers, barred_last_election, populism, turmoil, law_rounds,
+	for table in [populism, turmoil, law_rounds,
 			miting_fatigue, election_groups,
 			national_list, last_seats, election_seats, last_vote_shares, previous_vote_shares]:
 		if table.has(old_id):
@@ -4687,8 +4665,6 @@ func _pack_state(include_results: bool) -> Dictionary:
 		"turn_time_left": _turn_time_left,
 		"last_election_round": last_election_round,
 		"elections_held": elections_held,
-		"election_barriers": election_barriers,
-		"barred_last_election": barred_last_election,
 		"early": last_election_was_early,
 		"vote_shares": last_vote_shares,
 		"credibility": credibility,
@@ -4758,8 +4734,6 @@ func _apply_state(state: Dictionary) -> void:
 	_turn_time_synced = float(state["turn_time_left"])
 	last_election_round = int(state["last_election_round"])
 	elections_held = int(state.get("elections_held", 0))
-	election_barriers = state.get("election_barriers", {})
-	barred_last_election = state.get("barred_last_election", {})
 	last_election_was_early = bool(state["early"])
 	last_vote_shares = state["vote_shares"]
 	credibility = state.get("credibility", {})

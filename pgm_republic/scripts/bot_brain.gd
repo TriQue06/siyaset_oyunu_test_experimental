@@ -719,13 +719,6 @@ static func choose_play(bot: int) -> Dictionary:
 
 static func _evaluate(bot: int, card_type: String) -> Dictionary:
 	match card_type:
-		CardPresets.PARTY_BARRIER:
-			var targets := CardManager.party_ids().filter(func(pid): return CardManager.can_play_card(bot, card_type, int(pid)))
-			if targets.is_empty():
-				return {}
-			var seats := _seats()
-			targets.sort_custom(func(a, b): return int(seats.get(a, 0)) > int(seats.get(b, 0)))
-			return {"score": 4.0, "peer": targets[0], "province": ""}
 		CardPresets.EPIC_ORGANIZATION:
 			var provinces := CardManager.province_voters().keys().filter(func(id): return CardManager.can_play_card(bot, card_type, -1, String(id)))
 			if provinces.is_empty():

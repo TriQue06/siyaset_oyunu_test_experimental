@@ -37,10 +37,9 @@ func _initialize() -> void:
 	cm.log_event("%s hakkında ikinci bir kaset yayıldı." % pm.data_of(ids[2]).get("name"), int(ids[2]), "", "kaset")
 	cm.log_event("%s'da iç karışıklık çıktı." % pm.data_of(ids[3]).get("name"), int(ids[3]), "", "parti_ici_karisiklik")
 	cm.log_event("%s iç karışıklık nedeniyle destek kaybetti." % pm.data_of(ids[0]).get("name"), int(ids[0]), "", "isyan")
-	cm.barred_last_election = {cm.party_of(int(ids[4])): true}
 	var EB = load("res://scripts/election_briefing.gd")
 	var items: Dictionary = EB.collect()
-	check("dort tur olay toplandi", items.size() == 4 and (items["kaset"] as Array).size() == 2, str(items.keys()))
+	check("dort tur olay toplandi", items.size() == 3 and (items["kaset"] as Array).size() == 2, str(items.keys()))
 	var scene: Node = (load("res://scenes/GameScreen.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	for i in 40:

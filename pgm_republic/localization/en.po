@@ -6303,3 +6303,15 @@ msgstr "Government approval %s%% (%s)."
 
 msgid "Hükümeti düşürmek için meclisten oylama isteyebilirsin. EVET diyen vekiller HAYIR diyenlerden fazlaysa hükümet düşer."
 msgstr "You can call a parliamentary vote to bring down the government. If YES seats outnumber NO seats, the government falls."
+
+msgid "Kemik (3)"
+msgstr "Core (3)"
+
+msgid "Bağlı (2)"
+msgstr "Loyal (2)"
+
+msgid "Yeni (1)"
+msgstr "New (1)"
+
+msgid "halka: seçmen seviyeleri"
+msgstr "ring: voter levels"

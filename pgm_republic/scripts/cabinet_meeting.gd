@@ -446,10 +446,19 @@ func _build_reveal() -> void:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(gap)
 	var picks: Dictionary = result.get("picks", {})
-	for pid in picks.keys():
-		var chip := _party_chip(int(pid), "", false, true)
-		head.add_child(chip)
-		_party_chips[int(pid)] = chip
+	# 0.0.362: muhalefet kimin ne verdiğini görmez: jetonlar tek "Hükümet"
+	# çipinden, grup renginde uçar.
+	if picks.has(CardManager.party_of(multiplayer.get_unique_id())):
+		for pid in picks.keys():
+			var chip := _party_chip(int(pid), "", false, true)
+			head.add_child(chip)
+			_party_chips[int(pid)] = chip
+	else:
+		var gov_chip := PanelContainer.new()
+		UiSkin.apply_style(gov_chip, "panel", UiSkin.flat(Color(1, 1, 1, 0.12), 18))
+		gov_chip.add_child(UiTheme.mono_label(L.t("HÜKÜMET"), 13, UiTheme.WOOD_TEXT, true))
+		head.add_child(gov_chip)
+		_party_chips[-1] = gov_chip
 	box.add_child(head)
 	for axis in result.get("axes", []):
 		var row := RevealRow.new()
@@ -477,6 +486,7 @@ func _play_reveal(result: Dictionary) -> void:
 	var picks: Dictionary = result.get("picks", {})
 	var parties: Array = picks.keys()
 	parties.sort()
+	var partner := picks.has(CardManager.party_of(multiplayer.get_unique_id()))
 	for i in _reveal_rows.size():
 		if not is_inside_tree() or _closing:
 			return
@@ -487,14 +497,24 @@ func _play_reveal(result: Dictionary) -> void:
 			await get_tree().create_timer(0.15).timeout
 		# Jetonlar parti çiplerinden uçlara.
 		var flights := 0
-		for pid in parties:
-			var by: Array = (axis.get("by", {}) as Dictionary).get(pid, [0, 0])
+		if partner:
+			for pid in parties:
+				var by: Array = (axis.get("by", {}) as Dictionary).get(pid, [0, 0])
+				for side in 2:
+					for k in int(by[side]):
+						if _skip:
+							row.add_token(side, _party_color(int(pid)))
+							continue
+						_fly_token(int(pid), row, side, flights * 0.04)
+						flights += 1
+		else:
 			for side in 2:
-				for k in int(by[side]):
+				var group := String(axis["a"] if side == 0 else axis["b"])
+				for k in int(axis["pa"] if side == 0 else axis["pb"]):
 					if _skip:
-						row.add_token(side, _party_color(int(pid)))
+						row.add_token(side, VoterGroups.color(group))
 						continue
-					_fly_token(int(pid), row, side, flights * 0.04)
+					_fly_token(-1, row, side, flights * 0.04, VoterGroups.color(group))
 					flights += 1
 		if not _skip and flights > 0:
 			await get_tree().create_timer(0.45 + flights * 0.04).timeout
@@ -516,10 +536,10 @@ func _play_reveal(result: Dictionary) -> void:
 		AudioManager.play("paper_slap")
 	_animating = false
 
-func _fly_token(pid: int, row: RevealRow, side: int, delay: float) -> void:
+func _fly_token(pid: int, row: RevealRow, side: int, delay: float, color = null) -> void:
 	var chip: Control = _party_chips.get(pid)
 	var token := Token.new()
-	token.color = _party_color(pid)
+	token.color = _party_color(pid) if color == null else color
 	token.size = Vector2(18, 18)
 	token.top_level = true
 	token.z_index = 130

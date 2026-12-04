@@ -2086,5 +2086,9 @@
 "Hükümetin hedefi: %s.": "Government targets: %s.",
 "Kabinede kararsızlık: %s (iki taraftan da oy kaybı).": "Cabinet indecision: %s (votes lost on both sides).",
 "Hükümet onayı %%%s (%s).": "Government approval %s%% (%s).",
-"Hükümeti düşürmek için meclisten oylama isteyebilirsin. EVET diyen vekiller HAYIR diyenlerden fazlaysa hükümet düşer.": "You can call a parliamentary vote to bring down the government. If YES seats outnumber NO seats, the government falls."
+"Hükümeti düşürmek için meclisten oylama isteyebilirsin. EVET diyen vekiller HAYIR diyenlerden fazlaysa hükümet düşer.": "You can call a parliamentary vote to bring down the government. If YES seats outnumber NO seats, the government falls.",
+"Kemik (3)": "Core (3)",
+"Bağlı (2)": "Loyal (2)",
+"Yeni (1)": "New (1)",
+"halka: seçmen seviyeleri": "ring: voter levels"
 }

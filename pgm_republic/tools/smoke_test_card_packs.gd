@@ -28,7 +28,7 @@ func _initialize() -> void:
 	check(not cm.shop_cards(me).has("populizm") and cm.shop_price("karalama") == 15.0, "fixed single-card prices")
 	for pack_id in cards.PACK_ORDER:
 		var pack: Dictionary = cards.PACKS[pack_id]
-		for weights in pack["slots"] + [pack["bonus"]]:
+		for weights in pack["slots"] + ([pack["bonus"]] if pack.has("bonus") else []):
 			var total_weight := 0
 			for weight in weights:
 				total_weight += int(weight)
@@ -38,7 +38,7 @@ func _initialize() -> void:
 			var draws: Array = []
 			cm._open_pack(me, pack_id, draws, PackedStringArray())
 			var slots: Array = cards.PACKS[pack_id]["slots"]
-			var valid := draws.size() >= slots.size() and draws.size() <= slots.size() + 1
+			var valid := draws.size() >= slots.size() and draws.size() <= slots.size() + (1 if cards.PACKS[pack_id].has("bonus") else 0)
 			for draw_index in draws.size():
 				var tier: int = cards.rarity(draws[draw_index]["card"])
 				var weights: Array = slots[draw_index] if draw_index < slots.size() else cards.PACKS[pack_id]["bonus"]
@@ -48,6 +48,7 @@ func _initialize() -> void:
 				break
 	check(true, "pack slot rolls exercised")
 	check(cards.PACKS["guclu_paket"]["bonus"] == [25, 40, 25, 10], "strong pack bonus odds")
+	check(not cards.PACKS[cards.PACK_BASIC].has("bonus"), "0.0.362: basic pack gives exactly one card")
 	check(cards.PACKS["mistik_paket"]["slots"] == [[25, 40, 25, 10], [25, 40, 25, 10]], "mystic guaranteed card odds")
 	for card_type in cards.PACK_ORDER + [cards.EPIC_ORGANIZATION, cards.PARTY_BARRIER]:
 		check(cards.has_full_art(card_type), card_type + " uses its supplied art")

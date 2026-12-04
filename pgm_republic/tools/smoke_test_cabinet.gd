@@ -132,6 +132,27 @@ func _initialize() -> void:
 	GameRules.set_election_anchor(1)
 	cm._finish_round()
 	check("seçimsiz yeni tur başında toplantı açılır", cm.cabinet_stage() == "open", "tur %d" % cm.round_number)
+	cm._close_cabinet()
+	# 0.0.362: başbakanın partisi 2. sıradaysa toplantı onun sırasında açılır.
+	new_game()
+	cm.invest_requests = {}
+	cm.disaster["active"] = {}
+	cm.early_election_pending = false
+	cm.turn_order = [3, 1, 2]
+	cm.current_turn_index = 0  # tur sonunda sıra başa sarmış
+	cm.round_number = 2
+	cm.last_election_round = 1
+	GameRules.set_election_anchor(1)
+	cm._finish_round()
+	check("başbakan 2. sırada: tur başında toplantı yok", cm.cabinet_stage() == "" and cm.current_turn_peer_id() == 3,
+		"%s sıra %d tur %d borç %d" % [cm.cabinet_stage(), cm.current_turn_peer_id(), cm.round_number, cm._cabinet_due_round])
+	cm._advance_turn()
+	await process_frame
+	check("sıra başbakana gelince toplantı açılır", cm.cabinet_stage() == "open" and cm.current_turn_peer_id() == 1)
+	cm._close_cabinet()
+	cm._advance_turn()
+	await process_frame
+	check("aynı turda ikinci toplantı yok", cm.cabinet_stage() == "")
 
 	print("=== 3) GÖREV ONAYI ===")
 	new_game()

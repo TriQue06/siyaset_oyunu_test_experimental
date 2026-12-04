@@ -70,7 +70,7 @@ const PACK_BASIC := "temel_paket"
 const PACK_ORDER := [PACK_BASIC, "guclu_paket", "mistik_paket"]
 const PACKS := {
 	PACK_BASIC: {"title": "Temel Paket", "price": 15.0, "color": Color("89583b"),
-		"slots": [[75, 20, 5, 0]], "bonus": [50, 30, 15, 5]},
+		"slots": [[75, 20, 5, 0]]},  # 0.0.362: bonus kart yok, tek kart
 	"guclu_paket": {"title": "Güçlü Paket", "price": 30.0, "color": Color("297bc3"),
 		"slots": [[50, 30, 15, 5], [50, 30, 15, 5]], "bonus": [25, 40, 25, 10]},
 	"mistik_paket": {"title": "Mistik Paket", "price": 45.0, "color": Color("884bbb"),
@@ -93,7 +93,8 @@ func pack_details(pack_id: String) -> String:
 	var slots: Array = pack["slots"]
 	for i in slots.size():
 		lines.append(L.t("Kart %d") % (i + 1) + " · " + _pack_odds(slots[i]))
-	lines.append(L.t("Bonus kart (%50)") + " · " + _pack_odds(pack["bonus"]))
+	if pack.has("bonus"):
+		lines.append(L.t("Bonus kart (%50)") + " · " + _pack_odds(pack["bonus"]))
 	return "\n".join(lines)
 
 func _pack_odds(weights: Array) -> String:

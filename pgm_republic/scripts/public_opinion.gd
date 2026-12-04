@@ -144,13 +144,15 @@ const ORG_ACTION_MULT := [1.0, 1.5, 1.5, 2.0]  # Miting dışındaki il hamleler
 ## Sunan parti: hedef grupta +GAIN (kabul edilirse PASSED, edilmezse/meclis
 ## yokken vaat olarak REJECTED); karşıt grupta GAIN × grubun law_backlash'ı kadar kayıp.
 ## (0.0.213: yüzde hitap ölçeğinde, mitinge oranla.)
-const LAW_GROUP_GAIN_PASSED := 3.4
-const LAW_GROUP_GAIN_REJECTED := 1.15
+## 0.0.362: bütün grup yasası etkileri iki katı; karşıt gruptan giden seçmen
+## gelenle BİREBİR (5 işçi gelirse 5 işveren gider; "5 kazan 3 kaybet" yalnız mitingde).
+const LAW_GROUP_GAIN_PASSED := 6.8
+const LAW_GROUP_GAIN_REJECTED := 2.3
 ## Oy veren parti (genel başkanın oyu): EVET → hedef grupta +YES, karşıtta
 ## YES × backlash kayıp; HAYIR → karşıt grupta +NO, hedefte NO × backlash
 ## kayıp; çekimser etkisiz.
-const LAW_VOTE_YES_GAIN := 0.55
-const LAW_VOTE_NO_GAIN := 0.45
+const LAW_VOTE_YES_GAIN := 1.1
+const LAW_VOTE_NO_GAIN := 0.9
 ## İktidar partisi muhalefetin yasasına EVET: gündemi kaptırdı (ulusal puan).
 const LAW_GOV_YES_ON_OPPOSITION := -1.0
 ## KOALİSYON UYUMU (ulusal puan, kısmi): başbakanın partisinin yasasına ortak

@@ -974,7 +974,20 @@ func skip_cabinet_reveal() -> void:
 	if _is_authority() and cabinet_stage() == "reveal" and MultiplayerManager.players.size() - MultiplayerManager.bot_ids().size() <= 1:
 		_close_cabinet()
 
-## Host, yeni turun başında: hükümet görevdeyse toplantıyı açar.
+## 0.0.362: toplantı tur başında değil, SIRA BAŞBAKANIN PARTİSİNE GELİNCE
+## açılır (başbakan nadiren 2. ya da 3. sıradaki partiden olabilir). Seçimsiz
+## her yeni turda borç yazılır; o turda başbakanın sırası gelmezse düşer.
+var _cabinet_due_round := -1
+
+func _maybe_open_cabinet() -> void:
+	if not _is_authority() or _cabinet_due_round != round_number or cabinet_stage() != "":
+		return
+	if GovernmentManager.main_gov_peer_id == -1 or party_of(current_turn_peer_id()) != GovernmentManager.main_gov_peer_id:
+		return
+	_cabinet_due_round = -1
+	_open_cabinet()
+
+## Host, sıra başbakana gelince: hükümet görevdeyse toplantıyı açar.
 func _open_cabinet() -> void:
 	cabinet = {}
 	_cabinet_picks = {}
@@ -2102,6 +2115,7 @@ func init_game() -> void:
 	cabinet = {}
 	last_cabinet = {}
 	_cabinet_picks = {}
+	_cabinet_due_round = -1
 	for peer_id in MultiplayerManager.players.keys():
 		inventories[peer_id] = []
 		funds[peer_id] = GameRules.FUNDS_START
@@ -2279,7 +2293,7 @@ func _pick_pack_card(peer_id: int, rarity_weights: Array) -> String:
 func _open_pack(peer_id: int, pack_id: String, draws: Array, messages: PackedStringArray, append: bool = false) -> void:
 	var pack: Dictionary = CardPresets.PACKS[pack_id]
 	var slots: Array = pack["slots"].duplicate()
-	if _rng.randf() < 0.5:
+	if pack.has("bonus") and _rng.randf() < 0.5:
 		slots.append(pack["bonus"])
 	for slot in slots:
 		if card_count(peer_id) >= MAX_HAND_SIZE:
@@ -2840,7 +2854,7 @@ func apply_law_result(proposer: int, law_type: String, votes: Dictionary, passed
 			GovernmentManager.VOTE_NO:
 				changes.append({"peer": voter_party, "group": opposite, "amount": _own_effect(voter_party, PublicOpinion.LAW_VOTE_NO_GAIN)})
 				changes.append({"peer": voter_party, "group": group, "amount": _own_effect(voter_party, -PublicOpinion.LAW_VOTE_NO_GAIN * backlash)})
-	_shift_groups(changes)
+	_shift_groups(changes, LAW_OPPOSITE_LOSS)
 	# KOALİSYON UYUMU: başbakanın partisinin yasasına hükümet ortağının oyu
 	# ulusal puana yansır (kısmi).
 	var pm_party := GovernmentManager.main_gov_peer_id
@@ -3153,6 +3167,11 @@ const NATIONAL_PROMOTE := [0.15, 0.05]
 ## (kararsızlaşır). İstisna yok: kriz, teşkilat ya da il büyüklüğü oranı
 ## değiştirmez. (0.0.268–0.0.299: birebir, seçmen yalnız bir seviye düşüyordu.)
 const OPPOSITE_LOSS := 3.0 / 5.0
+## GRUP YASASI (0.0.362): karşıt gruptan giden seçmen gelenle birebir.
+const LAW_OPPOSITE_LOSS := 1.0
+## KEMİK KİTLE (0.0.362): 3. seviye seçmenin çalınması ve seviye düşmesi
+## bu kadarına iner (yaklaşık üç kat zor kaybedilir).
+const VB_CORE_HOLD := 0.35
 ## Teşkilat kendi seçmeninin seviye düşüşünü bu oranda azaltır (seviye 0, 1, 2).
 const VB_ORG_SHIELD := [0.0, 0.3, 0.55]
 ## İL BÜYÜKLÜĞÜ (0.0.232): seviye ATLAMA hızı ilin vekil sayısıyla TERS, seviye
@@ -3309,9 +3328,9 @@ func _vb_press_rivals(pid: int, pi: int, gi: int, pressure: float, steal: Array,
 		var d2 := minf(arr[i + 1], left * float(demote[0]) * (1.0 - shield) * size)
 		arr[i + 1] -= d2
 		arr[i] += d2
-		var s3 := minf(arr[i + 2], left * float(steal[2]) * (1.0 - shield))
+		var s3 := minf(arr[i + 2], left * float(steal[2]) * (1.0 - shield) * VB_CORE_HOLD)
 		arr[i + 2] -= s3
-		var d3 := minf(arr[i + 2], left * float(demote[1]) * (1.0 - shield) * size)
+		var d3 := minf(arr[i + 2], left * float(demote[1]) * (1.0 - shield) * size * VB_CORE_HOLD)
 		arr[i + 2] -= d3
 		arr[i + 1] += d3
 		voter_base[other] = arr
@@ -3351,7 +3370,7 @@ func _vb_demote_own(pid: int, pi: int, gi: int, amount: float, shielded: bool = 
 	var frac := minf(1.0, amount / total)
 	var m1 := arr[i] * frac
 	var m2 := arr[i + 1] * frac
-	var m3 := arr[i + 2] * frac
+	var m3 := arr[i + 2] * frac * VB_CORE_HOLD
 	arr[i] += m2 - m1
 	arr[i + 1] += m3 - m2
 	arr[i + 2] -= m3
@@ -3396,13 +3415,13 @@ func _vb_opposite(gi: int) -> int:
 ## zıt gruptaki kendi seçmeni partiyi bırakır (önce 1. seviye, sonra 2., 3.).
 ## Zıt grupta o ilde seçmen yoksa kayıp yok. Teşkilat kalkanı ve il büyüklüğü
 ## uygulanmaz.
-func _vb_opposite_loss(pid: int, pi: int, gi: int, gained: float) -> void:
+func _vb_opposite_loss(pid: int, pi: int, gi: int, gained: float, ratio: float = OPPOSITE_LOSS) -> void:
 	var oi := _vb_opposite(gi)
 	if oi < 0 or gained <= 0.0 or not voter_base.has(pid):
 		return
 	var arr: PackedFloat32Array = voter_base[pid]
 	var i := _vb_i(pi, oi, 0)
-	var lose := gained * OPPOSITE_LOSS
+	var lose := gained * ratio
 	for level in VB_LEVELS:
 		var take := minf(arr[i + level], lose)
 		arr[i + level] -= take
@@ -3485,7 +3504,8 @@ func _vb_invest(province_id: String, parts: Dictionary, scale: float) -> float:
 ## grubun seçmeninin yaklaşık amount × NATIONAL_PULL_MULT yüzdesine denk gelir.
 ## amount < 0: kendi seçmeninden o kadarı bir seviye düşer. promote: [r1, r2].
 ## Dönüş: grubun ülke geneli payındaki değişim (puan).
-func _vb_national_group(pid: int, group: String, amount: float, promote: Array = NATIONAL_PROMOTE, opposite: bool = true) -> float:
+func _vb_national_group(pid: int, group: String, amount: float, promote: Array = NATIONAL_PROMOTE, opposite: bool = true,
+		loss_ratio: float = OPPOSITE_LOSS) -> float:
 	_vb_ensure()
 	var gi := VoterGroups.GROUP_IDS.find(group)
 	if gi < 0 or not voter_base.has(pid):
@@ -3495,7 +3515,7 @@ func _vb_national_group(pid: int, group: String, amount: float, promote: Array =
 		if amount > 0.0:
 			var got := _vb_pull(pid, pi, gi, _vb_count(pi, gi) * amount / 100.0 * NATIONAL_PULL_MULT, NATIONAL_STEAL, NATIONAL_DEMOTE)
 			if opposite:
-				_vb_opposite_loss(pid, pi, gi, got)
+				_vb_opposite_loss(pid, pi, gi, got, loss_ratio)
 			_vb_promote(pid, pi, gi, float(promote[0]), float(promote[1]))
 		elif amount < 0.0:
 			_vb_demote_own(pid, pi, gi, _vb_cell(voter_base[pid], pi, gi) * -amount / 100.0 * NATIONAL_PULL_MULT)
@@ -3597,7 +3617,7 @@ func _vb_unpack(data) -> void:
 ## pozitif değer grubun ülke genelindeki seçmeninden çeker (zıt grupta yarısı
 ## kadar seviye kaybı otomatik); aynı partinin aynı listedeki zıt grup EKSİSİ
 ## bu yüzden atlanır. Bağımsızlar eski hitap hesabıyla.
-func _shift_groups(changes: Array) -> Array:
+func _shift_groups(changes: Array, loss_ratio: float = OPPOSITE_LOSS) -> Array:
 	var positive := {}
 	for change in changes:
 		if float(change["amount"]) > 0.0:
@@ -3612,7 +3632,7 @@ func _shift_groups(changes: Array) -> Array:
 			continue
 		if amount < 0.0 and positive.has("%d|%s" % [pid, VoterGroups.opposite(group)]):
 			continue
-		result.append({"peer": pid, "group": group, "delta": _vb_national_group(pid, group, amount)})
+		result.append({"peer": pid, "group": group, "delta": _vb_national_group(pid, group, amount, NATIONAL_PROMOTE, true, loss_ratio)})
 	return result
 
 ## Tur sonu: miting yorgunluğu söner.
@@ -3847,6 +3867,8 @@ func _grant_turn_income() -> void:
 	if not inventories.has(peer_id):
 		inventories[peer_id] = []
 	_grant_turn_pack(peer_id)
+	if _cabinet_due_round == round_number:
+		_maybe_open_cabinet.call_deferred()
 
 ## Sıra geliri: temel gelir, teşkilat ve oy gelirleri.
 func turn_income(peer_id: int) -> float:
@@ -4120,9 +4142,10 @@ func _finish_round() -> void:
 		_hold_election(finished_round, false)
 	else:
 		_decay_opinion()
+		_cabinet_due_round = round_number
 		_begin_round_turn()
 		_push_state({"type": "round"})
-		_open_cabinet()
+		_maybe_open_cabinet()
 	_schedule_agenda()
 
 ## SEÇİM (0.0.284): sandıkta yalnız seçmen tabanı sayılır (bkz. ElectionModel):

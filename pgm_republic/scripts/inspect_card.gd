@@ -230,17 +230,21 @@ static func fill_party(box: VBoxContainer, peer_id: int, on_close: Callable) -> 
 	box.add_child(_section(L.t("Sandık"), L.t("ülke geneli")))
 	box.add_child(_party_ballot(pid, me, color))
 
-	box.add_child(_section(L.t("Seçmen grupları"), L.t("halka: sadık seçmen")))
+	box.add_child(_section(L.t("Seçmen grupları"), L.t("halka: seçmen seviyeleri")))
 	var votes := CardManager.group_vote_estimates(pid)
 	var levels := CardManager.group_level_shares(pid)
-	var rings := {}
+	# 0.0.362: halka partinin o gruptaki seçmenini seviyelerine böler
+	# (koyu kemik kitle, grup rengi bağlı, açık yeni seçmen).
+	var splits := {}
 	for group in VoterGroups.GROUP_IDS:
 		var parts: Array = levels.get(group, [])
 		var total := 0.0
 		for v in parts:
 			total += float(v)
-		rings[group] = float(parts[2]) / total * 100.0 if parts.size() == 3 and total > 0.0 else 0.0
-	box.add_child(_tokens(votes, rings))
+		if parts.size() == 3 and total > 0.0:
+			splits[group] = [float(parts[0]) / total, float(parts[1]) / total, float(parts[2]) / total]
+	box.add_child(_tokens(votes, {}, splits))
+	box.add_child(_level_legend())
 
 ## SON SEÇİM ve SON ANKET (oyuncunun anket kartı; yoksa boş kutu).
 static func _party_ballot(pid: int, me: int, color: Color) -> Control:
@@ -433,7 +437,7 @@ static func _card() -> PanelContainer:
 	return panel
 
 ## Sekiz grup jetonu: halka (ring %) ve altında yüzde (values) ile ad.
-static func _tokens(values: Dictionary, rings: Dictionary) -> Control:
+static func _tokens(values: Dictionary, rings: Dictionary, splits: Dictionary = {}) -> Control:
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", int(d(6)))
@@ -447,6 +451,7 @@ static func _tokens(values: Dictionary, rings: Dictionary) -> Control:
 		var ring := RingToken.new()
 		ring.group = String(group)
 		ring.value = float(rings.get(group, 0.0)) / 100.0
+		ring.levels = splits.get(group, [])
 		ring.custom_minimum_size = Vector2(d(62), d(62))
 		ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(ring)
@@ -456,6 +461,29 @@ static func _tokens(values: Dictionary, rings: Dictionary) -> Control:
 		col.add_child(name)
 		grid.add_child(col)
 	return grid
+
+## Seviye halkasının açıklaması: üç ton, yazıyla.
+static func _level_legend() -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", int(d(10)))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var base := Color("8A7A62")
+	var items := [[L.t("Kemik (3)"), RingToken.shade(base, 2)], [L.t("Bağlı (2)"), RingToken.shade(base, 1)],
+		[L.t("Yeni (1)"), RingToken.shade(base, 0)]]
+	for item in items:
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override("separation", int(d(4)))
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sw := ColorRect.new()
+		sw.color = item[1]
+		sw.custom_minimum_size = Vector2(d(12), d(12))
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pair.add_child(sw)
+		pair.add_child(_lbl(String(item[0]), 11, UiTheme.TEXT_MUTED, false))
+		row.add_child(pair)
+	return row
 
 static func _delta(value: float, decimals: int) -> Label:
 	var text := ("+" if value > 0.0 else ("−" if value < 0.0 else "±")) + String.num(absf(value), decimals).replace(".", ",")
@@ -623,6 +651,16 @@ class SeatPips extends Control:
 class RingToken extends Control:
 	var group := ""
 	var value := 0.0
+	## 0.0.362: [1., 2., 3. seviye] payları (toplam 1); doluysa halka seviyelere bölünür.
+	var levels: Array = []
+
+	static func shade(color: Color, level: int) -> Color:
+		match level:
+			0:
+				return color.lightened(0.5)
+			2:
+				return color.darkened(0.5)
+		return color
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -636,7 +674,17 @@ class RingToken extends Control:
 		var r := minf(size.x, size.y) * 0.5
 		draw_circle(c + Vector2(0, UiTheme.d(3)), r, UiTheme.CARD_LIP, true, -1.0, true)
 		draw_circle(c, r, UiTheme.SLOT, true, -1.0, true)
-		if value > 0.0:
+		if levels.size() == 3:
+			var width := UiTheme.d(10)
+			var start := -PI * 0.5
+			for level in [2, 1, 0]:
+				var part := clampf(float(levels[level]), 0.0, 1.0)
+				if part <= 0.001:
+					continue
+				draw_arc(c, r - width * 0.5, start, start + TAU * part, maxi(3, int(64 * part)),
+					shade(VoterGroups.color(group), level), width, true)
+				start += TAU * part
+		elif value > 0.0:
 			var width := UiTheme.d(9)
 			draw_arc(c, r - width * 0.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(value, 0.0, 1.0),
 				maxi(3, int(64 * value)), VoterGroups.color(group), width, true)

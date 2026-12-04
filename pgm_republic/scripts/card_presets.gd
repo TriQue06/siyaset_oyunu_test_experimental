@@ -503,7 +503,7 @@ func card_description(card_type: String) -> String:
 ## formüller kartta yazmaz; büyüklükler EffectWords ile sözcüğe çevrilir.
 func _card_effect_text(card_type: String) -> String:
 	match card_type:
-		EPIC_ORGANIZATION: return L.t("Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +8,5 milyon getirir.")
+		EPIC_ORGANIZATION: return L.t("Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +10 milyon getirir.")
 		REBELLION_CARD_TYPE: return L.t("Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır.")
 	if is_law_card(card_type):
 		return law_description(card_type)

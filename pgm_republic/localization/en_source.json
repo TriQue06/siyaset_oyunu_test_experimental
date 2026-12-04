@@ -1993,7 +1993,7 @@
 "Paketler": "Packs",
 "Tek kartlar": "Singles",
 "Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz.": "The chosen rival party cannot contest the next election or receive its election grant.",
-"Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +8,5 milyon getirir.": "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, your actions win more voters and the organization brings +8.5 million each turn.",
+"Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +10 milyon getirir.": "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, your actions win more voters and the organization brings +10 million each turn.",
 "Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır.": "A rival loses support. Some of its seats go to other parties based on voter affinity.",
 "%s iç karışıklık nedeniyle destek kaybetti. %d milletvekili diğer partilere dağıldı.": "%s lost support to unrest. %d seats went to other parties.",
 "%s bir sonraki seçime katılamayacak.": "%s cannot contest the next election.",

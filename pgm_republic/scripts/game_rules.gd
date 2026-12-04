@@ -97,7 +97,7 @@ static func set_max_rounds_override(last_round: int) -> void:
 ## (kayıt göçü için bkz. CardManager._apply_state); yatırımın ayrı hamle
 ## bedeli kaldırıldı, mitingin toplam bedeli MITING_FUNDS_COST oldu.
 const FUNDS_START := 0
-const FUNDS_PER_ROUND := 30
+const FUNDS_PER_ROUND := 25
 ## Hükümette görevi olan partiler dönemde 10 milyon ¤ fazla alır (iktidar avantajı).
 ## BEDEL YAZISI: ücretsiz hamleler her yerde "bedelsiz" diye geçer ("bedava"
 ## ya da "¤ 0 M" değil).
@@ -145,7 +145,7 @@ const EARLY_ELECTION_FUNDS_COST := 0
 ## Popülizm bir dönem sürer. Bağış kartı tek seferde kasaya para verir.
 const POPULISM_ROUNDS := 1
 const FUNDS_BONUS_AMOUNT := 25.0
-const ELECTION_FUNDS_BONUS := 12.5
+const ELECTION_FUNDS_BONUS := 2.5
 ## GÜNDEM (0.0.182'de kriz ile birleşti): ilk seçimden sonraki her tur bir
 ## SEÇMEN GRUBUNUN sıcak konusudur; art arda gelen gündemler farklı çiftlerden
 ## (işçi/işveren, genç/emekli, dindar/ilerici, özerkçi/milliyetçi) olur.
@@ -166,8 +166,8 @@ const LAW_PASS_SCORE_GOV := 5
 ## (2. seviye) ORG_UPGRADE_FUNDS_COST. Kademeli artan fiyat kaldırıldı.
 const ORG_FUNDS_COST := 5
 ## TEŞKİLAT GELİRİ: her ildeki teşkilat tur başında yerel bağış getirir
-## (0.0.327: 1. seviye +1,5, 2. seviye +5; 0.0.352: 3. seviye +8,5 milyon ¤).
-const ORG_INCOME := [0.0, 1.5, 5.0, 8.5]
+## (0.0.368: 1. seviye +2,5, 2. seviye +7,5, 3. seviye +10 milyon ¤).
+const ORG_INCOME := [0.0, 2.5, 7.5, 10.0]
 const ORG_UPGRADE_FUNDS_COST := 20
 
 ## Bu ildeki teşkilatı bir seviye ilerletmenin bedeli (current_level: şu anki

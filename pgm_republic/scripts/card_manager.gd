@@ -3901,7 +3901,7 @@ func org_cost_for(peer_id: int, province_id: String = "") -> float:
 	var level := organization_level(province_id, peer_id) if province_id != "" else 0
 	return GameRules.org_cost(level, org_count(peer_id))
 
-## Partinin teşkilatlarının sıra başı geliri (il başına 1. seviye +1,5 / 2. seviye +5 milyon).
+## Partinin teşkilatlarının sıra başı geliri (il başına 1. seviye +2,5 / 2. seviye +7,5 / 3. seviye +10 milyon).
 func org_income(peer_id: int) -> float:
 	var pid := party_of(peer_id)
 	var total := 0.0

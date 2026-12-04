@@ -6011,8 +6011,8 @@ msgstr "Singles"
 msgid "Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz."
 msgstr "The chosen rival party cannot contest the next election or receive its election grant."
 
-msgid "Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +8,5 milyon getirir."
-msgstr "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, your actions win more voters and the organization brings +8.5 million each turn."
+msgid "Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +10 milyon getirir."
+msgstr "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, your actions win more voters and the organization brings +10 million each turn."
 
 
 

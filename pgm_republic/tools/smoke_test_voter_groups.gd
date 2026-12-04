@@ -425,7 +425,7 @@ func _initialize() -> void:
 	print("")
 	print("=== 10) YENI KARTLAR VE KURALLAR ===")
 	new_game({1: groups(["isveren", "dindar"]), 2: groups(["isci", "ilerici"])})
-	check("temel sira geliri 30", GameRules.FUNDS_PER_ROUND == 30)
+	check("temel sira geliri 25", GameRules.FUNDS_PER_ROUND == 25)
 	check("yasa gecirmek +5 puan", cm.law_pass_score(false) == 5 and cm.law_pass_score(true) == 5)
 	check("bakanlik +1, yardimcilik +2, basbakanlik +3", GovernmentPresets.MINISTRY_POINTS == 1 \
 		and GovernmentPresets.DEPUTY_PM_POINTS == 2 and GovernmentPresets.PM_POINTS == 3)

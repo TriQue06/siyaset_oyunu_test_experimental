@@ -235,6 +235,7 @@ static func fill_party(box: VBoxContainer, peer_id: int, on_close: Callable) -> 
 	var levels := CardManager.group_level_shares(pid)
 	# 0.0.362: halka partinin o gruptaki seçmenini seviyelerine böler
 	# (koyu kemik kitle, grup rengi bağlı, açık yeni seçmen).
+	# 0.0.363: renkli kısım grubun oylarındaki pay kadar, kalanı beyaz.
 	var splits := {}
 	for group in VoterGroups.GROUP_IDS:
 		var parts: Array = levels.get(group, [])
@@ -243,7 +244,7 @@ static func fill_party(box: VBoxContainer, peer_id: int, on_close: Callable) -> 
 			total += float(v)
 		if parts.size() == 3 and total > 0.0:
 			splits[group] = [float(parts[0]) / total, float(parts[1]) / total, float(parts[2]) / total]
-	box.add_child(_tokens(votes, {}, splits))
+	box.add_child(_tokens(votes, votes, splits))
 	box.add_child(_level_legend())
 
 ## SON SEÇİM ve SON ANKET (oyuncunun anket kartı; yoksa boş kutu).
@@ -676,9 +677,10 @@ class RingToken extends Control:
 		draw_circle(c, r, UiTheme.SLOT, true, -1.0, true)
 		if levels.size() == 3:
 			var width := UiTheme.d(10)
+			draw_arc(c, r - width * 0.5, 0.0, TAU, 64, Color.WHITE, width, true)
 			var start := -PI * 0.5
 			for level in [2, 1, 0]:
-				var part := clampf(float(levels[level]), 0.0, 1.0)
+				var part := clampf(float(levels[level]), 0.0, 1.0) * clampf(value, 0.0, 1.0)
 				if part <= 0.001:
 					continue
 				draw_arc(c, r - width * 0.5, start, start + TAU * part, maxi(3, int(64 * part)),

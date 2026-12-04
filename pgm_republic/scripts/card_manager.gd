@@ -2737,14 +2737,33 @@ func investment_group_gains(province_id: String, amount: float = Economy.INVEST_
 ## partiler arasında hitap + kararsızların eşit payı × kamuoyu (ulusal + il)
 ## çarpanıyla paylaşılır, iller grup seçmeni ağırlığıyla toplanır. Grupların
 ## (büyüklükleriyle ağırlıklı) ortalaması ülke geneli oy oranına yaklaşır.
+## 0.0.363: grubun ülke genelinde KULLANILAN oylarının yüzde kaçı bu partiye
+## gider (sandıktaki gibi: bağlı seçmen + sandığa giden kararsızların eşit
+## payı). Bir grupta bütün partilerin toplamı %100.
 func group_vote_estimates(peer_id: int) -> Dictionary:
-	# 0.0.228: kararsızlar gösterilmez; grubun partiye bağlı yüzdesi.
 	if not PartyManager.is_independent(party_of(peer_id)):
+		_vb_ensure()
+		var pid_vb := party_of(peer_id)
 		var result_vb := {}
-		var levels := group_level_shares(peer_id)
-		for group in levels.keys():
-			var l: Array = levels[group]
-			result_vb[group] = float(l[0]) + float(l[1]) + float(l[2])
+		if not voter_base.has(pid_vb):
+			return result_vb
+		var parties := _vb_parties()
+		for gi in VB_GROUPS:
+			var mine := 0.0
+			var attached_all := 0.0
+			var electorate := 0.0
+			for pi in _province_ids.size():
+				electorate += _vb_count(pi, gi)
+				for other in parties:
+					if voter_base.has(other):
+						var n := _vb_cell(voter_base[other], pi, gi)
+						attached_all += n
+						if other == pid_vb:
+							mine += n
+			var turnout := maxf(0.0, electorate - attached_all) * ElectionModel.UNDECIDED_TURNOUT
+			var cast := attached_all + turnout
+			var share := (mine + turnout / float(maxi(1, parties.size()))) / cast * 100.0 if cast > 0.0 else 0.0
+			result_vb[VoterGroups.GROUP_IDS[gi]] = share
 		return result_vb
 	var pid := party_of(peer_id)
 	var parties := _group_profiles()

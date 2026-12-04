@@ -1,21 +1,21 @@
 extends Control
 ## PARTİ KURMA SİHİRBAZI (0.0.230) — eski "Siyasetçini Oluştur" ve "Partini Kur"
-## ekranları TEK ekranda, dört adımda (0.0.319: memleket adımı kalktı):
-##   1 Siyasetçi (cinsiyet, ad, soyad, isim dili) · 2 Meslek ·
-##   3 Parti kimliği (ad, logo, renk) · 4 Seçmen (2 çekirdek grup)
+## ekranları TEK ekranda (0.0.365: siyasetçi adımı kalktı, oyuncu takma
+## adıyla anılır): 1 Parti kimliği (ad, logo, renk) · 2 Seçmen (2 çekirdek grup)
 ## Adımlar sırayla gelir ama üstteki adım şeridinden istenen adıma atlanabilir.
 ## Sağda hep görünen ADAY KARTI (portre, meslek, parti) ve
 ## ODA listesi (herkesin partisi, hazır durumu; oda sahibine bot düzenleme).
-## Hazır olmak için her adım tamam olmalı; "Hazırım" siyasetçiyi ve partiyi
-## birlikte gönderir (set_my_politician + set_party_and_ready). Herkes hazır
+## Hazır olmak için her adım tamam olmalı; "Hazırım" partiyi gönderir
+## (set_party_and_ready). Herkes hazır
 ## olunca host oyunu başlatır. Kilitliyken adım içeriği kapalıdır.
 ## ODA SAHİBİ BOT DÜZENLER: odada ✎ -> sihirbaz o botun siyasetçisini ve
 ## partisini düzenler (her değişiklik anında gider); "Ben" ile kendine dönülür.
 ## Arayüz tamamen kodla kurulur (sahne sadece kök düğüm).
 
-const STEP_COUNT := 3
+const STEP_COUNT := 2
 ## 0.0.319: başlıkların altındaki açıklama metinleri kalktı.
-const STEP_TITLES := ["Siyasetçi", "Parti kimliği", "Seçmen"]
+## 0.0.365: siyasetçi adımı kalktı; oyuncu her yerde takma adıyla anılır.
+const STEP_TITLES := ["Parti kimliği", "Seçmen"]
 const SIDE_WIDTH := 350.0
 const LOGO_SIZE := 38.0
 const PREVIEW_SIZE := 150.0
@@ -25,16 +25,8 @@ const GRID_ICON_PIXEL_SIZE := 64
 const PREVIEW_ICON_PIXEL_SIZE := 256
 ## Parti ikonları her zaman beyaz; beyaz zemin seçilemez.
 const ICON_COLOR := Color.WHITE
-## Cinsiyet düğmeleri: erkek mavi, kadın pembe.
-const GENDER_STYLE := {"m": {"text": "Erkek", "color": Color("3A8DE0")},
-	"f": {"text": "Kadın", "color": Color("E8559C")}}
 
 # --- Taslak (düzenlenen hedefin: kendim ya da bir bot) ----------------------------
-var _gender: String = "m"
-var _first_name: String = ""
-var _surname: String = ""
-## Rastgele isimlerin dili; oyun diliyle başlar.
-var _name_lang: String = "en" if L.is_en() else "tr"
 var _party_name: String = ""
 var _icon_index: int = 0
 var _bg_color: Color = PartyPresets.COLORS[0]
@@ -57,14 +49,7 @@ var _blocker: Control
 var _back_button: Button
 var _next_button: Button
 var _status: Label
-# 1 siyasetçi
-var _gender_buttons: Dictionary = {}
-var _first_edit: LineEdit
-var _surname_edit: LineEdit
-var _lang_button: Button
-var _bot_random_button: Button
-# 2 meslek / kişilik
-# 3 parti kimliği
+# 1 parti kimliği
 var _name_edit: LineEdit
 var _name_hint: Label
 ## Logo önizlemesi (3B pul; renk / logo değişince yeniden kurulur).
@@ -73,7 +58,7 @@ var _icon_grid: GridContainer
 var _icon_tabs: HFlowContainer
 var _icon_category := 0
 var _color_row: HFlowContainer
-# 4 seçmen
+# 2 seçmen
 var _core_grid: GridContainer
 # sağ sütun
 var _card_box: VBoxContainer
@@ -96,17 +81,9 @@ func _ready() -> void:
 
 # --- Taslak yükleme ----------------------------------------------------------------
 
-## Kendi önceki seçimlerim (geri dönüş, yeniden bağlanma): yoksa rastgele ad.
+## Kendi önceki seçimlerim (geri dönüş, yeniden bağlanma).
 func _restore_own() -> void:
 	var me := multiplayer.get_unique_id()
-	var data: Dictionary = PartyManager.my_politician
-	if data.is_empty():
-		data = PartyManager.politicians.get(me, {})
-	if data.is_empty():
-		_first_name = PoliticianPresets.random_first_name(_gender, "", null, _name_lang)
-		_surname = PoliticianPresets.random_surname(PoliticianPresets.used_surnames(me), null, _name_lang)
-	else:
-		_politician_from(data)
 	var draft: Dictionary = PartyManager.parties.get(me, {})
 	# 0.0.316: parti adı botlardaki gibi rastgele gelir; oyuncu değiştirir.
 	_party_name = PartyManager.random_party_name(multiplayer.get_unique_id())
@@ -119,14 +96,6 @@ func _restore_own() -> void:
 		_bg_color = draft["bg_color"]
 	_bg_color = _first_free_color(_bg_color)
 	_is_locked = PartyManager.is_ready(me)
-
-func _politician_from(data: Dictionary) -> void:
-	_gender = String(data.get("gender", "m"))
-	_first_name = String(data.get("first_name", ""))
-	_surname = String(data.get("surname", ""))
-
-func _draft_politician() -> Dictionary:
-	return PoliticianPresets.make(_first_name, _surname, "", _gender)
 
 func _editing_bot() -> bool:
 	return _edit_target != -1 and _edit_target != multiplayer.get_unique_id()
@@ -202,7 +171,7 @@ func _build_step_panel() -> Control:
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(stack)
-	for page in [_build_politician_page(), _build_identity_page(), _build_voters_page()]:
+	for page in [_build_identity_page(), _build_voters_page()]:
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		stack.add_child(page)
 		_pages.append(page)
@@ -255,74 +224,7 @@ func _scroll_page() -> Array:
 	scroll.add_child(page)
 	return [scroll, page]
 
-# --- 1 · Siyasetçi -----------------------------------------------------------------
-
-func _build_politician_page() -> Control:
-	var built := _scroll_page()
-	var page: VBoxContainer = built[1]
-	page.add_child(PopupKit.section(L.t("Cinsiyet")))
-	var gender_row := HBoxContainer.new()
-	gender_row.add_theme_constant_override("separation", 10)
-	page.add_child(gender_row)
-	for g in ["m", "f"]:
-		var gb := Button.new()
-		gb.text = L.t(String(GENDER_STYLE[g]["text"]))
-		gb.focus_mode = Control.FOCUS_NONE
-		gb.custom_minimum_size = Vector2(130, 42)
-		gb.add_theme_font_size_override("font_size", 16)
-		gb.pressed.connect(_on_gender_pressed.bind(g))
-		gender_row.add_child(gb)
-		_gender_buttons[g] = gb
-
-	page.add_child(PopupKit.section(L.t("Ad ve soyad"), L.t("zarla değiştir ya da kendin yaz")))
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 10)
-	page.add_child(name_row)
-	_first_edit = _name_field(L.t("Ad"))
-	name_row.add_child(_first_edit)
-	_surname_edit = _name_field(L.t("Soyad"))
-	name_row.add_child(_surname_edit)
-	var dice_row := HBoxContainer.new()
-	dice_row.add_theme_constant_override("separation", 8)
-	page.add_child(dice_row)
-	for spec in [[L.t("Rastgele Ad"), L.t("Sadece adı değiştir"), true, false],
-			[L.t("Rastgele Soyad"), L.t("Sadece soyadı değiştir"), false, true],
-			[L.t("Rastgele İkisi"), L.t("Ad ve soyadı birlikte değiştir"), true, true]]:
-		var dice := Button.new()
-		dice.text = spec[0]
-		dice.focus_mode = Control.FOCUS_NONE
-		dice.custom_minimum_size = Vector2(0, 40)
-		dice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		dice.pressed.connect(_reroll_name.bind(spec[2], spec[3]))
-		dice_row.add_child(dice)
-	# Dil düğmesi kendi dilinde yazar ("Türkçe", "English"); basınca sıradaki dil.
-	_lang_button = Button.new()
-	_lang_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_lang_button.focus_mode = Control.FOCUS_NONE
-	_lang_button.custom_minimum_size = Vector2(0, 40)
-	_lang_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lang_button.pressed.connect(_on_name_lang_pressed)
-	dice_row.add_child(_lang_button)
-	_bot_random_button = Button.new()
-	_bot_random_button.text = L.t("Bot Profilini Rastgele Yap")
-	_bot_random_button.focus_mode = Control.FOCUS_NONE
-	_bot_random_button.custom_minimum_size = Vector2(0, 42)
-	_bot_random_button.pressed.connect(_on_bot_random_pressed)
-	page.add_child(_bot_random_button)
-	return built[0]
-
-func _name_field(placeholder: String) -> LineEdit:
-	var edit := LineEdit.new()
-	edit.placeholder_text = placeholder
-	edit.max_length = PoliticianPresets.PART_MAX_LENGTH
-	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	edit.custom_minimum_size = Vector2(0, 46)
-	edit.add_theme_font_override("font", UiTheme.mono(true))
-	edit.add_theme_font_size_override("font_size", 22)
-	edit.text_changed.connect(_on_name_typed.bind(edit))
-	return edit
-
-# --- 2 · Meslek ---------------------------------------------------------
+# --- 1 · Parti kimliği ---------------------------------------------------------
 
 func _build_identity_page() -> Control:
 	var built := _scroll_page()
@@ -526,8 +428,9 @@ func _refresh_card() -> void:
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_theme_constant_override("separation", 2)
 	head.add_child(who)
-	var full := ("%s %s" % [_first_name, _surname]).strip_edges()
-	var name_label := UiTheme.mono_label(full if full != "" else L.t("adsız"), 18, UiTheme.TEXT, true)
+	var target := _edit_target if _editing_bot() else multiplayer.get_unique_id()
+	var full := PoliticianPresets.display_name(target)
+	var name_label := UiTheme.mono_label(full, 18, UiTheme.TEXT, true)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	who.add_child(name_label)
 	_card_box.add_child(UiTheme.rule())
@@ -584,14 +487,12 @@ func _refresh_players() -> void:
 	var ready_count := 0
 	for peer_id in order:
 		var party: Dictionary = PartyManager.parties.get(peer_id, {}).duplicate()
-		var politician: Dictionary = PoliticianPresets.of(int(peer_id))
 		# Düzenlenen satır anlık (ad boşken host'a hiç gitmez).
 		if int(peer_id) == live_target:
 			party["icon_index"] = _icon_index
 			party["bg_color"] = _bg_color
 			if _party_name.strip_edges() != "":
 				party["name"] = _party_name
-			politician = _draft_politician()
 		if PartyManager.is_ready(peer_id):
 			ready_count += 1
 		var row := HBoxContainer.new()
@@ -611,12 +512,6 @@ func _refresh_players() -> void:
 		party_label.clip_text = true
 		party_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		texts.add_child(party_label)
-		if not politician.is_empty():
-			var bits: Array = [String(politician.get("name", ""))]
-			var leader := PopupKit.label(" · ".join(bits), 11, UiTheme.HEAD)
-			leader.clip_text = true
-			leader.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			texts.add_child(leader)
 		row.add_child(texts)
 		# Oda sahibi botları düzenleyebilir; düzenlenen satır vurgulu.
 		if MultiplayerManager.is_local_owner() and (MultiplayerManager.is_bot(peer_id) or int(peer_id) == my_id) \
@@ -657,9 +552,8 @@ func _show_step(index: int) -> void:
 ## Adım tamam mı? (Seçmen adımı her zaman geçerli bir çiftle gelir: görülünce tamam.)
 func _step_done(index: int) -> bool:
 	match index:
-		0: return _first_name != "" and _surname != ""
-		1: return PartyManager.is_valid_name(_party_name)
-		2: return VoterGroups.is_valid_core(_core) and (_visited.has(2) or _editing_bot())
+		0: return PartyManager.is_valid_name(_party_name)
+		1: return VoterGroups.is_valid_core(_core) and (_visited.has(1) or _editing_bot())
 	return false
 
 func _missing_steps() -> Array:
@@ -679,9 +573,6 @@ func _refresh() -> void:
 		var font_color := UiSkin.text_on(color)
 		for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(prop, font_color)
-	_style_gender_buttons()
-	_lang_button.text = PoliticianPresets.name_lang_title(_name_lang)
-	_bot_random_button.visible = _editing_bot()
 	_refresh_identity()
 	_build_core_buttons()
 	_refresh_card()
@@ -728,8 +619,8 @@ func _on_next_pressed() -> void:
 	else:
 		_show_step(_neighbor_step(_step, 1))
 
-## Hazır / iptal: siyasetçi ve parti hazır bayrağıyla birlikte gider (tek
-## RPC: host "hazır"ı partinin son hâlinden önce görmesin).
+## Hazır / iptal: parti hazır bayrağıyla birlikte gider (tek RPC: host
+## "hazır"ı partinin son hâlinden önce görmesin).
 func _on_ready_pressed() -> void:
 	if _editing_bot():
 		return
@@ -737,84 +628,9 @@ func _on_ready_pressed() -> void:
 		return
 	_is_locked = not _is_locked
 	if _is_locked:
-		PartyManager.set_my_politician(_draft_politician())
 		PartyManager.set_party_and_ready(_party_name, _icon_index, ICON_COLOR, _bg_color, _core, true)
 	else:
 		PartyManager.set_ready(false)
-	_refresh()
-
-# --- Etkileşim: siyasetçi ------------------------------------------------------------
-
-func _on_gender_pressed(gender: String) -> void:
-	if gender == _gender:
-		return
-	_gender = gender
-	_reroll_name(true, false)
-
-## Klasik düğme dokusu, cinsiyet renginde: seçili tam renk, diğeri koyu ve sönük.
-func _style_gender_buttons() -> void:
-	for g in _gender_buttons.keys():
-		var gb: Button = _gender_buttons[g]
-		var color: Color = GENDER_STYLE[g]["color"]
-		var selected: bool = g == _gender
-		UiSkin.skin_color_button(gb, color if selected else color.darkened(0.55))
-		for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			gb.add_theme_color_override(prop, UiTheme.TEXT if selected else UiTheme.TEXT_MUTED)
-
-func _on_name_lang_pressed() -> void:
-	_name_lang = PoliticianPresets.next_name_lang(_name_lang)
-	_reroll_name(true, true)
-
-func _reroll_name(first: bool, last: bool) -> void:
-	if first:
-		_first_name = PoliticianPresets.random_first_name(_gender, _first_name, null, _name_lang)
-	if last:
-		var avoid := PoliticianPresets.used_surnames(_edit_target if _editing_bot() else multiplayer.get_unique_id())
-		if _surname != "":
-			avoid.append(_surname)  # her basışta farklı bir soyad
-		_surname = PoliticianPresets.random_surname(avoid, null, _name_lang)
-	_first_edit.text = _first_name
-	_surname_edit.text = _surname
-	_politician_changed()
-
-func _on_name_typed(text: String, edit: LineEdit) -> void:
-	var fixed := PoliticianPresets.normalize_name(text)
-	if fixed != text:
-		var caret := edit.caret_column
-		edit.text = fixed
-		edit.caret_column = mini(caret, fixed.length())
-	if edit == _first_edit:
-		_first_name = fixed.strip_edges()
-	else:
-		_surname = fixed.strip_edges()
-	_politician_changed()
-
-## Bot düzenlenirken siyasetçi anında gider; kendi siyasetçim hazır olunca
-## (ya da tamamlanınca, oda listesinde görünsün diye) gönderilir.
-func _politician_changed() -> void:
-	var data := _draft_politician()
-	if not _editing_bot():
-		PartyManager.my_politician = data.duplicate(true)
-	if PoliticianPresets.is_valid(data):
-		if _editing_bot():
-			PartyManager.set_bot_politician(_edit_target, data)
-		else:
-			PartyManager.set_my_politician(data)
-	_refresh()
-
-func _on_bot_random_pressed() -> void:
-	if not _editing_bot():
-		return
-	PartyManager.randomize_bot_politician(_edit_target)
-	var fresh := VoterGroups.random_core()
-	for i in 10:
-		if _core.size() != 2 or not (fresh.has(_core[0]) and fresh.has(_core[1])):
-			break
-		fresh = VoterGroups.random_core()
-	_core = fresh
-	_push_party()
-	_load_from_bot(_edit_target)
-	_load_fields()
 	_refresh()
 
 # --- Etkileşim: parti ----------------------------------------------------------------
@@ -928,11 +744,6 @@ func _on_parties_updated() -> void:
 		var party: Dictionary = PartyManager.parties.get(_edit_target, {})
 		if not party.is_empty():
 			_bg_color = party.get("bg_color", _bg_color)
-		if not _first_edit.has_focus() and not _surname_edit.has_focus():
-			var data: Dictionary = PartyManager.politicians.get(_edit_target, {})
-			if not data.is_empty():
-				_politician_from(data)
-				_load_fields()
 	elif _is_taken(_bg_color):
 		_bg_color = _first_free_color(_bg_color)
 		if not _is_locked:
@@ -942,8 +753,7 @@ func _on_parties_updated() -> void:
 # --- Bot düzenleme -------------------------------------------------------------------
 
 func _own_snapshot() -> Dictionary:
-	return {"gender": _gender, "first_name": _first_name, "surname": _surname, "lang": _name_lang,
-		"party": _party_name, "icon": _icon_index, "color": _bg_color, "core": _core.duplicate(),
+	return {"party": _party_name, "icon": _icon_index, "color": _bg_color, "core": _core.duplicate(),
 		"step": _step, "visited": _visited.duplicate()}
 
 ## Oda sahibi: bir botu düzenlemeye başla ya da kendine dön (bot_id = -1).
@@ -956,8 +766,6 @@ func _start_editing(bot_id: int) -> void:
 	if bot_id == -1 or bot_id == me:
 		_edit_target = -1
 		var b := _own_backup
-		_politician_from(b)
-		_name_lang = String(b.get("lang", _name_lang))
 		_party_name = String(b.get("party", ""))
 		_icon_index = int(b.get("icon", 0))
 		_bg_color = b.get("color", _bg_color)
@@ -974,7 +782,6 @@ func _start_editing(bot_id: int) -> void:
 	_show_step(_step)
 
 func _load_from_bot(bot_id: int) -> void:
-	_politician_from(PartyManager.politicians.get(bot_id, {}))
 	var party: Dictionary = PartyManager.parties.get(bot_id, {})
 	_party_name = String(party.get("name", ""))
 	_icon_index = PartyPresets.clamp_icon_index(int(party.get("icon_index", 0)))
@@ -988,8 +795,6 @@ func _load_from_bot(bot_id: int) -> void:
 
 ## Taslağı metin alanlarına yazar (yazılırken çağrılmaz: imleç kaçmasın).
 func _load_fields() -> void:
-	_first_edit.text = _first_name
-	_surname_edit.text = _surname
 	if _name_edit.text != _party_name:
 		_name_edit.text = _party_name
 

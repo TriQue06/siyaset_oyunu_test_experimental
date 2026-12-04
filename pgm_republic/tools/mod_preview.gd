@@ -36,7 +36,7 @@ func _initialize() -> void:
 	var setup: Node = (load("res://scenes/PartySetup.tscn") as PackedScene).instantiate()
 	root.add_child(setup)
 	await create_timer(0.5).timeout
-	setup._show_step(1)
+	setup._show_step(0)
 	await create_timer(0.3).timeout
 	_shot("setup_base")
 	if root.get_node("PartyPresets").icon_categories.size() > 1:

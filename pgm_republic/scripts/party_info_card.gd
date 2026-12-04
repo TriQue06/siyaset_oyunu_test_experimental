@@ -53,7 +53,7 @@ static func build(peer_id: int, my_id: int, on_action: Callable = Callable(), wi
 	box.add_child(PopupKit.header(title, sub, PartyBadge.build(party, Vector2(40, 40), 64), on_close))
 	# GENEL BAŞKANIN PROFİLİ: eski mesleği.
 	var leader_id := CardManager.party_of(peer_id) if not independent else peer_id
-	if not PartyManager.politicians.get(leader_id, {}).is_empty():
+	if MultiplayerManager.players.has(leader_id) or not PartyManager.politicians.get(leader_id, {}).is_empty():
 		var who := L.t("Bağımsız siyasetçi") if independent else L.t("Genel başkan %s") % PoliticianPresets.display_name(leader_id)
 		var line := who
 		var note := PopupKit.note(line, color.lightened(0.45), _text_width())

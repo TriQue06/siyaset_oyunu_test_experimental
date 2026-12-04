@@ -39,9 +39,7 @@ static func build() -> String:
 	out.append("--- PARTİLER ---")
 	for pid in cm.party_ids():
 		var data: Dictionary = PartyManager.data_of(int(pid))
-		var politician: Dictionary = PoliticianPresets.of(int(pid))
-		out.append("%s · meslek %s · çekirdek %s" % [_party(int(pid)),
-			String(politician.get("background", "-")),
+		out.append("%s · çekirdek %s" % [_party(int(pid)),
 			", ".join(PackedStringArray(data.get("core", [])))])
 	out.append("")
 	out.append("--- OLAYLAR ---")

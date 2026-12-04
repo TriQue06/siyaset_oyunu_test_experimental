@@ -256,13 +256,15 @@ static func surname_of(peer_id: int) -> String:
 static func full_name_of(peer_id: int) -> String:
 	return String(of(peer_id).get("name", ""))
 
-## Ekranlarda partinin başındaki kişi: siyasetçinin adı-soyadı; siyasetçisi
-## yoksa (eski kayıt, bölünen parti) oyuncu adı.
+## Ekranlarda partinin başındaki kişi (0.0.365): her yerde oyuncunun ilk
+## ekrandaki takma adı; botlar "Bot 1, Bot 2...". Oyuncu listede yoksa (eski
+## kayıt) siyasetçi adına düşer.
 static func display_name(peer_id: int) -> String:
+	var nick := String(MultiplayerManager.players.get(peer_id, {}).get("name", "")).strip_edges()
+	if nick != "":
+		return nick
 	var full := full_name_of(peer_id)
-	if full != "":
-		return full
-	return String(MultiplayerManager.players.get(peer_id, {}).get("name", "?"))
+	return full if full != "" else "?"
 
 ## Baş harfler ("Ayla Gökyelken" -> "AG").
 static func initials(data: Dictionary) -> String:

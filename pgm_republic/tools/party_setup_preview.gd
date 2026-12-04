@@ -43,19 +43,16 @@ func _initialize() -> void:
 	root.add_child(scene)
 	await _frames(6)
 	check("sihirbaz ilk adimda", scene._step == 0)
-	check("rastgele ad geldi", scene._first_name != "" and scene._surname != "")
 	check("odada 5 oyuncu", scene._players_list.get_child_count() == 5, str(scene._players_list.get_child_count()))
 	check("eksikken hazir olunamaz", not scene._missing_steps().is_empty())
-	_shot("1_siyasetci")
 
-	check("uc adim var, meslek adimi yok", scene.STEP_COUNT == 3 and not scene.STEP_TITLES.has("Meslek"))
-	check("siyasetci meslek veya memleket olmadan gonderildi", pm.politicians.has(me)
-		and not pm.politicians[me].has("background") and not pm.politicians[me].has("hometown"))
-	check("siyasetcide portre / avatar alani yok", not pm.politicians.get(me, {}).has("portrait") and not pm.politicians.get(me, {}).has("appearance"))
+	check("iki adim var, siyasetci adimi yok", scene.STEP_COUNT == 2 and not scene.STEP_TITLES.has("Siyasetçi") and not scene.STEP_TITLES.has("Meslek"))
+	check("siyasetci alanlari yok", scene.get("_first_edit") == null and scene.get("_gender") == null)
 	check("adim aciklamasi yok", scene.get("_step_hint") == null)
+	var PP = load("res://scripts/politician_presets.gd")
+	check("aday kartinda takma ad", _has_text(scene._card_box, "Barış"), _texts(scene._card_box))
+	check("ekranda takma ad, bot adi Bot N", PP.display_name(me) == "Barış" and PP.display_name(mm.BOT_ID_BASE) == "Bot 0")
 
-
-	scene._show_step(1)
 	scene._name_edit.text = "Deneme"
 	scene._on_party_name_changed("Deneme")
 	await _frames(3)
@@ -73,8 +70,8 @@ func _initialize() -> void:
 	check("logo secildi", int(pm.parties[me]["icon_index"]) == 6)
 	_shot("3_kimlik")
 
-	check("secmen adimi gorulmeden hazir olunamaz", not scene._step_done(2))
-	scene._show_step(2)
+	check("secmen adimi gorulmeden hazir olunamaz", not scene._step_done(1))
+	scene._show_step(1)
 	# Rastgele çekirdekte "genc" varsa basmak onu çıkarırdı: tek gruptan başla.
 	scene._core = ["isci"]
 	scene._on_core_pressed("genc")
@@ -95,24 +92,12 @@ func _initialize() -> void:
 	await _frames(3)
 	var bot_party: Dictionary = pm.parties[edited_bot]
 	check("oda sahibi botun adini ve logosunu degistirdi", bot_party["name"] == "Robotlar" and int(bot_party["icon_index"]) == 3, str(bot_party))
-	var bot_pol: Dictionary = pm.politicians[edited_bot]
-	check("botun meslek verisi yok", not bot_pol.has("background"), str(bot_pol))
 	check("kendi partim degismedi", pm.parties[me]["name"] == my_before["name"] and int(pm.parties[me]["icon_index"]) == int(my_before["icon_index"]))
 	_shot("bot")
-	var changed := 0
-	for n in 5:
-		var core_before: Array = (pm.parties[edited_bot]["core"] as Array).duplicate()
-		scene._on_bot_random_pressed()
-		await _frames(2)
-		var core_after: Array = pm.parties[edited_bot]["core"]
-		check("ekrandaki cekirdek = botun cekirdegi", scene._core == core_after, "%s / %s" % [scene._core, core_after])
-		if not (core_after.has(core_before[0]) and core_after.has(core_before[1])):
-			changed += 1
-	check("bot profili rastgele: cekirdek gruplar yenilendi", changed >= 4, "%d/5 degisti" % changed)
 	scene._start_editing(-1)
 	await _frames(3)
 	check("kendime donunce taslak geri geldi", scene._party_name == "Deneme"
-		and scene._name_edit.text == "Deneme" and scene._step == 2)
+		and scene._name_edit.text == "Deneme" and scene._step == 1)
 
 	# Hazır: siyasetçi + parti birlikte; kilitliyken içerik kapalı.
 	scene._on_next_pressed()
@@ -135,3 +120,19 @@ func _initialize() -> void:
 		pm.set_bot_party(edited_bot, "Hacker", 0, colors[1]); return pm.parties[edited_bot]["name"] == "Robotlar").call())
 	print("=== PARTY SETUP PREVIEW: %s ===" % ("PASS" if fails == 0 else "%d HATA" % fails))
 	quit()
+
+func _has_text(node: Node, text: String) -> bool:
+	if node is Label and (node as Label).text.contains(text):
+		return true
+	for child in node.get_children():
+		if _has_text(child, text):
+			return true
+	return false
+
+func _texts(node: Node) -> String:
+	var out := ""
+	if node is Label:
+		out += (node as Label).text + "|"
+	for child in node.get_children():
+		out += _texts(child)
+	return out

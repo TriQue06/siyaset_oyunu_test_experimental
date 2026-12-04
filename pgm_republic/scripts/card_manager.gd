@@ -2607,12 +2607,12 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 func _party_name(peer_id: int) -> String:
 	return PartyManager.data_of(peer_id).get("name", "?")
 
-## Olay metinlerinde hamleyi yapan: "Soyad (Parti)"; siyasetçi yoksa parti adı.
+## Olay metinlerinde hamleyi yapan: "Takma ad (Parti)" (0.0.365).
 func _actor_name(peer_id: int) -> String:
-	var surname := PoliticianPresets.surname_of(peer_id)
-	if surname == "":
+	var nick := PoliticianPresets.display_name(peer_id)
+	if nick == "" or nick == "?":
 		return _party_name(peer_id)
-	return "%s (%s)" % [surname, _party_name(peer_id)]
+	return "%s (%s)" % [nick, _party_name(peer_id)]
 
 func _province_name(province_id: String) -> String:
 	return GameMap.name_of(province_id)

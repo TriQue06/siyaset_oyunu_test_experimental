@@ -177,7 +177,7 @@ func _initialize() -> void:
 	await _frames(8)
 	_shot("setup_1")
 	audit(setup, "parti kurma 1. adim")
-	for step in [1, 2, 3, 4]:
+	for step in [1]:
 		setup._show_step(step)
 		await _frames(4)
 		_shot("setup_%d" % (step + 1))

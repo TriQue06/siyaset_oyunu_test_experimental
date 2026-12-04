@@ -37,7 +37,8 @@ const LAND_FRACTION := 0.5
 const CROP_PAD := SPACING * 2.5
 ## Varsayılan il sayısı (province_scale 1); her 0.25 ölçek adımı 15 il.
 ## 0.0.329: az 30, orta 45, çok 60 il. 0.0.351: az 25, orta 40, çok 55 il.
-const PROVINCES := 40
+## 0.0.365: az 20, orta 35, çok 50 il.
+const PROVINCES := 35
 const PROVINCE_STEP := 60.0
 const MIN_PROVINCE_CELLS := 20
 ## Bu kadar hücreden büyük ada kendi ilidir; daha küçükleri en yakın ile bağlanır.

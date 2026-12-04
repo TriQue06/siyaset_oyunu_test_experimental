@@ -268,7 +268,9 @@ var _action_tab_of: Dictionary = {}
 var _parl_button: Button
 var _parl_pulse: Tween
 var _turn_intro: TurnIntro
-var _candidate_menu: MenuButton
+## BAŞKANLIK hamlesi (0.0.371): adaylık panelini açar (sıradan bağımsız).
+var _pres_button: Button
+var _pres_panel: PresidencyPanel
 var _parliament_flow: ParliamentFlow
 var _province_actions: ProvinceActions
 ## Miting hamlesi için il seçme modu.
@@ -364,6 +366,7 @@ func _ready() -> void:
 	_build_event_fx()
 	CardManager.event_logged.connect(_pulse_logged_province)
 	CardManager.election_completed.connect(_on_election_completed)
+	CardManager.runoff_completed.connect(_on_runoff_completed)
 	CardManager.round_advanced.connect(_on_round_advanced)
 	CardManager.cabinet_changed.connect(_on_cabinet_changed)
 	_on_cabinet_changed.call_deferred()
@@ -1551,6 +1554,16 @@ func _on_election_completed() -> void:
 	if is_inside_tree():
 		SceneTransition.freeze_and_fade_to_scene("res://scenes/ElectionResults.tscn")
 
+## 0.0.371: başkanlık ikinci turu (ya da yeniden aday gösterme sandığı) da
+## kendi seçim gecesinde sayılır: yalnız başkanlık ekranı, brifing yok.
+func _on_runoff_completed() -> void:
+	_leaving_for_results = true
+	_close_pres_panel()
+	if _event_fx != null and _event_fx.is_playing():
+		await _event_fx.drained
+	if is_inside_tree():
+		SceneTransition.freeze_and_fade_to_scene("res://scenes/ElectionResults.tscn")
+
 ## Seçimsiz bir tur bitti: hükümet puanlarını aldı, yeni tur başladı.
 func _on_round_advanced() -> void:
 	_refresh_game_settings_label()
@@ -1910,6 +1923,11 @@ func _refresh_map_seat_markers() -> void:
 func _next_election_text(next_election: int, colon: bool) -> String:
 	if next_election == -1:
 		return L.t("Başka seçim yok")
+	# 0.0.371: başkanlık ikinci turu / yeniden aday gösterme turu genel seçim değildir.
+	if not CardManager.finalists.is_empty() and not CardManager.early_election_pending:
+		return L.t("Başkanlık ikinci turu bu dönemin sonunda")
+	if CardManager.nominations_reopened and not CardManager.early_election_pending:
+		return L.t("Başkanlık sandığı bu dönemin sonunda")
 	if next_election <= CardManager.round_number:
 		return L.t("Seçim bu dönemin sonunda")
 	return (L.t("Sonraki seçim: %s") if colon else L.t("Sonraki seçim %s")) % GameRules.election_label(next_election)
@@ -2122,7 +2140,55 @@ func _plaque_key(pid: int, width: float) -> Array:
 		GovernmentManager.has_government(), CardManager.is_government_party(pid),
 		GovernmentManager.main_gov_peer_id, GovernmentManager.is_voting(),
 		GovernmentManager.eligible_voter_ids(), GovernmentManager.votes.duplicate(),
-		PoliticianPresets.display_name(pid)]
+		PoliticianPresets.display_name(pid), CardManager.president, _candidacy_of(pid)]
+
+## Partinin başkanlık seçimindeki yeri: [tür, desteklenen aday]. Tür boşsa
+## çip yok (başkanlık seçimi yok ya da parti seçime girmiyor).
+func _candidacy_of(pid: int) -> Array:
+	if not CardManager.presidential_ballot() or not CardManager._group_profiles().has(pid):
+		return ["", -1]
+	# Karar yalnız seçim turunda verilir: önceki turlarda çip gösterilmez.
+	if not CardManager.election_this_round() and not CardManager.early_election_pending:
+		return ["", -1]
+	if CardManager.finalists.has(pid):
+		return ["finalist", pid]
+	var choice := CardManager.endorsement(pid)
+	if choice == pid:
+		return ["candidate", pid]
+	if choice == -1:
+		return ["neutral", -1]
+	return ["endorse", choice]
+
+## Son çizilen adaylık durumu: değişince çip "basılarak" belirir.
+var _candidacy_shown: Dictionary = {}
+
+func _candidacy_chip(pid: int, height: float) -> Control:
+	var state := _candidacy_of(pid)
+	var kind := String(state[0])
+	var before = _candidacy_shown.get(pid, null)
+	_candidacy_shown[pid] = state
+	if kind == "":
+		return null
+	var chip := PresidentSeal.Chip.new()
+	var party: Dictionary = PartyManager.data_of(pid)
+	chip.party_color = party.get("bg_color", Color.GRAY)
+	if kind == "endorse":
+		var target: Dictionary = PartyManager.data_of(int(state[1]))
+		chip.target_color = target.get("bg_color", Color.GRAY)
+		chip.target_icon = PartyPresets.get_icon_texture(int(target.get("icon_index", 0)), 64) if target.has("icon_index") else null
+	chip.setup(kind, height)
+	match kind:
+		"candidate":
+			chip.tooltip_text = L.t("Başkan adayı çıkarıyor")
+		"finalist":
+			chip.tooltip_text = L.t("Başkanlık ikinci turunda")
+		"endorse":
+			chip.tooltip_text = L.t("Başkan adayı olarak %s partisini destekliyor") % CardManager._party_name(int(state[1]))
+		_:
+			chip.tooltip_text = L.t("Başkanlık seçiminde tarafsız")
+	if before != null and before != state:
+		chip.stamp.call_deferred()
+	return chip
 
 ## Plaket sırası: oyun sırasına göre partiler (iki kişilik parti bir kez).
 func _ordered_party_ids() -> Array:
@@ -2188,8 +2254,10 @@ func _build_plaque(pid: int, width: float) -> Control:
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_child(head)
 	var tags: Array = []
-	if GovernmentManager.has_government() and CardManager.is_government_party(pid):
-		tags.append([L.t("PM") if GovernmentManager.main_gov_peer_id == pid else L.t("HÜK"), UiTheme.GOLD, UiTheme.TEXT_ON_GOLD])
+	var is_president := CardManager.president != -1 and CardManager.president == pid
+	if GovernmentManager.has_government() and CardManager.is_government_party(pid) and not is_president:
+		# Başkanlık sisteminde başbakan yok: kabinedeki partiler HÜK.
+		tags.append([L.t("PM") if GovernmentManager.main_gov_peer_id == pid and CardManager.president == -1 else L.t("HÜK"), UiTheme.GOLD, UiTheme.TEXT_ON_GOLD])
 	if mine:
 		tags.append([L.t("SEN"), UiTheme.TEAL, UiTheme.ON_COLOR])
 	var populism_left := CardManager.populism_rounds_left(pid)
@@ -2220,6 +2288,14 @@ func _build_plaque(pid: int, width: float) -> Control:
 	name_label.add_theme_font_override("font", UiTheme.mono(true))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_label)
+	if is_president:
+		# BAŞKAN: parti adının yanında dönen parıltılı mühür (logo ortasında).
+		var seal := PresidentSeal.Chip.new()
+		seal.party_color = color
+		seal.logo = PartyPresets.get_icon_texture(int(party.get("icon_index", 0)), 64) if party.has("icon_index") else null
+		seal.setup("president", UiTheme.d(26))
+		seal.tooltip_text = L.t("BAŞKAN · kabineyi kurar ve yönetir")
+		head.add_child(seal)
 	for tag in tags:
 		var tag_control := _avatar_tag(String(tag[0]), tag[1], tag[2])
 		# Etiketler metnin doğal genişliğiyle plaketi büyütmesin; logo ve
@@ -2253,6 +2329,9 @@ func _build_plaque(pid: int, width: float) -> Control:
 	leader.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	leader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(leader)
+	var candidacy := _candidacy_chip(pid, UiTheme.d(17))
+	if candidacy != null:
+		foot.add_child(candidacy)
 	var share_label := _avatar_label(share_text, UiTheme.fs(15), UiTheme.TEXT_MUTED)
 	share_label.add_theme_font_override("font", UiTheme.mono_regular())
 	share_label.clip_text = false
@@ -2350,33 +2429,78 @@ func _update_turn_indicator_text() -> void:
 	turn_indicator_label.text = L.t("Sıra: %s%s%s") % [pname, suffix, timer]
 	_refresh_desk_labels()
 
-func _populate_candidate_menu() -> void:
-	var menu := _candidate_menu.get_popup()
-	menu.clear()
+## BAŞKANLIK düğmesi: başkanlık sistemi varken hamle ızgarasının ortasında.
+## Alt satır partinin kararı (ya da başkan); karar verilebilirken parlak.
+func _refresh_pres_button() -> void:
+	if _pres_button == null:
+		return
+	var show := CardManager.presidential_system() and not CardManager.game_finished
+	_pres_button.visible = show
+	_action_grid.columns = 3 if show else 2
+	if not show:
+		if _pres_panel != null and _pres_panel.visible:
+			_close_pres_panel()
+		return
 	var me := multiplayer.get_unique_id()
-	var available := CardManager.candidates()
-	if CardManager.finalists.is_empty() and not available.has(me):
-		available.append(me)
-	for pid in available:
-		menu.add_radio_check_item(L.t("Kendi adayım") if pid == me else CardManager._party_name(pid), int(pid))
-		menu.set_item_checked(menu.item_count - 1, CardManager.endorsement(me) == int(pid))
-	menu.add_radio_check_item(L.t("Tarafsız kal"), 0)
-	menu.set_item_checked(menu.item_count - 1, CardManager.endorsement(me) == -1)
+	var pid := CardManager.party_of(me)
+	var sub := ""
+	if CardManager.presidential_ballot():
+		var choice := CardManager.endorsement(pid)
+		if CardManager.finalists.has(pid):
+			sub = L.t("2. TURDASIN")
+		elif not CardManager._group_profiles().has(pid):
+			sub = ""
+		elif choice == pid:
+			sub = L.t("KENDİ ADAYIN")
+		elif choice == -1:
+			sub = L.t("TARAFSIZ")
+		else:
+			sub = L.t("DESTEK: %s") % CardManager._party_name(choice)
+	elif CardManager.president != -1:
+		sub = L.t("BAŞKAN: %s") % CardManager._party_name(CardManager.president)
+	_set_action_available(_pres_button, CardManager.candidate_block_reason(me) == "")
+	_set_action_text(_pres_button, L.t("BAŞKANLIK"), sub)
+	if _pres_panel != null and _pres_panel.visible:
+		_pres_panel.refresh()
+		_place_pres_panel()
+
+func _on_pres_button_pressed() -> void:
+	if _pres_panel != null and _pres_panel.visible:
+		_close_pres_panel()
+		return
+	if _pres_panel == null:
+		_pres_panel = PresidencyPanel.new()
+		_pres_panel.closed.connect(_close_pres_panel)
+		add_child(_pres_panel)
+	_pres_panel.refresh()
+	_pres_panel.show()
+	_place_pres_panel()
+	# Açılış: alttan yükselip yerine oturur.
+	_pres_panel.modulate.a = 0.0
+	var target_y := _pres_panel.position.y
+	_pres_panel.position.y += 24.0
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_pres_panel, "modulate:a", 1.0, 0.16)
+	tween.tween_property(_pres_panel, "position:y", target_y, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _close_pres_panel() -> void:
+	if _pres_panel != null:
+		_pres_panel.hide()
+
+## Panel hamle alanının hemen üstünde, BAŞKANLIK düğmesine hizalı açılır.
+func _place_pres_panel() -> void:
+	if _pres_panel == null or not _pres_panel.visible:
+		return
+	_pres_panel.reset_size()
+	var actions := _r(R_ACTIONS)
+	var view := get_viewport_rect().size
+	var anchor := _pres_button.get_global_rect() if _pres_button.is_visible_in_tree() else actions
+	var x := clampf(anchor.get_center().x - _pres_panel.size.x * 0.5, 8.0, view.x - _pres_panel.size.x - 8.0)
+	var y := maxf(8.0, actions.position.y - _pres_panel.size.y - 10.0)
+	_pres_panel.position = Vector2(x, y)
 
 func _refresh_pass_button() -> void:
-	if _candidate_menu != null:
-		var me := multiplayer.get_unique_id()
-		_candidate_menu.visible = CardManager.presidential_ballot()
-		_candidate_menu.disabled = not CardManager.can_choose_main_action(me) or not CardManager._group_profiles().has(me) or CardManager.finalists.has(me)
-		_candidate_menu.text = L.t("Başkan adayı") if CardManager.finalists.is_empty() else L.t("Başkanlık ikinci turu")
-		var support := CardManager.endorsement(me)
-		_candidate_menu.tooltip_text = CardManager._party_name(support) if support != -1 else L.t("Tarafsız kal")
-		_candidate_menu.tooltip_text += "\n" + L.t("Desteklenen aday tabanın yarısını alır. Tarafsız kalırsan yarısı evde kalır.")
-		if not CardManager.presidential_result.is_empty():
-			var result := CardManager.presidential_result.keys()
-			result.sort_custom(func(a, b): return CardManager.presidential_result[a] > CardManager.presidential_result[b])
-			for pid in result:
-				_candidate_menu.tooltip_text += "\n%s  %%%s" % [CardManager._party_name(pid), L.dec(CardManager.presidential_result[pid], 1)]
+	_refresh_pres_button()
 	var active := CardManager.can_act()
 	pass_button.disabled = not active
 	UiSkin.skin_action_button(pass_button, ACTION_COLOR_PASS, active)
@@ -2953,6 +3077,8 @@ func _close_panels_outside(pos: Vector2) -> void:
 	# Yardım düğmesi panelin açma/kapama düğmesidir: hamle alanı sayılmaz.
 	if _aid_panel != null and _aid_panel.visible and not _aid_panel.get_global_rect().has_point(pos) 			and not _r(R_ACTIONS).has_point(pos):
 		_aid_panel.hide()
+	if _pres_panel != null and _pres_panel.visible and not _pres_panel.get_global_rect().has_point(pos) and not _pres_button.get_global_rect().has_point(pos):
+		_close_pres_panel()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -4274,14 +4400,9 @@ func _build_action_buttons() -> void:
 	pass_button.clip_text = true
 	pass_button.icon = null
 	pass_button.set_meta("action_color", ACTION_COLOR_PASS)
-	_candidate_menu = MenuButton.new()
-	UiSkin.skin_color_button(_candidate_menu, UiTheme.TEAL)
-	_candidate_menu.about_to_popup.connect(_populate_candidate_menu)
-	_candidate_menu.get_popup().id_pressed.connect(func(id: int):
-		CardManager.select_candidate(id if id > 0 else -1))
-	_candidate_menu.clip_text = true
-	_candidate_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_row.add_child(_candidate_menu)
+	_pres_button = _action_button(L.t("BAŞKANLIK"), "", PresidentSeal.NAVY)
+	_pres_button.pressed.connect(_on_pres_button_pressed)
+	_pres_button.visible = false
 	_action_grid.add_child(pass_button)
 	_action_tab_of[pass_button] = 0
 	var filler := Control.new()

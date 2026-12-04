@@ -5,6 +5,10 @@ extends Control
 ## Altta kayan SON DAKİKA bandı; liderlik değişince, baraj aşılınca ya da
 ## kaybedilince ekranı kesen şerit çıkar. Sayım yalnız gösterimdir; gazete ve
 ## sonraki oyun aşaması kesin host sonucunu kullanır.
+## İKİ EKRAN (0.0.371): başkanlık sisteminde gece iki sanal ekrandır: solda
+## milletvekili, sağda başkanlık. 5 saniyede bir kamera öbür ekrana kayar
+## (zorunlu); alttaki iki küçük önizlemeden istenen ekrana geçilebilir.
+## Başkanlık ikinci turunun gecesi yalnız başkanlık ekranıdır.
 
 const DURATION := GameRules.ELECTION_NIGHT_SECONDS
 const HOLD_AFTER := GameRules.ELECTION_NIGHT_HOLD
@@ -17,6 +21,12 @@ const RANK_HYSTERESIS := 0.1
 const UNCOUNTED := UiTheme.PANEL_LIGHT
 const CANVAS := Vector2(1440, 810)
 const WOOD_DEEP := Color("5D3C1D")
+## Bir ekranın (sayfanın) tasarım boyu; üst bandın altından başlar.
+const PAGE := Vector2(1440, 678)
+const TOP := 74.0
+const SWITCH_SECONDS := GameRules.ELECTION_NIGHT_SWITCH
+const SLIDE_SECONDS := 0.85
+const PAGE_GAP := 120.0
 
 const FLAVOR := [
 	"Yurt genelinde sandıklar tek tek açılıyor",
@@ -25,6 +35,12 @@ const FLAVOR := [
 	"Liderlerin seçim gecesi açıklaması bekleniyor",
 	"Meclis aritmetiği son sandıklarla netleşecek",
 	"Baraj çevresindeki partiler için gerilim sürüyor",
+]
+const PRES_FLAVOR := [
+	"Başkanlık için sandıklar açılıyor",
+	"Adayların seçim merkezlerinde bekleyiş sürüyor",
+	"Kazanmak için geçerli oyların yarısından fazlası gerekiyor",
+	"Destek veren partilerin seçmeni sandıkta belirleyici",
 ]
 
 var _sim := ElectionNightSim.new()
@@ -82,10 +98,52 @@ var _clock: Label
 var _breaking: BreakingBanner
 var _stamp: PanelContainer
 
+# İki ekran
+var _duration := DURATION
+var _has_parl := true
+var _has_pres := false
+var _dual := false
+var _stage: Control
+## Ekranlar soldan sağa: [vekil, başkanlık] (yalnız var olanlar).
+var _pages: Array = []
+var _page_index := 0
+var _cam := 0.0
+var _slide_from := 0.0
+var _slide_t := 1.0
+var _switch_left := SWITCH_SECONDS
+var _minis: Array = []
+## _board'un panoyu eklediği sayfa.
+var _target: Control
+## Gazeteler sırayla: biri bitmeden öbürü kuyruğa girmez (hızlanmasın).
+var _papers: Array = []
+
+# Başkanlık ekranı
+var _pres: Dictionary = {}
+var _pres_cands: Array = []
+## parti -> {aday: oyunun o adaya giden oranı}
+var _pres_transfer: Dictionary = {}
+var _pres_shares: Dictionary = {}
+var _pres_display: Dictionary = {}
+var _pres_leader := -1
+var _pres_leader_since := 0.0
+var _pres_over: Dictionary = {}
+var _map_pres: Node2D
+var _cities_pres: Array = []
+var _cand_race: CandidateRace
+var _office: OfficeBoard
+
 func _ready() -> void:
 	AudioManager.play_music("election")
+	_pres = CardManager.presidential_night
+	_has_parl = CardManager.election_night_mode != "runoff"
+	_has_pres = not _pres.is_empty()
+	if not _has_parl and not _has_pres:
+		_has_parl = true
+	_dual = _has_parl and _has_pres
+	_duration = DURATION if _has_parl else GameRules.RUNOFF_NIGHT_SECONDS
 	_sim.setup(CardManager.last_province_results, CardManager.last_vote_shares, CardManager.last_seats,
-		CardManager.passed_threshold, MultiplayerManager.election_threshold, _seed(), DURATION)
+		CardManager.passed_threshold, MultiplayerManager.election_threshold, _seed(), _duration)
+	_prepare_pres()
 	_me = CardManager.party_of(multiplayer.get_unique_id())
 	_party_order = _sim.peer_ids.duplicate()
 	_party_order.sort_custom(func(a, b):
@@ -115,7 +173,10 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_layout()
 	_laid_out = true
-	_ticker.push(L.t("Yurt genelinde sandıklar açılmaya başladı, sonuçlar kesin değildir"))
+	if _has_parl:
+		_ticker.push(L.t("Yurt genelinde sandıklar açılmaya başladı, sonuçlar kesin değildir"))
+	if _has_pres:
+		_ticker.push(_pres_opening_line())
 	_refresh()
 	_refresh_map()
 
@@ -123,7 +184,7 @@ func _ready() -> void:
 func _seed() -> int:
 	var keys: Array = CardManager.last_seats.keys()
 	keys.sort()
-	var text := str(CardManager.last_election_round)
+	var text := str(CardManager.last_election_round) + ("" if _has_parl else "|runoff")
 	for peer_id in keys:
 		text += "|%s:%d" % [str(peer_id), int(CardManager.last_seats[peer_id])]
 	return hash(text)
@@ -132,7 +193,7 @@ func _process(delta: float) -> void:
 	if not _laid_out:
 		return
 	if not _finished:
-		_t = minf(_t + delta, DURATION)
+		_t = minf(_t + delta, _duration)
 		_refresh_left -= delta
 		_map_refresh_left -= delta
 		if _refresh_left <= 0.0:
@@ -148,11 +209,12 @@ func _process(delta: float) -> void:
 		if _hold_left <= 0.0 and not _paper_started:
 			_start_paper()
 		elif _paper_started and not _event_fx.is_playing():
-			_leave()
+			if not _next_paper():
+				_leave()
 
 ## Sayım saati 0..18 (oyundaki sayım dalgalarının anahtar zamanları bu ölçekte).
 func _count_clock() -> float:
-	return clampf(_t / (DURATION * ElectionNightSim.SETTLE), 0.0, 1.0) * 18.0
+	return clampf(_t / (_duration * ElectionNightSim.SETTLE), 0.0, 1.0) * 18.0
 
 # --- Veri -> ekran -------------------------------------------------------------
 
@@ -183,11 +245,23 @@ func _refresh() -> void:
 	var minutes := 21 * 60 + int(clock / 18.0 * 105.0)
 	_clock.text = "%02d:%02d" % [(minutes / 60) % 24, minutes % 60]
 
+	if _has_parl:
+		_refresh_parties(counted)
+		_refresh_parliament()
+		_refresh_cities()
+		_detect_events(wave)
+	if _has_pres:
+		_refresh_pres()
+		_detect_pres_events()
+	if _t >= _duration and not _finished:
+		_finish()
+
+func _refresh_parties(counted: float) -> void:
 	var national: Dictionary = _sample["national"]
 	var ranked: Array = _party_order.duplicate() if _targets.is_empty() else _targets.keys()
 	if counted > 0.0:
 		# Önceki sıradan başla. İki komşu ancak fark eşiğini aşınca yer değiştirir.
-		var margin := 0.0 if _t >= DURATION else RANK_HYSTERESIS
+		var margin := 0.0 if _t >= _duration else RANK_HYSTERESIS
 		for i in range(1, ranked.size()):
 			var peer = ranked[i]
 			var j := i
@@ -204,11 +278,6 @@ func _refresh() -> void:
 			"percent": float(national.get(peer_id, 0.0)), "rank": float(i),
 			"seats": int(seats.get(peer_id, 0)), "below": counted > 0.0 and not eligible.has(peer_id),
 		}
-	_refresh_parliament()
-	_refresh_cities()
-	_detect_events(wave)
-	if _t >= DURATION and not _finished:
-		_finish()
 
 func _set_status(text: String) -> void:
 	if _status.text == text:
@@ -243,7 +312,11 @@ func _majority() -> int:
 ## çıkaran partinin renginde (%18 beyazla), üstünde vekil pulları. Sayılmamış
 ## il boş, pulları beyaz; sayıldıkça renk koyulaşır.
 func _refresh_map() -> void:
-	if _map == null or _sample.is_empty():
+	if _sample.is_empty():
+		return
+	if _map_pres != null:
+		_refresh_pres_map()
+	if _map == null:
 		return
 	var colors := {}
 	var pawns := {}
@@ -323,19 +396,13 @@ func _animate(delta: float) -> void:
 	_live.blink = _blink
 	_live.queue_redraw()
 	var k := 1.0 - exp(-7.0 * delta)
-	var rows: Array = []
-	for peer_id in _sim.peer_ids:
-		var d: Dictionary = _display[peer_id]
-		var target: Dictionary = _targets.get(peer_id, {"percent": 0.0, "rank": d["rank"], "seats": 0, "below": false})
-		d["percent"] = lerpf(float(d["percent"]), float(target["percent"]), k)
-		d["rank"] = lerpf(float(d["rank"]), float(target["rank"]), k)
-		rows.append({
-			"name": _party_name(peer_id), "color": _party_color(peer_id), "icon": _party_icon(peer_id),
-			"percent": d["percent"], "rank": d["rank"], "seats": target["seats"], "below": target["below"],
-			"me": int(peer_id) == _me, "lead": int(roundf(float(target["rank"]))) == 0,
-		})
-	_race.rows = rows
-	_race.queue_redraw()
+	_animate_pages(delta)
+	if _has_pres:
+		_animate_pres(k)
+	if _race != null:
+		_animate_race(k)
+	for mini in _minis:
+		(mini as MiniScreen).queue_redraw()
 	_progress.blink = _blink
 	_progress.queue_redraw()
 	_ticker.advance(delta, TICKER_SPEED)
@@ -349,14 +416,30 @@ func _animate(delta: float) -> void:
 		_breaking.sub = String(item["sub"])
 		_breaking.color = _party_color(item["party"])
 		_breaking.icon = _party_icon(item["party"])
+		_breaking.tag = String(item.get("tag", L.t("SON DAKİKA")))
 		_breaking.queue_redraw()
 		_break_left = BREAK_SECONDS
 	var target_x := 0.0 if _break_left > 0.0 else -CANVAS.x - 40.0
 	_breaking.position.x = lerpf(_breaking.position.x, target_x, 1.0 - exp(-11.0 * delta))
 	_breaking.visible = _breaking.position.x > -CANVAS.x - 30.0
 
-func _push_break(party, head: String, sub: String) -> void:
-	_break_queue.append({"party": party, "head": head, "sub": sub})
+func _animate_race(k: float) -> void:
+	var rows: Array = []
+	for peer_id in _sim.peer_ids:
+		var d: Dictionary = _display[peer_id]
+		var target: Dictionary = _targets.get(peer_id, {"percent": 0.0, "rank": d["rank"], "seats": 0, "below": false})
+		d["percent"] = lerpf(float(d["percent"]), float(target["percent"]), k)
+		d["rank"] = lerpf(float(d["rank"]), float(target["rank"]), k)
+		rows.append({
+			"name": _party_name(peer_id), "color": _party_color(peer_id), "icon": _party_icon(peer_id),
+			"percent": d["percent"], "rank": d["rank"], "seats": target["seats"], "below": target["below"],
+			"me": int(peer_id) == _me, "lead": int(roundf(float(target["rank"]))) == 0,
+		})
+	_race.rows = rows
+	_race.queue_redraw()
+
+func _push_break(party, head: String, sub: String, tag: String = "") -> void:
+	_break_queue.append({"party": party, "head": head, "sub": sub, "tag": tag if tag != "" else L.t("SON DAKİKA")})
 	while _break_queue.size() > 2:  # geride kalmasın: canlı yayın
 		_break_queue.pop_front()
 	_ticker.push("%s %s" % [head, sub])
@@ -426,9 +509,24 @@ func _top_peer(values: Dictionary):
 
 func _finish() -> void:
 	_finished = true
-	_t = DURATION
+	_t = _duration
 	_break_queue.clear()
 	_break_left = 0.0
+	if _has_pres:
+		_finish_pres()
+	if _has_parl:
+		_finish_parl()
+	_live.text = L.t("SONUÇ")
+	_set_status(L.t("SONUÇ"))
+	# KESİN OLMAYAN SONUÇLAR damgası basılır.
+	_stamp.show()
+	_stamp.scale = Vector2.ONE * 2.2
+	_stamp.modulate.a = 0.0
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_stamp, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_stamp, "modulate:a", 1.0, 0.18)
+
+func _finish_parl() -> void:
 	var national: Dictionary = _sample["national"]
 	# Birinci parti gazetedeki gibi VEKİL sayısına göre (eşitlikte oy oranı).
 	var seats: Dictionary = _sample.get("seats", {})
@@ -440,19 +538,18 @@ func _finish() -> void:
 	if winner != -1:
 		_ticker.push(L.t("Tüm sandıklar açıldı. Birinci parti %s: %s, %d vekil") % [
 			_party_name(winner), L.pct(float(national[winner])), int(seats.get(winner, 0))])
-	_live.text = L.t("SONUÇ")
-	_set_status(L.t("SONUÇ"))
-	# KESİN OLMAYAN SONUÇLAR damgası basılır.
-	_stamp.show()
-	_stamp.scale = Vector2.ONE * 2.2
-	_stamp.modulate.a = 0.0
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_stamp, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_stamp, "modulate:a", 1.0, 0.18)
 
 ## Kayan bant boşalınca: güncel sıralama ya da genel bir haber cümlesi.
 func _ticker_filler() -> String:
 	_ticker_round += 1
+	if _has_pres and (not _has_parl or _ticker_round % 4 == 3) and not _pres_cands.is_empty() \
+			and float(_sample.get("counted", 0.0)) > 0.0:
+		var parts: Array = [L.t("BAŞKANLIK") + " · " + L.t("AÇILAN SANDIK %s") % L.pct(float(_sample["counted"]))]
+		for c in _ranked_candidates():
+			parts.append("%s %s" % [_party_name(c), L.pct(float(_pres_shares.get(c, 0.0)))])
+		return "   ·   ".join(PackedStringArray(parts))
+	if not _has_parl:
+		return L.t(PRES_FLAVOR[(_ticker_round / 2) % PRES_FLAVOR.size()])
 	var national: Dictionary = _sample.get("national", {})
 	if _ticker_round % 2 == 1 and float(_sample.get("counted", 0.0)) > 0.0:
 		var ids: Array = national.keys()
@@ -500,15 +597,15 @@ func _board(rect: Rect2, title: String, note: String) -> void:
 	panel.add_theme_stylebox_override("panel", UiSkin.board())
 	panel.position = rect.position
 	panel.size = rect.size
-	_canvas.add_child(panel)
+	_target.add_child(panel)
 	var head := _label(title, 21, UiTheme.TEAL)
 	head.position = rect.position + Vector2(20, 13)
-	_canvas.add_child(head)
+	_target.add_child(head)
 	var small := _label(note, 13, UiTheme.TEXT_MUTED, UiTheme.body_black())
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	small.position = rect.position + Vector2(rect.size.x * 0.4, 18)
 	small.size = Vector2(rect.size.x * 0.6 - 22, 20)
-	_canvas.add_child(small)
+	_target.add_child(small)
 	_boards.append(panel)
 
 func _build_ui() -> void:
@@ -534,8 +631,13 @@ func _build_ui() -> void:
 	title.add_theme_constant_override("shadow_offset_x", 0)
 	title.add_theme_constant_override("shadow_offset_y", 2)
 	band.add_child(title)
-	var sub := _label("%s · %s" % [GameRules.election_label(CardManager.last_election_round).to_upper(),
-		L.t("ERKEN SEÇİM") if CardManager.last_election_was_early else L.t("GENEL SEÇİM")], 13, UiTheme.WOOD_TEXT_MUTED, UiTheme.body_black())
+	var kind_text := L.t("ERKEN SEÇİM") if CardManager.last_election_was_early else L.t("GENEL SEÇİM")
+	if not _has_parl:
+		kind_text = L.t("BAŞKANLIK İKİNCİ TURU") if String(_pres.get("kind", "")) == "runoff" else L.t("BAŞKANLIK SEÇİMİ")
+	elif _has_pres:
+		kind_text += " + " + L.t("BAŞKANLIK SEÇİMİ")
+	var sub := _label("%s · %s" % [GameRules.election_label(CardManager.last_election_round).to_upper(), kind_text],
+		13, UiTheme.WOOD_TEXT_MUTED, UiTheme.body_black())
 	sub.position = Vector2(150, 44)
 	band.add_child(sub)
 	_status_box = Panel.new()
@@ -567,35 +669,77 @@ func _build_ui() -> void:
 	_counted_wave.size = Vector2(150, 18)
 	band.add_child(_counted_wave)
 
-	# --- Sol: milletvekili haritası ve en büyük üç il ---
-	_board(Rect2(20, 92, 540, 356), L.t("Milletvekili haritası"), L.t("il başına vekil"))
-	_sea = TableSurface.sea()
-	_sea.position = Vector2(34, 132)
-	_sea.size = Vector2(512, 302)
-	_canvas.add_child(_sea)
-	_map = (load("res://scenes/Map.tscn") as PackedScene).instantiate()
-	_map.draw_sea = false
-	_canvas.add_child(_map)
-	_seat_markers = _map.get_node("SeatMarkers")
-	_seat_markers.show()
+	# --- Ekranlar: kayan sahne (vekil solda, başkanlık sağda) ---
+	_stage = Control.new()
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.clip_contents = true
+	_stage.position = Vector2(0, TOP)
+	_stage.size = Vector2(CANVAS.x, (668.0 if _dual else 762.0) - TOP)
+	_canvas.add_child(_stage)
+	if _has_parl:
+		_target = _new_page()
+		_build_parl_page()
+	if _has_pres:
+		_target = _new_page()
+		_build_pres_page()
+	if _dual:
+		_build_minis()
+	_place_pages()
+
+	# --- Alt: SON DAKİKA bandı ---
+	_build_ticker()
+
+	# --- Ekranı kesen şerit ve sonuç damgası ---
+	_build_overlays()
+
+func _new_page() -> Control:
+	var page := Control.new()
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.size = PAGE
+	_stage.add_child(page)
+	_pages.append(page)
+	return page
+
+## Sayfa içindeki haritayı denize sığdırır.
+func _add_map(sea: Panel) -> Node2D:
+	var map: Node2D = (load("res://scenes/Map.tscn") as PackedScene).instantiate()
+	map.draw_sea = false
+	_target.add_child(map)
 	var native := GameMap.map_size()
 	if native.x > 0.0 and native.y > 0.0:
-		var fit := minf((_sea.size.x - 24.0) / native.x, (_sea.size.y - 24.0) / native.y)
-		_map.scale = Vector2.ONE * fit
-		_map.position = _sea.position + (_sea.size - native * fit) * 0.5
+		var fit := minf((sea.size.x - 24.0) / native.x, (sea.size.y - 24.0) / native.y)
+		map.scale = Vector2.ONE * fit
+		map.position = sea.position + (sea.size - native * fit) * 0.5
+	return map
 
-	_board(Rect2(20, 464, 540, 270), L.t("En büyük üç il"), L.t("vekil sayısına göre"))
+func _add_sea(rect: Rect2) -> Panel:
+	var sea := TableSurface.sea()
+	sea.position = rect.position
+	sea.size = rect.size
+	_target.add_child(sea)
+	return sea
+
+## Sayfa koordinatları: tuvaldeki y'den TOP çıkarılmış hali.
+func _build_parl_page() -> void:
+	# --- Sol: milletvekili haritası ve en büyük üç il ---
+	_board(Rect2(20, 18, 540, 356), L.t("Milletvekili haritası"), L.t("il başına vekil"))
+	_sea = _add_sea(Rect2(34, 58, 512, 302))
+	_map = _add_map(_sea)
+	_seat_markers = _map.get_node("SeatMarkers")
+	_seat_markers.show()
+
+	_board(Rect2(20, 390, 540, 270), L.t("En büyük üç il"), L.t("vekil sayısına göre"))
 	for i in 3:
 		var card := CityCard.new()
-		card.position = Vector2(36 + i * 172, 502)
+		card.position = Vector2(36 + i * 172, 428)
 		card.size = Vector2(164, 218)
-		_canvas.add_child(card)
+		_target.add_child(card)
 		_cities.append(card)
 
 	# --- Orta: sütun yarışı ---
-	_board(Rect2(578, 92, 476, 642), L.t("Sandık yarışı"), L.t("ülke geneli oy oranı"))
+	_board(Rect2(578, 18, 476, 642), L.t("Sandık yarışı"), L.t("ülke geneli oy oranı"))
 	_race = RaceColumns.new()
-	_race.position = Vector2(594, 132)
+	_race.position = Vector2(594, 58)
 	_race.size = Vector2(444, 590)
 	_race.threshold = MultiplayerManager.election_threshold
 	var top_share := 0.0
@@ -603,28 +747,28 @@ func _build_ui() -> void:
 		top_share = maxf(top_share, float(CardManager.last_vote_shares[peer_id]))
 	# Ölçek oyun boyunca sabit: kesin sonucun en yükseğinin biraz üstü.
 	_race.scale_max = maxf(35.0, ceilf(top_share * 1.18 / 5.0) * 5.0)
-	_canvas.add_child(_race)
+	_target.add_child(_race)
 
 	# --- Sağ: meclis ---
-	_board(Rect2(1072, 92, 348, 642), L.t("Meclis"), L.t("çoğunluk %d") % _majority())
+	_board(Rect2(1072, 18, 348, 642), L.t("Meclis"), L.t("çoğunluk %d") % _majority())
 	_parliament = ParliamentDiagram.new()
 	_parliament.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_parliament.position = Vector2(1090, 168)
+	_parliament.position = Vector2(1090, 94)
 	_parliament.size = Vector2(312, 160)
-	_canvas.add_child(_parliament)
+	_target.add_child(_parliament)
 	_majority_mark = MajorityMark.new()
 	_majority_mark.diagram = _parliament
 	_majority_mark.majority = _majority()
 	_majority_mark.total = _sim.total_seats
 	_majority_mark.position = _parliament.position - Vector2(0, 26)
 	_majority_mark.size = _parliament.size + Vector2(0, 26)
-	_canvas.add_child(_majority_mark)
+	_target.add_child(_majority_mark)
 	_tally = SeatTally.new()
-	_tally.position = Vector2(1090, 346)
+	_tally.position = Vector2(1090, 272)
 	_tally.size = Vector2(312, 372)
-	_canvas.add_child(_tally)
+	_target.add_child(_tally)
 
-	# --- Alt: SON DAKİKA bandı ---
+func _build_ticker() -> void:
 	var ticker_bg := Panel.new()
 	ticker_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ticker_bg.add_theme_stylebox_override("panel", UiSkin.flat(UiTheme.PANEL_DARK, 0))
@@ -664,7 +808,7 @@ func _build_ui() -> void:
 	_ticker.filler = _ticker_filler
 	ticker_bg.add_child(_ticker)
 
-	# --- Ekranı kesen şerit ve sonuç damgası ---
+func _build_overlays() -> void:
 	_breaking = BreakingBanner.new()
 	_breaking.tag = L.t("SON DAKİKA")
 	_breaking.position = Vector2(-CANVAS.x - 40.0, 300)
@@ -707,33 +851,430 @@ func _layout() -> void:
 	_canvas.position = ((screen - CANVAS * factor) * 0.5).round()
 	_place_status()
 
-## Sonuç gazetesi seçim ekranında oynar; bitince (ya da animasyonlar
+## Sonuç gazeteleri seçim ekranında oynar; bitince (ya da animasyonlar
 ## kapalıysa hemen) oyun ekranına dönülür.
 func _start_paper() -> void:
 	_paper_started = true
-	if not CardManager.presidential_result.is_empty():
-		var shares: Array = []
-		for pid in CardManager.presidential_result:
-			shares.append("%s %%%s" % [_party_name(pid), L.dec(CardManager.presidential_result[pid], 1)])
-		_ticker.push(L.t("Başkanlık ikinci turu") + " · " + " / ".join(shares) if not CardManager.finalists.is_empty() else L.t("Başkan seçildi") + " · " + _party_name(CardManager.president))
+	if _has_parl:
+		_queue_parl_paper()
+	if _has_pres:
+		_queue_pres_paper()
+	if not _next_paper():
+		_leave()
+
+# --- İki ekran: yerleşim, kayma, önizlemeler ----------------------------------------
+
+## Sayfaları kameraya göre dizer. İkili gecede ekranlar yan yana iki sanal
+## ekrandır; geçişte kamera biraz geri çekilip öbür ekrana kayar.
+func _place_pages() -> void:
+	if _pages.is_empty():
+		return
+	var s := 1.0
+	if _dual:
+		s = _stage.size.y / PAGE.y
+		if _slide_t < 1.0:
+			s *= 1.0 - 0.08 * sin(PI * _slide_t)
+	var w := PAGE.x * s
+	for i in _pages.size():
+		var page: Control = _pages[i]
+		var offset := float(i) - _cam
+		page.scale = Vector2.ONE * s
+		page.position = Vector2((_stage.size.x - w) * 0.5 + offset * (w + PAGE_GAP),
+			(_stage.size.y - PAGE.y * s) * 0.5 if _dual else 0.0)
+		page.visible = absf(offset) < 0.999
+
+func _animate_pages(delta: float) -> void:
+	if not _dual:
+		return
+	_switch_left -= delta
+	if _switch_left <= 0.0:
+		_go_page(1 - _page_index)
+	if _slide_t < 1.0:
+		_slide_t = minf(1.0, _slide_t + delta / SLIDE_SECONDS)
+		var e := _slide_t
+		e = 4.0 * e * e * e if e < 0.5 else 1.0 - pow(-2.0 * e + 2.0, 3.0) * 0.5
+		_cam = lerpf(_slide_from, float(_page_index), e)
+		_place_pages()
+
+## Ekrana geç (önizleme tıklaması, ok tuşları ya da 5 saniyelik zorunlu geçiş).
+## Her geçiş sayacı baştan başlatır.
+func _go_page(index: int) -> void:
+	if not _dual:
+		return
+	index = clampi(index, 0, _pages.size() - 1)
+	_switch_left = SWITCH_SECONDS
+	if index == _page_index:
+		return
+	_slide_from = _cam
+	_page_index = index
+	_slide_t = 0.0
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _dual or not event.is_pressed() or event.is_echo():
+		return
+	if event.is_action("ui_left"):
+		_go_page(0)
+	elif event.is_action("ui_right"):
+		_go_page(1)
+	elif event.is_action("ui_focus_next"):
+		_go_page(1 - _page_index)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+func _build_minis() -> void:
+	var plate := Panel.new()
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override("panel", UiSkin.board())
+	plate.position = Vector2(CANVAS.x * 0.5 - 330, 672)
+	plate.size = Vector2(660, 84)
+	_canvas.add_child(plate)
+	var left := _label(L.t("EKRANLAR"), 17, UiTheme.TEAL)
+	left.position = plate.position + Vector2(18, 16)
+	_canvas.add_child(left)
+	var hint := _label(L.t("tıkla ya da oklar"), 12, UiTheme.TEXT_MUTED, UiTheme.body_black())
+	hint.position = plate.position + Vector2(18, 44)
+	_canvas.add_child(hint)
+	var right := _label(L.t("OTOMATİK GEÇİŞ"), 13, UiTheme.TEAL)
+	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.position = plate.position + Vector2(plate.size.x - 158, 18)
+	right.size = Vector2(140, 20)
+	_canvas.add_child(right)
+	var every := _label(L.t("%d saniyede bir") % int(SWITCH_SECONDS), 12, UiTheme.TEXT_MUTED, UiTheme.body_black())
+	every.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	every.position = plate.position + Vector2(plate.size.x - 158, 44)
+	every.size = Vector2(140, 20)
+	_canvas.add_child(every)
+	for i in 2:
+		var mini := MiniScreen.new()
+		mini.kind = "parl" if i == 0 else "pres"
+		mini.index = i
+		mini.source = self
+		mini.position = Vector2(CANVAS.x * 0.5 - 192 + i * 196, 676)
+		mini.size = Vector2(188, 76)
+		mini.tooltip_text = L.t("Milletvekili ekranına geç") if i == 0 else L.t("Başkanlık ekranına geç")
+		mini.pressed.connect(_go_page)
+		_canvas.add_child(mini)
+		_minis.append(mini)
+
+## Önizlemelerin çizdiği özet veri.
+func mini_state(index: int) -> Dictionary:
+	var out := {"active": index == _page_index, "progress": 1.0 - clampf(_switch_left / SWITCH_SECONDS, 0.0, 1.0),
+		"counted": float(_sample.get("counted", 0.0)), "rows": []}
+	if index == 0:
+		for peer_id in _party_order:
+			var d: Dictionary = _display.get(peer_id, {})
+			out["rows"].append({"color": _party_color(peer_id), "percent": float(d.get("percent", 0.0)),
+				"seats": int(_targets.get(peer_id, {}).get("seats", 0))})
+		out["total"] = _sim.total_seats
+	else:
+		for c in _pres_order:
+			out["rows"].append({"color": _party_color(c), "share": float(_pres_display[c]["share"]), "name": _party_name(c)})
+		out["winner"] = _office.state == "winner" if _office != null else false
+		out["icon"] = _party_icon(int(_pres.get("winner", -1))) if out["winner"] else null
+		out["accent"] = _party_color(int(_pres.get("winner", -1))) if out["winner"] else PresidentSeal.GOLD
+	return out
+
+# --- Başkanlık ekranı ------------------------------------------------------------------
+
+var _pres_order: Array = []
+## aday -> [{"color", "icon", "name"}] destekleyen partiler
+var _pres_endorsers: Dictionary = {}
+var _pres_web: Array = []
+
+func _prepare_pres() -> void:
+	if not _has_pres:
+		return
+	for c in _pres.get("candidates", []):
+		_pres_cands.append(int(c))
+	var transfer: Dictionary = _pres.get("transfer", {})
+	for pid in transfer:
+		var row := {}
+		for c in transfer[pid]:
+			row[int(c)] = float(transfer[pid][c])
+		_pres_transfer[int(pid)] = row
+	var shares: Dictionary = CardManager.last_vote_shares
+	var vote := func(pid) -> float: return float(shares.get(pid, shares.get(str(pid), 0.0)))
+	_pres_order = _pres_cands.duplicate()
+	_pres_order.sort_custom(func(a, b): return vote.call(a) > vote.call(b) if vote.call(a) != vote.call(b) else a < b)
+	for i in _pres_order.size():
+		_pres_display[_pres_order[i]] = {"share": 0.0, "rank": float(i)}
+		_pres_shares[_pres_order[i]] = 0.0
+		_pres_endorsers[_pres_order[i]] = []
+	var choices := {}
+	var raw: Dictionary = _pres.get("endorsements", {})
+	for pid in raw:
+		choices[int(pid)] = int(raw[pid])
+	var parties: Array = []
+	for pid in shares:
+		parties.append(int(pid))
+	parties.sort_custom(func(a, b): return vote.call(a) > vote.call(b) if vote.call(a) != vote.call(b) else a < b)
+	for pid in parties:
+		var choice := int(choices.get(pid, -1))
+		var mode := "neutral"
+		if choice == pid and _pres_cands.has(pid):
+			mode = "own"
+		elif _pres_cands.has(choice):
+			mode = "endorse"
+			(_pres_endorsers[choice] as Array).append({"color": _party_color(pid), "icon": _party_icon(pid), "name": _party_name(pid)})
+		_pres_web.append({"id": pid, "name": _party_name(pid), "color": _party_color(pid), "icon": _party_icon(pid), "mode": mode,
+			"target_name": _party_name(choice) if mode == "endorse" else "", "target_color": _party_color(choice) if mode == "endorse" else Color.WHITE,
+			"target_icon": _party_icon(choice) if mode == "endorse" else null})
+
+func _pres_opening_line() -> String:
+	if _pres_cands.is_empty():
+		return L.t("Başkanlık için aday çıkmadı")
+	var names: Array = []
+	for c in _pres_order:
+		names.append(_party_name(c))
+	if String(_pres.get("kind", "")) == "runoff":
+		return L.t("Başkanlık ikinci turu: %s yarışıyor") % " - ".join(PackedStringArray(names))
+	return L.t("Başkanlık için %d aday yarışıyor: %s") % [names.size(), ", ".join(PackedStringArray(names))]
+
+func _ranked_candidates() -> Array:
+	return _pres_order.duplicate()
+
+## Partilerin oy oranlarından adayların oy oranı (yüzde, toplam 100).
+func _cand_shares(shares: Dictionary) -> Dictionary:
+	var out := {}
+	for c in _pres_cands:
+		out[c] = 0.0
+	var total := 0.0
+	for pid in shares:
+		var row: Dictionary = _pres_transfer.get(int(pid), {})
+		for c in row:
+			if out.has(c):
+				var v := float(shares[pid]) * float(row[c])
+				out[c] = float(out[c]) + v
+				total += v
+	if total > 0.0:
+		for c in out:
+			out[c] = float(out[c]) * 100.0 / total
+	return out
+
+func _build_pres_page() -> void:
+	var runoff := String(_pres.get("kind", "")) == "runoff"
+	_board(Rect2(20, 18, 540, 356), L.t("Başkanlık haritası"), L.t("ilde önde giden aday"))
+	var sea := _add_sea(Rect2(34, 58, 512, 302))
+	_map_pres = _add_map(sea)
+	_board(Rect2(20, 390, 540, 270), L.t("En büyük üç il"), L.t("başkanlık oyu"))
+	for i in 3:
+		var card := CityCard.new()
+		card.position = Vector2(36 + i * 172, 428)
+		card.size = Vector2(164, 218)
+		card.sub = L.t("başkanlık oyu")
+		_target.add_child(card)
+		_cities_pres.append(card)
+	_board(Rect2(578, 18, 476, 642), L.t("Başkanlık ikinci turu") if runoff else L.t("Başkanlık yarışı"), L.t("adaylara giden oy"))
+	_cand_race = CandidateRace.new()
+	_cand_race.position = Vector2(594, 58)
+	_cand_race.size = Vector2(444, 590)
+	_cand_race.runoff = runoff
+	_target.add_child(_cand_race)
+	_board(Rect2(1072, 18, 348, 642), L.t("Makam"), L.t("kim kimi destekliyor"))
+	_office = OfficeBoard.new()
+	_office.position = Vector2(1086, 52)
+	_office.size = Vector2(320, 600)
+	_office.me = _me
+	_office.web = _pres_web
+	_office.state = "empty" if _pres_cands.is_empty() else "count"
+	_target.add_child(_office)
+
+func _refresh_pres() -> void:
+	var counted := float(_sample["counted"])
+	if counted > 0.0 and not _pres_cands.is_empty() and not _finished:
+		_pres_shares = _cand_shares(_sample["national"])
+		var margin := 0.0 if _t >= _duration else RANK_HYSTERESIS
+		for i in range(1, _pres_order.size()):
+			var c = _pres_order[i]
+			var j := i
+			while j > 0 and float(_pres_shares[c]) > float(_pres_shares[_pres_order[j - 1]]) + margin:
+				_pres_order[j] = _pres_order[j - 1]
+				j -= 1
+			_pres_order[j] = c
+	_refresh_pres_cities()
+
+func _refresh_pres_map() -> void:
+	var colors := {}
+	for id in _sample["provinces"]:
+		var p: Dictionary = _sample["provinces"][id]
+		var c := float(p["c"])
+		if c <= 0.0 or _pres_cands.is_empty():
+			colors[id] = UNCOUNTED
+			continue
+		var cs := _cand_shares(p["shares"])
+		var best := -1
+		var second := 0.0
+		for cand in cs:
+			if best == -1 or float(cs[cand]) > float(cs[best]):
+				if best != -1:
+					second = maxf(second, float(cs[best]))
+				best = cand
+			else:
+				second = maxf(second, float(cs[cand]))
+		var margin := float(cs[best]) - second
+		# Fark açıldıkça renk koyulaşır; kıl payı iller açık kalır.
+		var color := _party_color(best).lerp(Color.WHITE, 0.1 + 0.38 * (1.0 - clampf(margin / 25.0, 0.0, 1.0)))
+		colors[id] = color.lerp(UNCOUNTED, (1.0 - c) * 0.6)
+	_map_pres.replace_province_colors(colors)
+
+func _refresh_pres_cities() -> void:
+	for i in _cities_pres.size():
+		var card: CityCard = _cities_pres[i]
+		card.visible = i < _largest.size()
+		if not card.visible:
+			continue
+		var id := String(_largest[i])
+		var p: Dictionary = _sample["provinces"].get(id, {})
+		var counted := float(p.get("c", 0.0))
+		var cs: Dictionary = _cand_shares(p.get("shares", {})) if counted > 0.0 else {}
+		var order: Array = cs.keys()
+		order.sort_custom(func(a, b): return float(cs[a]) > float(cs[b]) if cs[a] != cs[b] else int(a) < int(b))
+		var lines: Array = []
+		for k in mini(4, order.size()):
+			var c = order[k]
+			lines.append({"name": _party_name(c), "color": _party_color(c), "icon": _party_icon(c), "percent": float(cs[c])})
+		card.title = GameMap.name_of(id)
+		card.seats = 0
+		card.counted = counted
+		card.lines = lines
+		card.pawns = []
+		card.closed = counted >= 1.0
+		var gap := 0.0
+		if order.size() > 1:
+			gap = float(cs[order[0]]) - float(cs[order[1]])
+		if order.is_empty():
+			card.status = L.t("ADAY YOK") if _pres_cands.is_empty() else ""
+		elif card.closed:
+			card.status = L.t("BİTTİ · %s ÖNDE") % _party_name(order[0]).to_upper()
+			card.winner_color = _party_color(order[0])
+		elif gap < 3.0:
+			card.status = L.t("KIL PAYI · %s puan") % String.num(gap, 1).replace(".", "," if not L.is_en() else ".")
+		else:
+			card.status = L.t("FARK %s puan") % String.num(gap, 1).replace(".", "," if not L.is_en() else ".")
+		card.queue_redraw()
+
+func _detect_pres_events() -> void:
+	var counted := float(_sample["counted"])
+	if _finished or counted < 6.0 or _pres_order.size() < 2:
+		return
+	var leader: int = _pres_order[0]
+	if leader != _pres_leader:
+		if _pres_leader != -1 and _t - _pres_leader_since > 2.0:
+			_push_break(leader, L.t("%s başkanlık yarışında öne geçti!") % _party_name(leader),
+				L.t("%s · %s ikinci sıraya düştü") % [L.pct(float(_pres_shares[leader])), _party_name(_pres_leader)], L.t("BAŞKANLIK"))
+		_pres_leader = leader
+		_pres_leader_since = _t
+	if counted < 20.0 or String(_pres.get("kind", "")) == "runoff":
+		return
+	for c in _pres_cands:
+		var over := float(_pres_shares[c]) > 50.0
+		if not _pres_over.has(c):
+			_pres_over[c] = [over, _t]
+		elif over != bool(_pres_over[c][0]) and _t - float(_pres_over[c][1]) > 3.0:
+			_pres_over[c] = [over, _t]
+			_push_break(c, (L.t("%s %%50'nin üstüne çıktı!") if over else L.t("%s %%50'nin altına indi!")) % _party_name(c),
+				(L.t("%s · ilk turda kazanabilir") if over else L.t("%s · ikinci tur ihtimali")) % L.pct(float(_pres_shares[c])), L.t("BAŞKANLIK"))
+
+func _animate_pres(k: float) -> void:
+	var counted := float(_sample.get("counted", 0.0))
+	var rows: Array = []
+	for i in _pres_order.size():
+		var c: int = _pres_order[i]
+		var d: Dictionary = _pres_display[c]
+		d["share"] = lerpf(float(d["share"]), float(_pres_shares.get(c, 0.0)), k)
+		d["rank"] = lerpf(float(d["rank"]), float(i), k)
+		rows.append({"id": c, "name": _party_name(c), "color": _party_color(c), "icon": _party_icon(c),
+			"share": d["share"], "rank": d["rank"], "me": c == _me, "lead": i == 0 and counted > 0.0,
+			"endorsers": _pres_endorsers.get(c, [])})
+	_cand_race.rows = rows
+	_cand_race.counted = counted
+	_cand_race.queue_redraw()
+	if _office.state == "count" and not _pres_order.is_empty() and counted > 0.0:
+		var lead: int = _pres_order[0]
+		_office.lead = {"name": _party_name(lead), "color": _party_color(lead), "icon": _party_icon(lead),
+			"share": float(_pres_display[lead]["share"])}
+	_office.counted = counted
+	_office.blink = _blink
+	_office.queue_redraw()
+
+func _finish_pres() -> void:
+	var result: Dictionary = _pres.get("result", {})
+	for c in _pres_cands:
+		_pres_shares[c] = float(result.get(c, result.get(str(c), _pres_shares.get(c, 0.0))))
+	_pres_order.sort_custom(func(a, b): return float(_pres_shares[a]) > float(_pres_shares[b]) if _pres_shares[a] != _pres_shares[b] else a < b)
+	var winner := int(_pres.get("winner", -1))
+	var fins: Array = _pres.get("finalists", [])
+	_cand_race.finished = true
+	_cand_race.winner = winner
+	_cand_race.finalists = fins.map(func(x): return int(x))
+	if winner != -1:
+		_office.state = "winner"
+		_office.lead = {"name": _party_name(winner), "color": _party_color(winner), "icon": _party_icon(winner),
+			"share": float(_pres_shares.get(winner, 0.0))}
+		_ticker.push(L.t("BAŞKANLIK · %s seçimi %s oyla kazandı") % [_party_name(winner), L.pct(float(_pres_shares.get(winner, 0.0)))])
+	elif fins.size() >= 2:
+		_office.state = "runoff"
+		_office.finalists = []
+		for f in fins:
+			_office.finalists.append({"name": _party_name(f), "color": _party_color(f), "icon": _party_icon(f),
+				"share": float(_pres_shares.get(int(f), 0.0))})
+		_ticker.push(L.t("BAŞKANLIK · kimse %%50'yi geçemedi, %s ile %s ikinci tura kaldı") % [_party_name(fins[0]), _party_name(fins[1])])
+	else:
+		_office.state = "empty"
+	# Mühür basılır.
+	_office.pop = 1.45
+	var tween := create_tween()
+	tween.tween_property(_office, "pop", 1.0, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## Gazeteler: vekil sonucu, sonra başkanlık sonucu (sırayla, biri bitince öbürü).
+func _queue_parl_paper() -> void:
 	var winner := -1
 	for peer_id in CardManager.last_seats.keys():
 		if winner == -1 or int(CardManager.last_seats[peer_id]) > int(CardManager.last_seats[winner]):
 			winner = int(peer_id)
 	if winner == -1:
-		_leave()
 		return
 	var seats := int(CardManager.last_seats.get(winner, 0))
 	var majority := seats * 2 > _sim.total_seats
-	var shown := _event_fx.present("el|%d" % CardManager.last_election_round, {
+	_papers.append(["el|%d" % CardManager.last_election_round, {
 		"headline": L.t("SANDIKTAN TEK PARTİ ÇOĞUNLUĞU!") if majority else L.t("SANDIKTAN KOALİSYON MECLİSİ ÇIKTI!"),
 		"subtitle": L.t("%s seçimi: %s %d vekille birinci (oy oranı %s).") % [
 			GameRules.election_label(CardManager.last_election_round), _party_name(winner), seats,
 			L.pct(float(CardManager.last_vote_shares.get(winner, 0.0)))],
 		"party": winner, "accent": UiTheme.GOLD, "stamp": L.t("BİRİNCİ PARTİ"), "sound": "law_passed",
-		"status": L.t("%d VEKİL") % seats})
-	if not shown:
-		_leave()
+		"status": L.t("%d VEKİL") % seats}])
+
+func _queue_pres_paper() -> void:
+	var key := "pr|%d|%s" % [int(_pres.get("round", 0)), String(_pres.get("kind", ""))]
+	var winner := int(_pres.get("winner", -1))
+	var fins: Array = _pres.get("finalists", [])
+	if winner != -1:
+		var share := float(_pres_shares.get(winner, 0.0))
+		_papers.append([key, {"headline": L.t("YENİ BAŞKAN: %s!") % _party_name(winner).to_upper(),
+			"subtitle": L.t("%s başkanlık seçimini %s oyla kazandı. Kabineyi başkan kuracak.") % [_party_name(winner), L.pct(share)],
+			"party": winner, "accent": PresidentSeal.GOLD, "stamp": L.t("BAŞKAN"), "sound": "law_passed",
+			"status": L.t("%s OY") % L.pct(share)}])
+	elif fins.size() >= 2:
+		var a := int(fins[0])
+		var b := int(fins[1])
+		_papers.append([key, {"headline": L.t("BAŞKANLIK İKİNCİ TURA KALDI!"),
+			"subtitle": L.t("%s (%s) ile %s (%s) bir sonraki turun sonunda yarışacak.") % [_party_name(a),
+				L.pct(float(_pres_shares.get(a, 0.0))), _party_name(b), L.pct(float(_pres_shares.get(b, 0.0)))],
+			"party": a, "accent": PresidentSeal.RIBBON, "stamp": L.t("İKİNCİ TUR"), "sound": "censure_open",
+			"status": L.t("KİMSE %50'Yİ GEÇEMEDİ")}])
+	else:
+		_papers.append([key, {"headline": L.t("BAŞKANLIK İÇİN ADAY ÇIKMADI"),
+			"subtitle": L.t("Hiçbir parti aday göstermedi; bir sonraki tur yeniden aday gösterilebilir."),
+			"party": -1, "accent": UiTheme.RED, "stamp": L.t("MAKAM BOŞ"), "sound": "law_rejected",
+			"status": L.t("ADAY YOK")}])
+
+func _next_paper() -> bool:
+	while not _papers.is_empty():
+		var item: Array = _papers.pop_front()
+		if _event_fx.present(String(item[0]), item[1]):
+			return true
+	return false
 
 func _label(text: String, font_size: int, color: Color, font: Font = null) -> Label:
 	var label := Label.new()
@@ -784,6 +1325,8 @@ class CityCard extends Control:
 	var status := ""
 	var closed := false
 	var winner_color := UiTheme.TEAL
+	## Boş değilse "%d vekil" yerine yazılır (başkanlık ekranı).
+	var sub := ""
 	var _card := UiSkin.card()
 
 	func _draw() -> void:
@@ -799,7 +1342,7 @@ class CityCard extends Control:
 		draw_string(font, rc + Vector2(-16, 4), pct, HORIZONTAL_ALIGNMENT_CENTER, 32, 10, UiTheme.INK)
 		var fs := RaceColumnsHelper.fit(font, title, size.x - 54, 17, 12)
 		draw_string(font, Vector2(48, 25), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 54, fs, UiTheme.INK)
-		draw_string(body, Vector2(48, 41), L.t("%d vekil") % seats, HORIZONTAL_ALIGNMENT_LEFT, size.x - 54, 11, UiTheme.TEXT_MUTED)
+		draw_string(body, Vector2(48, 41), sub if sub != "" else L.t("%d vekil") % seats, HORIZONTAL_ALIGNMENT_LEFT, size.x - 54, 11, UiTheme.TEXT_MUTED)
 		# İlk üç parti
 		var top := 0.0
 		for e in lines:
@@ -1064,3 +1607,310 @@ class BreakingBanner extends Control:
 		var hfs := RaceColumnsHelper.fit(font, head, size.x - tx - 30, 48, 26)
 		draw_string(font, Vector2(tx, h * 0.5 + 8), head, HORIZONTAL_ALIGNMENT_LEFT, size.x - tx - 30, hfs, UiTheme.INK)
 		draw_string(body, Vector2(tx + 2, h * 0.5 + 38), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - tx - 30, 19, UiTheme.TEXT_MUTED)
+
+## BAŞKANLIK YARIŞI: üstte bütün adayları tek şeritte gösteren oy çubuğu ve
+## %50 çizgisi; altında her aday için kart: piyon, oy çubuğu, oran ve
+## destekleyen partilerin piyonları. Sıra değişince kartlar yer değiştirir.
+class CandidateRace extends Control:
+	var rows: Array = []
+	var counted := 0.0
+	var runoff := false
+	var finished := false
+	var winner := -1
+	var finalists: Array = []
+
+	func _draw() -> void:
+		var font := UiTheme.mono()
+		var body := UiTheme.body_black()
+		if rows.is_empty():
+			var c := Vector2(size.x * 0.5, 190)
+			PresidentSeal.draw_seal(self, c, 92)
+			draw_circle(c, 96, Color(UiTheme.PANEL, 0.55))
+			draw_string(font, Vector2(0, 352), L.t("ADAY ÇIKMADI"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, UiTheme.RED)
+			draw_string(body, Vector2(0, 386), L.t("Hiçbir parti başkan adayı göstermedi."), HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, UiTheme.TEXT_MUTED)
+			draw_string(body, Vector2(0, 410), L.t("Bir sonraki turun sonunda yeniden sandık kurulur."), HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, UiTheme.TEXT_MUTED)
+			return
+		# Tek şerit: adaylar oy oranı kadar yer kaplar, %50 çizgisi ortada.
+		var bar := Rect2(0, 30, size.x, 40)
+		draw_style_box(UiSkin.flat(UiTheme.SLOT, 6), bar)
+		var by_rank := rows.duplicate()
+		by_rank.sort_custom(func(a, b): return float(a["rank"]) < float(b["rank"]))
+		var x := bar.position.x
+		for r in by_rank:
+			var w := bar.size.x * clampf(float(r["share"]) / 100.0, 0.0, 1.0)
+			if w > 0.5:
+				draw_rect(Rect2(x, bar.position.y, w, bar.size.y), r["color"])
+				draw_rect(Rect2(x, bar.position.y, w, 6), Color(1, 1, 1, 0.22))
+				if w > 60.0:
+					draw_string(font, Vector2(x, bar.position.y + 28), L.pct(float(r["share"]), 0), HORIZONTAL_ALIGNMENT_CENTER, w, 20, Color.WHITE)
+			x += w
+		var mx := bar.position.x + bar.size.x * 0.5
+		draw_line(Vector2(mx, 14), Vector2(mx, bar.end.y + 8), UiTheme.INK, 3.0)
+		draw_dashed_line(Vector2(mx, 14), Vector2(mx, bar.end.y + 8), Color.WHITE, 1.5, 5.0)
+		draw_string(font, Vector2(mx - 90, 10), L.t("%50 + 1 KAZANIR"), HORIZONTAL_ALIGNMENT_CENTER, 180, 14, UiTheme.RED)
+		draw_string(body, Vector2(0, bar.end.y + 22), L.t("AÇILAN SANDIK %s") % L.pct(counted), HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.5 - 10, 12, UiTheme.TEXT_MUTED)
+		if runoff:
+			draw_string(body, Vector2(size.x * 0.5 + 10, bar.end.y + 22), L.t("İKİ ADAY · TEK TUR"), HORIZONTAL_ALIGNMENT_RIGHT, size.x * 0.5 - 10, 12, UiTheme.TEXT_MUTED)
+		# Aday kartları
+		var top := 104.0
+		var n := rows.size()
+		var rh := minf(132.0, (size.y - top) / maxf(1.0, n))
+		for r in rows:
+			var y := top + float(r["rank"]) * rh
+			var id := int(r["id"])
+			var color: Color = r["color"]
+			var card := Rect2(0, y + 3, size.x, rh - 8)
+			var style := UiSkin.card()
+			draw_style_box(style, card)
+			var won := finished and id == winner
+			var into_runoff := finished and finalists.has(id)
+			var out := finished and not won and not into_runoff
+			if won:
+				var glow := UiSkin.flat(Color(UiTheme.GOLD, 0.0), 10)
+				glow.border_color = UiTheme.GOLD
+				glow.set_border_width_all(4)
+				draw_style_box(glow, card.grow(2))
+			elif r["me"]:
+				draw_rect(Rect2(card.position.x + 6, card.position.y + 8, 5, card.size.y - 16), UiTheme.GOLD)
+			draw_rect(Rect2(card.position.x, card.position.y, 8, card.size.y), color)
+			var alpha := 0.55 if out else 1.0
+			var pr := minf(30.0, rh * 0.28)
+			var pc := Vector2(26 + pr, y + rh * 0.5 - (8 if rh > 96 else 0))
+			RaceColumns.draw_pawn_static(self, pc, pr, color, r["icon"], alpha)
+			if won:
+				PresidentSeal.draw_seal(self, pc + Vector2(pr * 0.8, -pr * 0.8), pr * 0.5)
+			var tx := pc.x + pr + 16
+			var name := String(r["name"])
+			var nfs := RaceColumnsHelper.fit(font, name, size.x - tx - 120, 22, 13)
+			var ny := y + 32
+			draw_string(font, Vector2(tx, ny), name, HORIZONTAL_ALIGNMENT_LEFT, size.x - tx - 120, nfs, Color(UiTheme.INK, alpha))
+			# Durum çipi
+			var chip := ""
+			var chip_color := UiTheme.TEAL
+			if won:
+				chip = L.t("BAŞKAN")
+				chip_color = PresidentSeal.NAVY
+			elif into_runoff:
+				chip = L.t("İKİNCİ TUR")
+				chip_color = PresidentSeal.RIBBON
+			elif out:
+				chip = L.t("KAYBETTİ") if runoff else L.t("ELENDİ")
+				chip_color = UiTheme.TEXT_DIM
+			elif r["lead"]:
+				chip = L.t("ÖNDE")
+				chip_color = UiTheme.RED
+			var cx := tx + minf(size.x - tx - 120, font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x) + 10
+			if r["me"]:
+				var me_chip := Rect2(cx, ny - 15, 38, 18)
+				draw_style_box(UiSkin.flat(UiTheme.GOLD, 4), me_chip)
+				draw_string(font, me_chip.position + Vector2(0, 14), L.t("SEN"), HORIZONTAL_ALIGNMENT_CENTER, me_chip.size.x, 12, UiTheme.TEXT_ON_GOLD)
+				cx += 44
+			if chip != "":
+				var cw := font.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14
+				if cx + cw < size.x - 100:
+					var chip_rect := Rect2(cx, ny - 15, cw, 18)
+					draw_style_box(UiSkin.flat(chip_color, 4), chip_rect)
+					draw_string(font, chip_rect.position + Vector2(0, 14), chip, HORIZONTAL_ALIGNMENT_CENTER, cw, 12, Color.WHITE)
+			# Oy çubuğu ve %50 işareti
+			var vb := Rect2(tx, ny + 10, size.x - tx - 108, 16)
+			draw_style_box(UiSkin.flat(UiTheme.SLOT, 5), vb)
+			var fill := vb.size.x * clampf(float(r["share"]) / 100.0, 0.0, 1.0)
+			if fill > 1.0:
+				draw_style_box(UiSkin.flat(Color(color, alpha), 5), Rect2(vb.position, Vector2(maxf(fill, 10.0), vb.size.y)))
+				draw_rect(Rect2(vb.position.x + 4, vb.position.y + 3, maxf(fill - 8.0, 0.0), 3), Color(1, 1, 1, 0.25))
+			var half := vb.position.x + vb.size.x * 0.5
+			draw_line(Vector2(half, vb.position.y - 4), Vector2(half, vb.end.y + 4), UiTheme.RED, 2.0)
+			var pct := L.pct(float(r["share"]))
+			draw_string(font, Vector2(size.x - 100, ny + 26), pct, HORIZONTAL_ALIGNMENT_RIGHT, 90, RaceColumnsHelper.fit(font, pct, 90, 30, 16), Color(UiTheme.TEAL, alpha))
+			# Destekleyenler
+			if rh > 84:
+				var ey := ny + 50
+				var endorsers: Array = r["endorsers"]
+				if endorsers.is_empty():
+					draw_string(body, Vector2(tx, ey + 4), L.t("Destekleyen parti yok"), HORIZONTAL_ALIGNMENT_LEFT, size.x - tx, 12, UiTheme.TEXT_DIM)
+				else:
+					var label := L.t("DESTEK")
+					draw_string(body, Vector2(tx, ey + 4), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.TEXT_MUTED)
+					var ex := tx + body.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 18
+					for e in endorsers:
+						if ex > size.x - 20:
+							break
+						RaceColumns.draw_pawn_static(self, Vector2(ex, ey), 10, e["color"], e["icon"], 1.0)
+						ex += 24
+
+## MAKAM: büyük başkanlık mührü (sonuçta kazananın logosu ortasına basılır),
+## altında durum ve DESTEK AĞI: her parti kendi adayıyla mı, kimi destekliyor,
+## tarafsız mı.
+class OfficeBoard extends Control:
+	var state := "count"  # count / winner / runoff / empty
+	var lead: Dictionary = {}
+	var finalists: Array = []
+	var web: Array = []
+	var me := -1
+	var counted := 0.0
+	var pop := 1.0
+	var blink := 0.0
+
+	func _draw() -> void:
+		var font := UiTheme.mono()
+		var body := UiTheme.body_black()
+		var c := Vector2(size.x * 0.5, 96)
+		var r := 74.0 * pop
+		var won := state == "winner" and not lead.is_empty()
+		var glow := (0.55 + 0.35 * sin(blink * 2.6)) if won else 0.0
+		if won:
+			for i in 12:
+				var a := TAU * float(i) / 12.0 + blink * 0.25
+				var d := Vector2(cos(a), sin(a))
+				draw_line(c + d * r * 1.05, c + d * r * 1.32, Color(PresidentSeal.GOLD, 0.5), 3.0, true)
+		PresidentSeal.draw_seal(self, c, r, lead.get("color", PresidentSeal.GOLD) if won else PresidentSeal.GOLD,
+			lead.get("icon", null) if won else null, glow)
+		if state == "empty":
+			draw_circle(c, r * 1.02, Color(UiTheme.PANEL, 0.5))
+		PresidentSeal.draw_ribbon(self, Vector2(c.x, c.y + r * 0.92), 220, 28, L.t("BAŞKANLIK MAKAMI"))
+		# Durum
+		var y := 214.0
+		match state:
+			"count":
+				_chip(L.t("SAYIM SÜRÜYOR"), UiTheme.TEAL, y)
+				if counted > 0.0 and not lead.is_empty():
+					RaceColumns.draw_pawn_static(self, Vector2(40, y + 52), 18, lead["color"], lead["icon"], 1.0)
+					draw_string(body, Vector2(68, y + 42), L.t("ÖNDE"), HORIZONTAL_ALIGNMENT_LEFT, 120, 12, UiTheme.RED)
+					draw_string(font, Vector2(68, y + 64), String(lead["name"]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 150, RaceColumnsHelper.fit(font, String(lead["name"]), size.x - 150, 20, 12), UiTheme.INK)
+					draw_string(font, Vector2(size.x - 84, y + 62), L.pct(float(lead["share"])), HORIZONTAL_ALIGNMENT_RIGHT, 80, 22, UiTheme.TEAL)
+				else:
+					draw_string(body, Vector2(0, y + 56), L.t("Sandıklar açılıyor"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UiTheme.TEXT_MUTED)
+			"winner":
+				_chip(L.t("YENİ BAŞKAN"), PresidentSeal.NAVY, y)
+				var name := String(lead["name"])
+				draw_string(font, Vector2(0, y + 62), name, HORIZONTAL_ALIGNMENT_CENTER, size.x, RaceColumnsHelper.fit(font, name, size.x - 10, 28, 14), UiTheme.INK)
+				draw_string(body, Vector2(0, y + 86), L.t("%s oyla seçildi") % L.pct(float(lead["share"])), HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, UiTheme.TEXT_MUTED)
+			"runoff":
+				_chip(L.t("İKİNCİ TURA KALDI"), PresidentSeal.RIBBON, y)
+				for i in mini(2, finalists.size()):
+					var f: Dictionary = finalists[i]
+					var fx := size.x * (0.22 if i == 0 else 0.78)
+					RaceColumns.draw_pawn_static(self, Vector2(fx, y + 54), 20, f["color"], f["icon"], 1.0)
+					draw_string(font, Vector2(fx - 75, y + 92), String(f["name"]), HORIZONTAL_ALIGNMENT_CENTER, 150, RaceColumnsHelper.fit(font, String(f["name"]), 140, 15, 10), UiTheme.INK)
+				draw_string(font, Vector2(0, y + 62), L.t("vs"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, UiTheme.RED)
+			"empty":
+				_chip(L.t("MAKAM BOŞ"), UiTheme.RED, y)
+				draw_string(body, Vector2(0, y + 56), L.t("Aday çıkmadı"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, UiTheme.TEXT_MUTED)
+		# Destek ağı
+		var wy := 330.0
+		draw_line(Vector2(0, wy), Vector2(size.x, wy), UiTheme.PANEL_LIGHT, 2.0)
+		draw_string(font, Vector2(0, wy + 26), L.t("DESTEK AĞI"), HORIZONTAL_ALIGNMENT_LEFT, size.x, 17, UiTheme.TEAL)
+		if web.is_empty():
+			return
+		var top := wy + 40
+		var rh := minf(38.0, (size.y - top) / web.size())
+		for i in web.size():
+			var e: Dictionary = web[i]
+			var ry := top + i * rh + rh * 0.5
+			if int(e["id"]) == me:
+				draw_style_box(UiSkin.flat(Color(UiTheme.GOLD, 0.22), 6), Rect2(-6, ry - rh * 0.5 + 1, size.x + 12, rh - 2))
+			var pr := minf(12.0, rh * 0.32)
+			RaceColumns.draw_pawn_static(self, Vector2(pr + 2, ry), pr, e["color"], e["icon"], 1.0)
+			var name := String(e["name"])
+			draw_string(font, Vector2(pr * 2 + 10, ry + 5), name, HORIZONTAL_ALIGNMENT_LEFT, 118, RaceColumnsHelper.fit(font, name, 118, 14, 9), UiTheme.INK)
+			var ax := 158.0
+			match String(e["mode"]):
+				"own":
+					_tag(Rect2(ax, ry - 10, size.x - ax, 20), L.t("KENDİ ADAYI"), PresidentSeal.NAVY, Color.WHITE)
+				"endorse":
+					var col: Color = e["color"]
+					draw_line(Vector2(ax, ry), Vector2(ax + 30, ry), col, 3.0, true)
+					draw_colored_polygon(PackedVector2Array([Vector2(ax + 38, ry), Vector2(ax + 28, ry - 6), Vector2(ax + 28, ry + 6)]), col)
+					RaceColumns.draw_pawn_static(self, Vector2(ax + 52, ry), pr, e["target_color"], e["target_icon"], 1.0)
+					var target := String(e["target_name"])
+					draw_string(font, Vector2(ax + 52 + pr + 6, ry + 5), target, HORIZONTAL_ALIGNMENT_LEFT, size.x - ax - 70, RaceColumnsHelper.fit(font, target, size.x - ax - 70, 13, 9), UiTheme.INK)
+				_:
+					_tag(Rect2(ax, ry - 10, size.x - ax, 20), L.t("TARAFSIZ"), UiTheme.SLOT, UiTheme.TEXT_MUTED)
+
+	func _chip(text: String, color: Color, y: float) -> void:
+		var font := UiTheme.mono()
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24
+		var rect := Rect2(size.x * 0.5 - w * 0.5, y, w, 24)
+		draw_style_box(UiSkin.flat(color, 6), rect)
+		draw_string(font, rect.position + Vector2(0, 18), text, HORIZONTAL_ALIGNMENT_CENTER, w, 15, Color.WHITE)
+
+	func _tag(rect: Rect2, text: String, bg: Color, fg: Color) -> void:
+		var font := UiTheme.mono()
+		draw_style_box(UiSkin.flat(bg, 5), rect)
+		draw_string(font, rect.position + Vector2(0, 15), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 12, fg)
+
+## Alttaki küçük ekran önizlemesi: yayındaki ekranın canlı özeti. Tıklanınca
+## o ekrana geçilir; yayındaki ekranda bir sonraki zorunlu geçişe kalan süre
+## altın çizgiyle dolar.
+class MiniScreen extends Control:
+	signal pressed(index: int)
+	var kind := "parl"
+	var index := 0
+	var source: Node
+	var _hover := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(func(): _hover = true; queue_redraw())
+		mouse_exited.connect(func(): _hover = false; queue_redraw())
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			AudioManager.play("ui_click")
+			pressed.emit(index)
+			accept_event()
+
+	func _draw() -> void:
+		if source == null:
+			return
+		var st: Dictionary = source.mini_state(index)
+		var active := bool(st["active"])
+		var font := UiTheme.mono()
+		var frame := Rect2(Vector2.ZERO, size)
+		if active:
+			draw_style_box(UiSkin.flat(UiTheme.GOLD, 11), frame.grow(3))
+		elif _hover:
+			draw_style_box(UiSkin.flat(UiTheme.TEAL, 11), frame.grow(2))
+		draw_style_box(UiSkin.flat(Color("2B2620"), 9), frame)
+		var screen := Rect2(6, 6, size.x - 12, size.y - 26)
+		draw_style_box(UiSkin.flat(UiTheme.PANEL if active else UiTheme.PANEL_LIGHT, 4), screen)
+		var rows: Array = st["rows"]
+		if kind == "parl":
+			# Yarım daire meclis + sağda oy sütunları
+			var c := Vector2(screen.position.x + 40, screen.end.y - 4)
+			var total := maxf(1.0, float(st.get("total", 1)))
+			var a := PI
+			for r in rows:
+				var span := PI * float(r["seats"]) / total
+				if span > 0.001:
+					draw_arc(c, 24, a, a + span, 16, r["color"], 10.0)
+				a += span
+			if a < TAU:
+				draw_arc(c, 24, a, TAU, 16, UiTheme.SLOT, 10.0)
+			var n := maxi(1, rows.size())
+			var bx := screen.position.x + 80
+			var bw := minf(14.0, (screen.end.x - bx - 6) / n - 3)
+			for i in rows.size():
+				var r: Dictionary = rows[i]
+				var h := (screen.size.y - 10) * clampf(float(r["percent"]) / 50.0, 0.0, 1.0)
+				draw_rect(Rect2(bx + i * (bw + 3), screen.end.y - 4 - h, bw, h), r["color"])
+		else:
+			var c := Vector2(screen.position.x + 24, screen.position.y + screen.size.y * 0.5)
+			PresidentSeal.draw_seal(self, c, 17, st.get("accent", PresidentSeal.GOLD), st.get("icon", null))
+			var bar := Rect2(screen.position.x + 50, c.y - 7, screen.end.x - screen.position.x - 58, 14)
+			draw_rect(bar, UiTheme.SLOT)
+			var x := bar.position.x
+			for r in rows:
+				var w := bar.size.x * clampf(float(r["share"]) / 100.0, 0.0, 1.0)
+				draw_rect(Rect2(x, bar.position.y, w, bar.size.y), r["color"])
+				x += w
+			draw_line(Vector2(bar.position.x + bar.size.x * 0.5, bar.position.y - 4), Vector2(bar.position.x + bar.size.x * 0.5, bar.end.y + 4), UiTheme.RED, 2.0)
+		# Alt şerit: ad, yayında işareti, geçiş sayacı
+		var label := L.t("MİLLETVEKİLİ") if kind == "parl" else L.t("BAŞKANLIK")
+		draw_string(font, Vector2(9, size.y - 5), label, HORIZONTAL_ALIGNMENT_LEFT, size.x - 70, 12, Color.WHITE)
+		if active:
+			var blink := 0.35 + 0.65 * absf(cos(Time.get_ticks_msec() * 0.003))
+			draw_circle(Vector2(size.x - 62, size.y - 9), 4, Color(UiTheme.RED, blink))
+			draw_string(font, Vector2(size.x - 55, size.y - 5), L.t("YAYINDA"), HORIZONTAL_ALIGNMENT_LEFT, 52, 10, UiTheme.GOLD)
+			draw_rect(Rect2(6, size.y - 2, (size.x - 12) * float(st["progress"]), 2), UiTheme.GOLD)

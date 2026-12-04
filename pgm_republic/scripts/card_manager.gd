@@ -244,12 +244,42 @@ var _turn_deadline_ms: int = 0
 var _turn_time_synced: float = GameRules.TURN_TIMEOUT
 var _round_end_pending: bool = false
 ## Son turun seçimi yapıldı: hükümet kurulunca (ya da kurulamayınca) oyun biter.
-# The constitutional choice applies at the next general election.
+## BAŞKANLIK SİSTEMİ: anayasa / lobi seçimi bir sonraki genel seçimde uygulanır.
+## Adaylık kararı (aday ol / destekle / tarafsız) 0.0.371'den beri SIRADAN
+## BAĞIMSIZ, ama yalnız seçim turunda (ve ikinci tur turunda) verilir.
+signal runoff_completed
 var president := -1
 var endorsements := {}
 var finalists: Array = []
 var nominations_reopened := false
 var presidential_result := {}
+## Son başkanlık sayımının özeti (seçim gecesi bunu canlandırır): kind
+## "first" / "runoff", candidates, endorsements, transfer (parti -> {aday:
+## oyunun aktarılan oranı}), result, winner, finalists, reopened.
+var presidential_night := {}
+## Bu istemcide açılacak seçim gecesinin türü (eşlenmez): "full" vekil
+## (+ başkanlık), "runoff" yalnız başkanlık.
+var election_night_mode := "full"
+
+## Başkanlık sistemi şu an yürürlükte mi (ya da bir sonraki seçimde mi)?
+func presidential_system() -> bool:
+	return president != -1 or presidential_ballot()
+
+## Adaylık kararı neden verilemiyor ("" = verilebilir). Sıra gerekmez.
+func candidate_block_reason(pid: int) -> String:
+	if not presidential_ballot():
+		return L.t("Başkanlık seçimi yok.")
+	if game_finished:
+		return L.t("Oyun bitti.")
+	if is_party_member(pid):
+		return L.t("Kararı partinin genel başkanı verir.")
+	if not _group_profiles().has(pid):
+		return L.t("Partin seçime katılmıyor.")
+	if finalists.has(pid):
+		return L.t("İkinci turdasın: adaylığın sürüyor.")
+	if not election_this_round() and not early_election_pending:
+		return L.t("Adaylık kararı yalnız seçim turunda verilir.")
+	return ""
 
 func presidential_ballot() -> bool:
 	return nominations_reopened or not finalists.is_empty() or int(MultiplayerManager.world_settings.get("presidential", 0)) == 1
@@ -277,19 +307,33 @@ func _request_candidate(choice: int) -> void:
 		_set_candidate(multiplayer.get_remote_sender_id(), choice)
 
 func _set_candidate(pid: int, choice: int) -> void:
-	if not presidential_ballot() or not can_choose_main_action(pid) or not _group_profiles().has(pid) or finalists.has(pid):
+	if candidate_block_reason(pid) != "":
 		return
 	var running := candidates()
 	if choice == pid and not finalists.is_empty():
 		return
 	if choice != -1 and choice != pid and not running.has(choice):
 		return
+	if int(endorsements.get(pid, pid)) == choice:
+		return
 	endorsements[pid] = choice
-	_push_state({"type": "presidential_choice"})
+	var text := L.t("%s başkan adayı çıkardı.") % _party_name(pid)
+	if choice == -1:
+		text = L.t("%s başkanlık seçiminde tarafsız kalacak.") % _party_name(pid)
+	elif choice != pid:
+		text = L.t("%s başkanlık için %s adayını destekliyor.") % [_party_name(pid), _party_name(choice)]
+	_push_state({"type": "presidential_choice", "message": text, "peer_id": pid})
 
 func _count_presidential() -> void:
 	var running := candidates()
+	var night := {"kind": "runoff" if not finalists.is_empty() else "first", "round": round_number,
+		"candidates": running.duplicate(), "endorsements": {}, "transfer": {}, "result": {}, "winner": -1,
+		"finalists": [], "reopened": false, "shares": last_vote_shares.duplicate()}
+	for pid in last_vote_shares:
+		night["endorsements"][pid] = endorsement(int(pid))
+	presidential_night = night
 	if running.is_empty():
+		night["reopened"] = true
 		finalists.clear()
 		endorsements.clear()
 		presidential_result.clear()
@@ -304,26 +348,30 @@ func _count_presidential() -> void:
 	for candidate in running:
 		votes[candidate] = 0.0
 	for pid in last_vote_shares:
-		var half := float(last_vote_shares[pid]) * 0.5
+		# Partinin oyunun adaylara aktarılan oranları (seçim gecesi il il kullanır).
+		var share_of := {}
 		var preferred := endorsement(int(pid))
 		if preferred == int(pid) and running.has(preferred):
-			votes[preferred] += half * 2.0
-			continue
-		var others := running.duplicate()
-		if running.has(preferred):
-			votes[preferred] += half
-			if finalists.is_empty():
-				others.erase(preferred)
-		if others.is_empty():
-			others = running.duplicate()
-		var weights := {}
-		var total := 0.0
-		for candidate in others:
-			var weight := VoterGroups.party_closeness(effective_groups(int(pid)), effective_groups(int(candidate)))
-			weights[candidate] = weight
-			total += weight
-		for candidate in others:
-			votes[candidate] += half * (float(weights[candidate]) / total if total > 0 else 1.0 / others.size())
+			share_of[preferred] = 1.0
+		else:
+			var others := running.duplicate()
+			if running.has(preferred):
+				share_of[preferred] = 0.5
+				if finalists.is_empty():
+					others.erase(preferred)
+			if others.is_empty():
+				others = running.duplicate()
+			var weights := {}
+			var total := 0.0
+			for candidate in others:
+				var weight := VoterGroups.party_closeness(effective_groups(int(pid)), effective_groups(int(candidate)))
+				weights[candidate] = weight
+				total += weight
+			for candidate in others:
+				share_of[candidate] = float(share_of.get(candidate, 0.0)) + 0.5 * (float(weights[candidate]) / total if total > 0 else 1.0 / others.size())
+		night["transfer"][pid] = share_of
+		for candidate in share_of:
+			votes[candidate] += float(last_vote_shares[pid]) * float(share_of[candidate])
 	var turnout := 0.0
 	for count in votes.values():
 		turnout += float(count)
@@ -336,13 +384,16 @@ func _count_presidential() -> void:
 			return last_vote_shares.get(a, 0.0) > last_vote_shares.get(b, 0.0)
 		return int(a) < int(b))
 	presidential_result = votes
+	night["result"] = votes.duplicate()
 	var winner := int(running[0])
 	if finalists.is_empty() and running.size() > 1 and float(votes[winner]) <= 50.0000001:
 		finalists = running.slice(0, 2)
+		night["finalists"] = finalists.duplicate()
 		_pending_log.append({"text": L.t("Başkanlık ikinci turu") + " · " + _party_name(finalists[0]) + " / " + _party_name(finalists[1]), "peer_id": -1, "province": "", "kind": "government"})
 		return
 	finalists.clear()
 	president = winner
+	night["winner"] = winner
 	endorsements.clear()
 	_pending_log.append({"text": L.t("Başkan seçildi") + " · " + _party_name(winner) + " (%" + String.num(votes[winner], 1) + ")", "peer_id": winner, "province": "", "kind": "government"})
 
@@ -2286,6 +2337,8 @@ func init_game() -> void:
 	endorsements.clear()
 	finalists.clear()
 	presidential_result.clear()
+	presidential_night = {}
+	election_night_mode = "full"
 	nominations_reopened = false
 	final_election_pending = false
 	GovernmentManager.reset()
@@ -4206,9 +4259,11 @@ func _finish_round() -> void:
 	if nominations_reopened or not finalists.is_empty():
 		_count_presidential()
 		_begin_round_turn()
-		_push_state({"type": "round"})
+		# 0.0.371: ikinci turun da seçim gecesi var (yalnız başkanlık ekranı).
+		_push_state({"type": "runoff"})
 		if not nominations_reopened and finalists.is_empty():
-			GovernmentManager.start_formation()
+			GovernmentManager.start_formation(GameRules.RUNOFF_NIGHT_SECONDS + GameRules.ELECTION_NIGHT_HOLD
+				+ GameRules.ELECTION_NIGHT_PAPER * 2.0 + 3.0)
 		_schedule_agenda()
 		return
 	var will_elect: bool = finished_round >= GameRules.MAX_ROUNDS or early_election_pending \
@@ -4336,6 +4391,7 @@ func _hold_election(finished_round: int, early: bool) -> void:
 	else:
 		president = -1
 		presidential_result.clear()
+		presidential_night = {}
 		endorsements.clear()
 	_push_state({"type": "election"}, true)
 	if nominations_reopened or not finalists.is_empty():
@@ -4768,6 +4824,7 @@ func _rekey_party(old_id: int, new_id: int, new_member: int) -> void:
 func _pack_state(include_results: bool) -> Dictionary:
 	var state := {
 		"final_election_pending": final_election_pending, "nominations_reopened": nominations_reopened,
+		"presidential_night": presidential_night,
 		"president": president, "endorsements": endorsements, "finalists": finalists, "presidential_result": presidential_result,
 		"version": state_version,
 		"inventories": inventories,
@@ -4830,6 +4887,7 @@ func _apply_state(state: Dictionary) -> void:
 	endorsements = state.get("endorsements", {})
 	finalists = state.get("finalists", [])
 	presidential_result = state.get("presidential_result", {})
+	presidential_night = state.get("presidential_night", {})
 	state_version = int(state["version"])
 	inventories = state["inventories"]
 	# 0.0.166 öncesi kart adları ("mana_bonusu" → bağış kampanyası).
@@ -4969,8 +5027,12 @@ func _emit_post_event(event: Dictionary) -> void:
 	# Seçim: ekran ÖNCE donsun (bkz. GameScreen._on_election_completed), sonra
 	# paneller güncellensin — yoksa sonuç bir an önceden görünüyordu.
 	if type == "election":
+		election_night_mode = "full"
 		GameLog.note_election()
 		election_completed.emit()
+	if type == "runoff":
+		election_night_mode = "runoff"
+		runoff_completed.emit()
 	if type == "pack_open" and int(event.get("peer_id", -1)) == multiplayer.get_unique_id():
 		pack_opened.emit(event)
 	inventories_updated.emit()
@@ -4979,7 +5041,7 @@ func _emit_post_event(event: Dictionary) -> void:
 	turn_changed.emit(current_turn_peer_id())
 	opinion_changed.emit()
 	match type:
-		"round":
+		"round", "runoff":
 			round_advanced.emit()
 		"game_over":
 			game_over.emit()
@@ -5012,7 +5074,7 @@ func _emit_post_event(event: Dictionary) -> void:
 	else:
 		event_presented.emit(event, state_version)
 	match type:
-		"round":
+		"round", "runoff":
 			log_event(L.t("%s başladı.") % GameRules.period_label(round_number), -1, "", "round")
 		"election":
 			log_event((L.t("%s erken seçimi yapıldı.") if last_election_was_early else L.t("%s genel seçimi yapıldı.")) % GameRules.election_label(last_election_round), -1, "", "election")

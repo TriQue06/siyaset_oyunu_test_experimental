@@ -61,11 +61,11 @@ static func _badge(peer_id: int) -> Control:
 static func _leadership_row(pm: int, deputy: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	row.add_child(_post_card(GovernmentPresets.post_title(GovernmentPresets.POST_PM), pm))
+	row.add_child(_post_card(GovernmentPresets.post_title(GovernmentPresets.POST_PM), pm, CardManager.president != -1 and pm == CardManager.president))
 	row.add_child(_post_card(L.t("Başkan yardımcısı") if CardManager.president != -1 else L.t("Başbakan Yrd."), deputy))
 	return row
 
-static func _post_card(title: String, pid: int) -> Control:
+static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -92,8 +92,18 @@ static func _post_card(title: String, pid: int) -> Control:
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(none)
 		return card
-	var medal := PartyBadge.medal(PartyManager.data_of(pid), 46.0)
-	medal.tooltip_text = party_name_of(pid)
+	var medal: Control
+	if seal:
+		# BAŞKAN (0.0.371): madalya yerine ortasında parti logosu olan mühür.
+		var party: Dictionary = PartyManager.data_of(pid)
+		medal = PresidentSeal.make(50.0, "", party.get("bg_color", PresidentSeal.GOLD),
+			PartyPresets.get_icon_texture(int(party.get("icon_index", 0)), 64) if party.has("icon_index") else null)
+		medal.mouse_filter = Control.MOUSE_FILTER_PASS
+		medal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		style.fill = Color("fff3d0")
+		style.rings = [[0.0, 2.0, PresidentSeal.GOLD]]
+	else:
+		medal = PartyBadge.medal(PartyManager.data_of(pid), 46.0)
 	box.add_child(medal)
 	# 0.0.355: yalnız parti adı, kalın (başkanın adı madalyanın ipucunda).
 	medal.tooltip_text = "%s · %s" % [party_name_of(pid), leader_name_of(pid)]

@@ -370,6 +370,10 @@ static func election_headline() -> Array:
 		return ["ERKEN SEÇİM OYLANIYOR", UiTheme.GOLD]
 	if GameRules.is_election_round(CardManager.round_number):
 		return ["SEÇİM · BU DÖNEMİN SONUNDA", UiTheme.GOLD]
+	if not CardManager.finalists.is_empty():
+		return ["BAŞKANLIK İKİNCİ TURU · BU DÖNEMİN SONUNDA", PresidentSeal.RIBBON]
+	if CardManager.nominations_reopened:
+		return ["BAŞKANLIK SANDIĞI · BU DÖNEMİN SONUNDA", PresidentSeal.NAVY]
 	return []
 
 func _refresh_summary() -> void:

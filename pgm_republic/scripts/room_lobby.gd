@@ -47,6 +47,8 @@ var count_value_label: Label
 var count_minus: Button
 var count_plus: Button
 var game_length_summary: Label
+## Hükümet sisteminin kısa açıklaması (seçime göre değişir, 0.0.371).
+var system_note: Label
 var threshold_slider: HSlider
 var threshold_value_label: Label
 var map_seed_edit: LineEdit
@@ -314,6 +316,10 @@ func _build_rules() -> Control:
 		button.pressed.connect(func(): MultiplayerManager.set_world_setting("presidential", mode))
 		systems.add_child(button)
 		world_choice_buttons["presidential"].append(button)
+	system_note = _small("", UiTheme.TEXT_MUTED, 12)
+	system_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	system_note.custom_minimum_size.x = 1
+	vote_body.add_child(system_note)
 	var interval_row := _stepper_row(vote_body, L.t("Seçimler kaç yılda bir"))
 	interval_minus = interval_row[0]
 	interval_value_label = interval_row[1]
@@ -529,6 +535,8 @@ func _refresh_settings_display() -> void:
 	for key in world_choice_buttons:
 		for button in world_choice_buttons[key]:
 			_mark_seg(button, button.get_meta("value") == settings[key], not owner)
+	if system_note != null:
+		system_note.text = L.t("Başkanlık: genel seçimle birlikte başkan da seçilir. Partiler aday çıkarır, bir adayı destekler ya da tarafsız kalır; %50'yi geçen olmazsa ilk iki aday bir sonraki tur ikinci tura kalır. Başkan kabineyi meclis onayı olmadan kurar, gensoru yoktur.") 			if int(settings.get("presidential", 0)) == 1 else 			L.t("Parlamenter: en çok vekili olan parti hükümeti kurmakla görevlendirilir, kabine meclisin güvenoyunu alır ve gensoruyla düşürülebilir.")
 	for button in vote_time_buttons:
 		_mark_seg(button, int(button.get_meta("seconds")) == MultiplayerManager.vote_timeout, not owner)
 	for button in bot_funds_buttons:

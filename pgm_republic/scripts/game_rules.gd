@@ -193,6 +193,10 @@ const VOTE_TIMEOUT := 30.0
 const ELECTION_NIGHT_SECONDS := 22.0
 const ELECTION_NIGHT_HOLD := 4.0
 const ELECTION_NIGHT_PAPER := 3.0
+## Başkanlık ikinci turunun seçim gecesi (yalnız başkanlık ekranı).
+const RUNOFF_NIGHT_SECONDS := 14.0
+## Seçim gecesinde vekil ve başkanlık ekranları arasındaki zorunlu geçiş aralığı.
+const ELECTION_NIGHT_SWITCH := 5.0
 
 ## Oyun ortasında oyuncular ayrılıp bu sayının altına düşülürse oyun biter.
 const MIN_PLAYERS_TO_CONTINUE := 2

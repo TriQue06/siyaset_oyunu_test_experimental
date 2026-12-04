@@ -3,6 +3,171 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: en\n"
 
+msgid "Desteklenen aday tabanın yarısını alır. Tarafsız kalırsan yarısı evde kalır."
+msgstr "Your endorsement directs half your voters. If you stay neutral, half stay home."
+
+msgid "Aday çıkmadı. Bir dönem daha aday gösterilebilir."
+msgstr "No candidates stood. Nominations reopen for one round."
+
+msgid "Kabineyi kur"
+msgstr "Appoint cabinet"
+
+msgid "Başkan kabineyi kurdu"
+msgstr "President appointed the cabinet"
+
+msgid "Başkan seçildi"
+msgstr "President elected"
+
+msgid "Başkanlık ikinci turu"
+msgstr "Presidential runoff"
+
+msgid "Tarafsız kal"
+msgstr "Remain neutral"
+
+msgid "Kendi adayım"
+msgstr "My candidate"
+
+msgid "Başkan adayı"
+msgstr "Presidential candidate"
+
+msgid "Hükümet sistemi"
+msgstr "Government system"
+
+msgid "Parlamenter"
+msgstr "Parliamentary"
+
+msgid "Başkanlık"
+msgstr "Presidential"
+
+msgid "Başkan yardımcısı"
+msgstr "Vice President"
+
+msgid "Başkan"
+msgstr "President"
+
+msgid "Yüz"
+msgstr "Face"
+
+msgid "Saç"
+msgstr "Hair"
+
+msgid "Kaş"
+msgstr "Eyebrows"
+
+msgid "Göz irisi"
+msgstr "Iris"
+
+msgid "Bıyık"
+msgstr "Moustache"
+
+msgid "Sakal"
+msgstr "Beard"
+
+msgid "Köşeli"
+msgstr "Angular"
+
+msgid "İnce"
+msgstr "Slim"
+
+msgid "Geniş"
+msgstr "Broad"
+
+msgid "Yuvarlak"
+msgstr "Round"
+
+msgid "Kısa dağınık"
+msgstr "Short tousled"
+
+msgid "Yan ayrım"
+msgstr "Side part"
+
+msgid "Kısa"
+msgstr "Short"
+
+msgid "Kıvırcık"
+msgstr "Curly"
+
+msgid "Dağınık"
+msgstr "Tousled"
+
+msgid "Seyrek"
+msgstr "Thinning"
+
+msgid "Hareketli"
+msgstr "Textured"
+
+msgid "Geri taralı"
+msgstr "Swept back"
+
+msgid "Kısa bukle"
+msgstr "Short curls"
+
+msgid "Katmanlı"
+msgstr "Layered"
+
+msgid "Uzun dalgalı"
+msgstr "Long waves"
+
+msgid "Topuz"
+msgstr "Bun"
+
+msgid "Kısa dalgalı"
+msgstr "Short waves"
+
+msgid "Gür bukle"
+msgstr "Full curls"
+
+msgid "Kavisli"
+msgstr "Arched"
+
+msgid "Kalın"
+msgstr "Thick"
+
+msgid "Yumuşak kavis"
+msgstr "Soft arch"
+
+msgid "Gür"
+msgstr "Full"
+
+msgid "Düz"
+msgstr "Straight"
+
+msgid "Gidon"
+msgstr "Handlebar"
+
+msgid "Klasik"
+msgstr "Classic"
+
+msgid "Kısa yuvarlak"
+msgstr "Rounded"
+
+msgid "Keçi sakalı"
+msgstr "Goatee"
+
+msgid "Kirli sakal"
+msgstr "Stubble"
+
+msgid "Uzun"
+msgstr "Long"
+
+msgid "Dolgun"
+msgstr "Full beard"
+
+msgid "Kahverengi"
+msgstr "Brown"
+
+msgid "Ülke sandık başında"
+msgstr "The country votes"
+
+msgid "Ülke geneli"
+msgstr "Nationwide"
+
+msgid "SEÇİM GECESİ"
+msgstr "ELECTION NIGHT"
+
+msgid "Bu kaydın harita biçimi artık desteklenmiyor. Yeni bir oyun başlatın."
+msgstr "This save uses a map format that is no longer supported. Start a new game."
+
 msgid "AFET: %s — %s. Bu tur boyunca YARDIM hamlesiyle bölgeye istendiği kadar yardım edilebilir."
 msgstr "DISASTER: %s — %s. All round, the AID move can send help to the region as often as you like."
 
@@ -54,8 +219,8 @@ msgstr "SKIP FOR NOW"
 msgid "Şimdilik atlarsan bu tur içinde YARDIM hamlesiyle istediğin kadar yardım edebilirsin."
 msgstr "If you skip for now, you can still send aid as often as you like this round with the AID move."
 
-msgid "%s KABUL EDİLDİ — vergiler %s » %s. Dönem geliri %s » %s. %s +%d puan."
-msgstr "%s PASSED — taxes %s » %s. Term revenue %s » %s. %s +%d points."
+msgid "%s KABUL EDİLDİ — vergiler %s → %s. Dönem geliri %s → %s. %s +%d puan."
+msgstr "%s PASSED — taxes %s → %s. Term revenue %s → %s. %s +%d points."
 
 msgid "Kriz yatıştı: %d dönem sakin, sonra yeni krizler."
 msgstr "Crisis has calmed: %d quiet term(s), then new crises."
@@ -63,8 +228,8 @@ msgstr "Crisis has calmed: %d quiet term(s), then new crises."
 msgid "SİYASİ KRİZ: %s — %s."
 msgstr "POLITICAL CRISIS: %s — %s."
 
-msgid "%s ile toplantı ve yasa çok daha etkili"
-msgstr "meetings and laws for %s are far more effective"
+msgid "%s ile toplantı ve yasa çok daha etkili, karşıt gruptan kayıp yarıya iner"
+msgstr "meetings and laws for %s are far more effective, losses from the opposing group are halved"
 
 msgid "BÜTÇE"
 msgstr "BUDGET"
@@ -114,8 +279,8 @@ msgstr "Crisis: %s — %s."
 msgid " Krizin grubu: etki daha güçlü, karşıt gruptan kayıp yarıya iner."
 msgstr " Crisis group: stronger effect, losses from the opposing group are halved."
 
-msgid "Siyasi kriz: %s. Bu grupla toplanmak çok daha etkili."
-msgstr "Political crisis: %s. Meeting this group is far more effective."
+msgid "Siyasi kriz: %s. Bu grupla toplanmak çok daha etkili, karşıt gruptan kayıp yarıya iner."
+msgstr "Political crisis: %s. Meeting this group is far more effective, losses from the opposing group are halved."
 
 msgid "2/3 sağlandı · kabul"
 msgstr "2/3 reached · passes"
@@ -137,7 +302,6 @@ msgstr "YES %d · NO %d"
 
 msgid "teşkilat, miting, yatırım: haritada bir ile dokun"
 msgstr "organization, rally, investment: tap a province on the map"
-
 
 msgid "toplantı"
 msgstr "meeting"
@@ -184,14 +348,14 @@ msgstr "SEND RELIEF · %s"
 msgid "dönem başına"
 msgstr "per term"
 
-msgid "%s » %s / dönem"
-msgstr "%s » %s / term"
+msgid "%s → %s / dönem"
+msgstr "%s → %s / term"
 
 msgid "%s B"
 msgstr "%s K"
 
-msgid "%s yatırımı · devlet hazinesi %s » %s\nGüçlü yerel etki: yarısı hemen, kalanı %d dönemde · ekonomi canlanır"
-msgstr "%s investment · state treasury %s » %s\nStrong local effect: half now, the rest within %d terms · the economy picks up"
+msgid "%s yatırımı · devlet hazinesi %s → %s\nGüçlü yerel etki: yarısı hemen, kalanı %d dönemde · ekonomi canlanır"
+msgstr "%s investment · state treasury %s → %s\nStrong local effect: half now, the rest within %d terms · the economy picks up"
 
 msgid "Botların dönemlik geliri ve bağış kampanyaları seçilen tutar kadar (¤ M) azalır. 0 = zayıflatma yok."
 msgstr "Bots' income per term and fundraising campaigns are reduced by the chosen amount (¤ M). 0 = no handicap."
@@ -271,8 +435,8 @@ msgstr "%s\nTopic: %s\nYour party's support in this group is %s; the meeting win
 msgid "sana bağlı seçmen"
 msgstr "voters with you"
 
-msgid "Oy: grubun ülke genelinde sana bağlı seçmen payı (+/− son seçimden beri)."
-msgstr "Vote: share of the group's voters nationwide who are with you (+/− since the last election)."
+msgid "Oy: grubun ülke genelinde sana bağlı seçmen payı (▲▼ son seçimden beri)."
+msgstr "Vote: share of the group's voters nationwide who are with you (▲▼ since the last election)."
 
 msgid "Grup toplantısı için mecliste grup gerekir: en az %d vekil."
 msgstr "A group meeting needs a parliamentary group: at least %d seats."
@@ -313,8 +477,8 @@ msgstr "Invitation: %s"
 msgid "Katılma isteği: %s"
 msgstr "Application: %s"
 
-msgid "kabul etti"
-msgstr "accepted"
+msgid "kabul etti ✓"
+msgstr "accepted ✓"
 
 msgid "yanıt bekleniyor …"
 msgstr "awaiting answer …"
@@ -523,11 +687,11 @@ msgstr "  · LEADER"
 msgid "  · OYUNCU"
 msgstr "  · PLAYER"
 
-msgid "  CANLI  "
-msgstr "  LIVE  "
+msgid "  ●  CANLI  "
+msgstr "  ●  LIVE  "
 
-msgid "  · memleket"
-msgstr "  · hometown"
+msgid "  ★ memleket"
+msgstr "  ★ hometown"
 
 msgid " %s +%d puan."
 msgstr " %s +%d points."
@@ -630,6 +794,9 @@ msgstr " %d terms until the election: it fades before then."
 
 msgid " Yalnız kalan %s −%d puan."
 msgstr " %s, left alone, −%d points."
+
+msgid " Yeni baraj %%%s, seçimler %d yılda bir, sayım: %s."
+msgstr " New threshold %s%%, elections every %d years, counting: %s."
 
 msgid " ve %d ilde birinci"
 msgstr " and first in %d provinces"
@@ -775,8 +942,8 @@ msgstr "%s / %s loss"
 msgid "%s BÖLÜNDÜ! Parti içi karışıklık sonunda %d milletvekili %s önderliğinde ayrılıp %s'yi kurdu."
 msgstr "%s SPLIT! After internal turmoil, %d MPs left under %s and founded %s."
 
-msgid "%s KABUL EDİLDİ — vergiler %s » %s. Dönem geliri %s » %s. Seçmen bunu kademeli hissedecek (yaklaşık %d dönem). %s +%d puan."
-msgstr "%s PASSED — taxes %s » %s. Revenue per term %s » %s. Voters will feel it gradually (about %d terms). %s +%d points."
+msgid "%s KABUL EDİLDİ — vergiler %s → %s. Dönem geliri %s → %s. Seçmen bunu kademeli hissedecek (yaklaşık %d dönem). %s +%d puan."
+msgstr "%s PASSED — taxes %s → %s. Revenue per term %s → %s. Voters will feel it gradually (about %d terms). %s +%d points."
 
 msgid "%s KONGRESİ  ·  CANLI YAYIN"
 msgstr "%s CONGRESS  ·  LIVE"
@@ -895,8 +1062,8 @@ msgstr "%s organization level %d: %s"
 msgid "%s yatırımı tamamlandı"
 msgstr "%s investment completed"
 
-msgid "%s yatırımı · devlet hazinesi %s » %s milyon ¤\nGüçlü yerel etki: yarısı hemen, kalanı %d dönemde · ekonomi canlanır"
-msgstr "%s investment · state treasury %s » %s million ¤\nStrong local effect: half now, the rest within %d terms · the economy picks up"
+msgid "%s yatırımı · devlet hazinesi %s → %s milyon ¤\nGüçlü yerel etki: yarısı hemen, kalanı %d dönemde · ekonomi canlanır"
+msgstr "%s investment · state treasury %s → %s million ¤\nStrong local effect: half now, the rest within %d terms · the economy picks up"
 
 msgid "%s · %s · memleket %s"
 msgstr "%s · %s · hometown %s"
@@ -922,8 +1089,8 @@ msgstr "%s takes the lead!  (%.1f%%)"
 msgid "%s — %s   (%d sandalye)"
 msgstr "%s — %s   (%d seats)"
 
-msgid "%s » %s milyon ¤ / dönem"
-msgstr "%s » %s million ¤ / term"
+msgid "%s → %s milyon ¤ / dönem"
+msgstr "%s → %s million ¤ / term"
 
 msgid "%s%s / dönem"
 msgstr "%s%s / term"
@@ -1000,8 +1167,8 @@ msgstr "%s: your party's support in this group is %s%s%s.\nThis is not the group
 msgid "%s: soldan bir partiye dokun  ·  Karta tekrar dokun: iptal"
 msgstr "%s: tap a party on the left  ·  Tap the card again: cancel"
 
-msgid "%s: teşkilat seviye %d » %d (%s) · %s"
-msgstr "%s: organization level %d » %d (%s) · %s"
+msgid "%s: teşkilat seviye %d → %d (%s) · %s"
+msgstr "%s: organization level %d → %d (%s) · %s"
 
 msgid "%s: teşkilat zaten en üst seviyede"
 msgstr "%s: organization already at the top level"
@@ -1465,7 +1632,6 @@ msgstr "Ministry of Foreign Affairs"
 msgid "EKONOMİ"
 msgstr "ECONOMY"
 
-
 msgid "ENFLASYON"
 msgstr "INFLATION"
 
@@ -1885,9 +2051,6 @@ msgstr "PUBLIC INVESTMENT"
 
 msgid "KANIT YOK — Finansman soruşturması %s hakkında %s."
 msgstr "NO EVIDENCE — The funding investigation into %s %s."
-
-msgid "KART\nÇALMA"
-msgstr "CARD\nTHEFT"
 
 msgid "KART BOZDUR"
 msgstr "CASH IN CARD"
@@ -2391,7 +2554,7 @@ msgid "Partinde iç karışıklık daha zor büyür."
 msgstr "Turmoil grows more slowly in your party."
 
 msgid "Partini Kur  →"
-msgstr "Found Your Party "
+msgstr "Found Your Party  →"
 
 msgid "Partinin genel başkanı değilsin: sadece miting yapabilirsin (partine ve güvenilirliğine yazar)."
 msgstr "You're not the party leader: you can only hold rallies (they count for your party and your credibility)."
@@ -2410,7 +2573,6 @@ msgstr "Partisan spending found: %s of state money used for rallies."
 
 msgid "Pas Geç"
 msgstr "Pass"
-
 
 msgid "Pencereli"
 msgstr "Windowed"
@@ -2790,11 +2952,11 @@ msgstr "Seats"
 msgid "Vergi"
 msgstr "Tax"
 
-msgid "Vergi %s » %s. Seçmen değişimi kademeli hissediyor; tamamen yerleşmesi yaklaşık %d dönem sürer. Seçim olursa sadece yerleşen kısım sayılır."
-msgstr "Tax %s » %s. Voters feel the change gradually; it takes about %d terms to settle fully. If an election comes, only the settled part counts."
+msgid "Vergi %s → %s. Seçmen değişimi kademeli hissediyor; tamamen yerleşmesi yaklaşık %d dönem sürer. Seçim olursa sadece yerleşen kısım sayılır."
+msgstr "Tax %s → %s. Voters feel the change gradually; it takes about %d terms to settle fully. If an election comes, only the settled part counts."
 
-msgid "Vergi %s » %s: seçmen tepkisi kademeli gelir, en çok başbakanın partisi hisseder"
-msgstr "Tax %s » %s: voters react gradually; the prime minister's party feels it most"
+msgid "Vergi %s → %s: seçmen tepkisi kademeli gelir, en çok başbakanın partisi hisseder"
+msgstr "Tax %s → %s: voters react gradually; the prime minister's party feels it most"
 
 msgid "Vergi %s. Hükümette kaldıkça seçimde bu gruplara yansır."
 msgstr "Tax %s. While in government, this carries over to these groups at the election."
@@ -3237,7 +3399,6 @@ msgstr "far"
 msgid "vekil"
 msgstr "MPs"
 
-
 msgid "vergi %s"
 msgstr "tax %s"
 
@@ -3412,7 +3573,6 @@ msgstr "Icon"
 msgid "İktidardasın: muhalefetin yasasına EVET her ilde eksi (yakın illerde az) · kabul edilirse getiren güçlenir"
 msgstr "You're in government: YES to an opposition law is a minus everywhere (less in close provinces) · if passed, its proposer gains"
 
-
 msgid "İlahiyatçı"
 msgstr "Theologian"
 
@@ -3513,46 +3673,49 @@ msgid "— KANIT YOK"
 msgstr "— NO EVIDENCE"
 
 msgid "← Profilim"
-msgstr "My Profile"
+msgstr "← My Profile"
 
 msgid "▲▼ son seçimden beri"
 msgstr "▲▼ since the last election"
 
-msgid "CANLI"
-msgstr "LIVE"
+msgid "●  CANLI"
+msgstr "●  LIVE"
 
-msgid "Oda sahibi"
-msgstr "Room owner"
+msgid "★ Oda sahibi"
+msgstr "★ Room owner"
 
-msgid "LOBİ AYARLARI"
-msgstr "LOBBY SETTINGS"
+msgid "⚙ LOBİ AYARLARI"
+msgstr "⚙ LOBBY SETTINGS"
 
 msgid "⚠ KRİZ · %s"
-msgstr "CRISIS · %s"
+msgstr "⚠ CRISIS · %s"
 
 msgid "✓ ŞEFFAF · DOĞRULANDI"
-msgstr "CLEAN · VERIFIED"
+msgstr "✓ CLEAN · VERIFIED"
 
-msgid "İptal Et"
-msgstr "Cancel"
+msgid "✕ İptal Et"
+msgstr "✕ Cancel"
 
-msgid "Rastgele Ad"
-msgstr "Random First"
+msgid "🎲 Ad"
+msgstr "🎲 First name"
 
-msgid "Bot Profilini Rastgele Yap"
-msgstr "Randomize Bot Profile"
+msgid "🎲 Bot Profilini Rastgele Yap"
+msgstr "🎲 Randomize Bot Profile"
 
-msgid "Rastgele Soyad"
-msgstr "Surname"
+msgid "🎲 Soyad"
+msgstr "🎲 Surname"
 
-msgid "Rastgele İkisi"
-msgstr "Random Both"
+msgid "🎲 İkisi de"
+msgstr "🎲 Both"
 
-msgid "KOPYALA"
-msgstr "COPY"
+msgid "📋 KOPYALA"
+msgstr "📋 COPY"
+
+msgid "📋 Kopyala"
+msgstr "📋 Copy"
 
 msgid "🔒 Kilitle ve Hazır Ver"
-msgstr "Lock and Get Ready"
+msgstr "🔒 Lock and Get Ready"
 
 msgid "Botun adını, soyadını, geçmişini, memleketini ve çekirdek seçmen gruplarını rastgele değiştir"
 msgstr "Randomize the bot's first name, surname, background, hometown and core voter groups"
@@ -3570,7 +3733,7 @@ msgid "2× HIZ"
 msgstr "2× SPEED"
 
 msgid "ATLA ▸▸"
-msgstr "SKIP"
+msgstr "SKIP ▸▸"
 
 msgid "Tıkla ya da Boşluk: geç"
 msgstr "Click or Space: skip"
@@ -3881,8 +4044,8 @@ msgstr "Resume game"
 msgid "Kaldığın yerden devam et. Kısayol: ESC"
 msgstr "Continue where you left off. Shortcut: ESC"
 
-msgid "DEVAM ET"
-msgstr "RESUME"
+msgid "DEVAM ET →"
+msgstr "RESUME →"
 
 msgid "OYUNU KAYDET"
 msgstr "SAVE GAME"
@@ -3965,14 +4128,14 @@ msgstr "Game language"
 msgid "Arayüzde kullanılacak dil."
 msgstr "Language used in the interface."
 
-msgid "Çevrim dışı · Oyun duraklatıldı"
-msgstr "Offline · Game paused"
+msgid "● Çevrim dışı · Oyun duraklatıldı"
+msgstr "● Offline · Game paused"
 
-msgid "Çevrim içi · Oyun devam ediyor"
-msgstr "Online · Game continues"
+msgid "● Çevrim içi · Oyun devam ediyor"
+msgstr "● Online · Game continues"
 
-msgid "PGM: REPUBLIC"
-msgstr "PGM: REPUBLIC"
+msgid "KOPYALA"
+msgstr "COPY"
 
 msgid "TEKRAR BAS · AYRIL"
 msgstr "PRESS AGAIN · LEAVE"
@@ -4079,8 +4242,8 @@ msgstr "Vote"
 msgid "Hitap"
 msgstr "Appeal"
 
-msgid "Oy: gruptaki tahmini oy payın · Hitap: grubun sana bağlı kısmı (+/− son seçimden beri)"
-msgstr "Vote: your estimated share of the group's vote · Appeal: the part of the group committed to you (+/− since the last election)"
+msgid "Oy: gruptaki tahmini oy payın · Hitap: grubun sana bağlı kısmı (▲▼ son seçimden beri)"
+msgstr "Vote: your estimated share of the group's vote · Appeal: the part of the group committed to you (▲▼ since the last election)"
 
 msgid " · kişilik: %s"
 msgstr " · personality: %s"
@@ -4181,6 +4344,9 @@ msgstr "Create your politician, found your party, pick your voters."
 msgid "Hazırsın. Değiştirmek için hazırlığı iptal et."
 msgstr "You're ready. Cancel ready to make changes."
 
+msgid "← Geri"
+msgstr "← Back"
+
 msgid "Cinsiyet"
 msgstr "Gender"
 
@@ -4232,8 +4398,8 @@ msgstr "no party name"
 msgid "Bu botun siyasetçisini ve partisini düzenle"
 msgstr "Edit this bot's politician and party"
 
-msgid "İleri"
-msgstr "Next"
+msgid "İleri →"
+msgstr "Next →"
 
 msgid "Bot düzenleniyor: değişiklikler anında kaydedilir."
 msgstr "Editing a bot: changes are saved instantly."
@@ -4241,8 +4407,8 @@ msgstr "Editing a bot: changes are saved instantly."
 msgid "Herkesin hazır olması bekleniyor…"
 msgstr "Waiting for everyone to be ready…"
 
-msgid "Hazırım"
-msgstr "I'm ready"
+msgid "🔒 Hazırım"
+msgstr "🔒 I'm ready"
 
 msgid "Eksik: %s"
 msgstr "Missing: %s"
@@ -4358,8 +4524,8 @@ msgstr "next: %s"
 msgid "sıra sende değil"
 msgstr "not your turn"
 
-msgid "bu tur tamamlandı"
-msgstr "done this turn"
+msgid "bu tur tamamlandı ✓"
+msgstr "done this turn ✓"
 
 msgid "ilk seçimden sonra açılır"
 msgstr "opens after the first election"
@@ -4379,8 +4545,8 @@ msgstr "POPULISM ACTIVE · %d terms"
 msgid "Meclis işleri bu tur için tamam."
 msgstr "Parliament business is done for this turn."
 
-msgid "Haritaya dön"
-msgstr "Back to map"
+msgid "← Haritaya dön"
+msgstr "← Back to map"
 
 msgid "Akış yerinde kalır; MECLİS düğmesiyle kaldığın yerden devam edersin."
 msgstr "The flow stays put; continue where you left off with the PARLIAMENT button."
@@ -4406,17 +4572,17 @@ msgstr "If accepted the government falls and a new one is formed; if rejected yo
 msgid "GENSORU VER · %s"
 msgstr "FILE CENSURE · %s"
 
-msgid "Bir seçmen grubunun sorunlarını konuşarak o grubun desteğini kalıcı artırırsın. Karşıt grup aynı ölçüde soğur."
-msgstr "Discussing a voter group's problems lastingly raises its support. The opposing group cools by the same amount."
+msgid "Bir seçmen grubunun sorunlarını konuşarak o grubun desteğini kalıcı artırırsın. Karşıt grup biraz soğur."
+msgstr "Discussing a voter group's problems lastingly raises its support. The opposing group cools a little."
 
 msgid "Gündemdeki kriz: %s. Bu grupla toplanmak ek ulusal destek getirir."
 msgstr "Crisis on the agenda: %s. Meeting this group brings extra national support."
 
 msgid "  ★ çekirdek"
-msgstr "  core"
+msgstr "  ★ core"
 
 msgid "  ⚠ karşıt"
-msgstr "  opposed"
+msgstr "  ⚠ opposed"
 
 msgid "  · kriz"
 msgstr "  · crisis"
@@ -4446,7 +4612,7 @@ msgid "Kabul edilirse bu dönemin sonunda sandık kurulur."
 msgstr "If accepted, elections are held at the end of this term."
 
 msgid "  ✓ sunuldu"
-msgstr "  proposed"
+msgstr "  ✓ proposed"
 
 msgid "  · şu an yok"
 msgstr "  · not now"
@@ -4653,9 +4819,7 @@ msgid "Önce kartını çek. Kart ya hemen etki eder ya da eline gelir."
 msgstr "Draw your card first. It either takes effect at once or goes into your hand."
 
 msgid "🂠  KART ÇEK"
-msgstr "DRAW CARD"
-
-
+msgstr "🂠  DRAW CARD"
 
 msgid "EL DOLU"
 msgstr "HAND FULL"
@@ -4668,7 +4832,6 @@ msgstr "KEEPABLE · ADDED TO HAND"
 
 msgid "BONUS ÇEKİM · "
 msgstr "BONUS DRAW · "
-
 
 msgid "Elinde en fazla %d kart durabilir; bu tur kart çekilmedi. Kart bozdurarak yer açabilirsin."
 msgstr "You can hold at most %d cards; no card was drawn this turn. Cash in a card to make room."
@@ -4730,8 +4893,8 @@ msgstr "Close (back to map) · tapping the same province again also closes"
 msgid "Mitingte bir rakibe yüklenebilirsin: ona eksi, sana artı. Ayrı miting hakkı harcamaz; kart miting yapılınca elinden çıkar."
 msgstr "You can lay into a rival at the rally: minus for them, plus for you. It uses no extra rally; the card leaves your hand when the rally happens."
 
-msgid "ATLA"
-msgstr "SKIP"
+msgid "ATLA  ▸"
+msgstr "SKIP  ▸"
 
 msgid "Kartı kapat, devam et"
 msgstr "Close the card and continue"
@@ -4739,139 +4902,8 @@ msgstr "Close the card and continue"
 msgid "OLUMSUZ · HEMEN UYGULANDI"
 msgstr "NEGATIVE · APPLIED AT ONCE"
 
-
-
 msgid "Silinen: %s"
 msgstr "Wiped out: %s"
-
-msgid "%s genel seçimi yapıldı."
-msgstr "The %s general election was held."
-
-msgid "%s erken seçimi yapıldı."
-msgstr "The %s snap election was held."
-
-msgid "Sonraki seçim %s"
-msgstr "Next election %s"
-
-msgid "Sonraki seçim: %s"
-msgstr "Next election: %s"
-
-msgid "%s seçimi: %s %d vekille birinci (oy oranı %s)."
-msgstr "%s election: %s comes first with %d MPs (%s of the vote)."
-
-msgid "KRİZ"
-msgstr "CRISIS"
-
-msgid "Yrd."
-msgstr "Dep."
-
-msgid "Düzenle"
-msgstr "Edit"
-
-msgid "HAZIR"
-msgstr "READY"
-
-msgid " · bot"
-msgstr " · bot"
-
-msgid "DAHA SONRA"
-msgstr "LATER"
-
-msgid "Bir seçmen grubu için yasa getir: kabul edilirse o grup sana ısınır, karşıt grup aynı ölçüde soğur. Meclis çoğunluğu gerekir."
-msgstr "Bring a law for a voter group: if it passes, that group warms to you and the opposing group cools by the same amount. Needs a parliamentary majority."
-
-msgid "Bedelsiz"
-msgstr "Free"
-
-msgid "Bedel %s"
-msgstr "Cost %s"
-
-msgid "%s · kabul edilirse +%d puan"
-msgstr "%s · +%d points if passed"
-
-msgid "Siyasi kriz: %s. Bu grup için yasa çok daha etkili."
-msgstr "Political crisis: %s. A law for this group is far more effective."
-
-msgid "GERİ"
-msgstr "BACK"
-
-msgid "İLERİ"
-msgstr "FORWARD"
-
-msgid "TEŞKİLAT KUR"
-msgstr "BUILD BRANCH"
-
-msgid "TEŞKİLATI GELİŞTİR"
-msgstr "UPGRADE BRANCH"
-
-msgid "Miting ve yatırım için önce bu ilde teşkilat kur."
-msgstr "Build a branch here first to hold rallies and invest."
-
-msgid "Bu ilde yapılacak hamle yok."
-msgstr "Nothing to do in this province."
-
-msgid "Miting genel halka hitap eder."
-msgstr "The rally addresses the general public."
-
-msgid "ANKET"
-msgstr "POLL"
-
-msgid "Anket"
-msgstr "Poll"
-
-msgid "%s ülke geneli bir anket yaptırdı."
-msgstr "%s commissioned a nationwide poll."
-
-msgid "ANINDA ETKİ: ülke geneli anket. Partilerin şu anki oy oranlarını yalnız sen görürsün; partilere dokunup \"Son anket\"e bak. Bu anki görüntüdür, seçime kadar kalır."
-msgstr "INSTANT: nationwide poll. Only you see the parties' current vote shares; tap a party and check \"Latest poll\". It is a snapshot and lasts until the election."
-
-msgid "Sandık"
-msgstr "Ballot box"
-
-msgid "SON SEÇİM"
-msgstr "LAST ELECTION"
-
-msgid "SON ANKET"
-msgstr "LATEST POLL"
-
-msgid "ilin nüfusu"
-msgstr "province population"
-
-msgid "Bu ilde sen"
-msgstr "You here"
-
-msgid "Teşkilatın %d/%d"
-msgstr "Branch %d/%d"
-
-msgid "Lider %s"
-msgstr "Leader %s"
-
-msgid "seçmen sana %s"
-msgstr "voters feel %s to you"
-
-msgid " · miting riski %s"
-msgstr " · rally risk %s"
-
-msgid "ülke geneli"
-msgstr "nationwide"
-
-msgid "halka: sadık seçmen"
-msgstr "ring: loyal voters"
-
-msgid "henüz seçim yok"
-msgstr "no election yet"
-
-msgid "%d vekil · %d. parti"
-msgstr "%d seats · #%d"
-
-msgid "~%d vekil · %d. parti"
-msgstr "~%d seats · #%d"
-
-msgid "bu dönem anket yok"
-msgstr "no poll this term"
-
-msgid "%d puan"
-msgstr "%d pts"
 
 msgid "%s için yasa çok daha etkili"
 msgstr "laws for %s are far more effective"
@@ -4983,6 +5015,9 @@ msgstr "Rules"
 
 msgid "Meclis oylama süresi"
 msgstr "Parliament vote time"
+
+msgid "Oda sahibi"
+msgstr "Host"
 
 msgid "Oyuncular"
 msgstr "Players"
@@ -5130,136 +5165,6 @@ msgstr "Government investment — brought by %s (%s)"
 
 msgid "Hükümet: seçtiğin ile devlet hazinesinden %s yatırım. İldeki bütün gruplardan seçmen kazanırsın."
 msgstr "Government: a %s investment from the state treasury in the chosen province. You win voters from every group there."
-
-msgid "Bu kaydın harita biçimi artık desteklenmiyor. Yeni bir oyun başlatın."
-msgstr "This save uses a map format that is no longer supported. Start a new game."
-
-msgid "Ülke sandık başında"
-msgstr "The country votes"
-
-msgid "Ülke geneli"
-msgstr "Nationwide"
-
-msgid "SEÇİM GECESİ"
-msgstr "ELECTION NIGHT"
-
-
-msgid "Yüz"
-msgstr "Face"
-
-msgid "Saç"
-msgstr "Hair"
-
-msgid "Kaş"
-msgstr "Eyebrows"
-
-msgid "Göz irisi"
-msgstr "Iris"
-
-msgid "Bıyık"
-msgstr "Moustache"
-
-msgid "Sakal"
-msgstr "Beard"
-
-msgid "Köşeli"
-msgstr "Angular"
-
-msgid "İnce"
-msgstr "Slim"
-
-msgid "Geniş"
-msgstr "Broad"
-
-msgid "Yuvarlak"
-msgstr "Round"
-
-msgid "Oval"
-msgstr "Oval"
-
-msgid "Kısa dağınık"
-msgstr "Short tousled"
-
-msgid "Yan ayrım"
-msgstr "Side part"
-
-msgid "Kısa"
-msgstr "Short"
-
-msgid "Kıvırcık"
-msgstr "Curly"
-
-msgid "Dağınık"
-msgstr "Tousled"
-
-msgid "Seyrek"
-msgstr "Thinning"
-
-msgid "Hareketli"
-msgstr "Textured"
-
-msgid "Geri taralı"
-msgstr "Swept back"
-
-msgid "Kısa bukle"
-msgstr "Short curls"
-
-msgid "Katmanlı"
-msgstr "Layered"
-
-msgid "Uzun dalgalı"
-msgstr "Long waves"
-
-msgid "Topuz"
-msgstr "Bun"
-
-msgid "Kısa dalgalı"
-msgstr "Short waves"
-
-msgid "Gür bukle"
-msgstr "Full curls"
-
-msgid "Bob"
-msgstr "Bob"
-
-msgid "Kavisli"
-msgstr "Arched"
-
-msgid "Kalın"
-msgstr "Thick"
-
-msgid "Yumuşak kavis"
-msgstr "Soft arch"
-
-msgid "Gür"
-msgstr "Full"
-
-msgid "Düz"
-msgstr "Straight"
-
-msgid "Gidon"
-msgstr "Handlebar"
-
-msgid "Klasik"
-msgstr "Classic"
-
-msgid "Kısa yuvarlak"
-msgstr "Rounded"
-
-msgid "Keçi sakalı"
-msgstr "Goatee"
-
-msgid "Kirli sakal"
-msgstr "Stubble"
-
-msgid "Uzun"
-msgstr "Long"
-
-msgid "Dolgun"
-msgstr "Full beard"
-
-msgid "Kahverengi"
-msgstr "Brown"
 
 msgid "Ten rengi"
 msgstr "Skin tone"
@@ -5420,6 +5325,9 @@ msgstr "A vote is under way in parliament."
 msgid "Ülke geneli anket: kullandığın an partilerin oy oranlarını yalnız sen görürsün; partilere dokunup \"Son anket\"e bak. Seçime kadar kalır.\nSeçmek için dokun, tekrar dokun: kullan."
 msgstr "Nationwide poll: when you use it, only you see the parties' vote shares; tap a party and check \"Last poll\". It lasts until the election.\nTap to select, tap again to use."
 
+msgid "%s ülke geneli bir anket yaptırdı."
+msgstr "%s commissioned a nationwide poll."
+
 msgid "%s koalisyonu dağıttı: hükümet düştü, yeni hükümet kurulacak (%s)."
 msgstr "%s dissolved the coalition: the government fell and a new one will be formed (%s)."
 
@@ -5453,10 +5361,8 @@ msgstr "every %s yr"
 msgid "aynı"
 msgstr "same"
 
-
 msgid "Bu sıra ek kartını çektin."
 msgstr "You already drew your extra card this turn."
-
 
 msgid "Kartları partinin genel başkanı çeker."
 msgstr "The party leader draws the cards."
@@ -5488,13 +5394,8 @@ msgstr "INVEST"
 msgid "Göz"
 msgstr "Eyes"
 
-
-
-
 msgid "Tamam"
 msgstr "Done"
-
-
 
 msgid "Yüz rengi"
 msgstr "Face color"
@@ -5634,6 +5535,9 @@ msgstr "Vote shares, round by round"
 msgid "%d. SEÇİM"
 msgstr "ELECTION %d"
 
+msgid "%d puan"
+msgstr "%d points"
+
 msgid "Baştan izle"
 msgstr "Watch again"
 
@@ -5642,12 +5546,6 @@ msgstr "Vote shares, turn by turn"
 
 msgid "%d. tur · %s"
 msgstr "Round %d · %s"
-
-msgid "Saniyedeki en fazla kare sayısı; düşük değer pil ve ısı kazandırır."
-msgstr "Maximum frames per second; a lower value saves battery and heat."
-
-msgid "ANAYASA DEĞİŞİKLİĞİ oylanıyor — %s getirdi · baraj %%%s, seçimler %s yılda bir, sayım: %s%s\nEVET %d / gereken %d (2/3) · %s kaldı%s"
-msgstr "CONSTITUTIONAL AMENDMENT vote — brought by %s · threshold %s%%, elections every %s years, counting: %s%s\nYES %d / needed %d (2/3) · %s left%s"
 
 msgid "GELİR / DÖNEM"
 msgstr "INCOME / TERM"
@@ -5988,6 +5886,9 @@ msgstr "Card %d"
 msgid "Bonus kart (%50)"
 msgstr "Bonus card (50%)"
 
+msgid "Partin sonraki seçime katılamaz"
+msgstr "Your party cannot contest the next election"
+
 msgid "En fazla %d kart"
 msgstr "Up to %d cards"
 
@@ -5997,24 +5898,17 @@ msgstr "Electoral Ban"
 msgid "Destansı Teşkilat"
 msgstr "Epic Organization"
 
-
-
 msgid "Paketler"
 msgstr "Packs"
 
 msgid "Tek kartlar"
 msgstr "Singles"
 
-
-
-
 msgid "Seçilen rakip parti bir sonraki seçime katılamaz ve seçim yardımı alamaz."
 msgstr "The chosen rival party cannot contest the next election or receive its election grant."
 
 msgid "Bir teşkilatını 2. seviyeden 3. seviyeye çıkar. Bu ilde eşit parti payın korunur, oy kazancın artar ve teşkilat her tur +10 milyon getirir."
 msgstr "Upgrade a level 2 organization to level 3. Your vote share here is guaranteed at least an equal share, your actions win more voters and the organization brings +10 million each turn."
-
-
 
 msgid "Rakip oy kaybeder. Vekillerinin bir kısmı, seçmen yakınlığına göre diğer partilere dağılır."
 msgstr "A rival loses support. Some of its seats go to other parties based on voter affinity."
@@ -6028,7 +5922,6 @@ msgstr "%s cannot contest the next election."
 msgid "%s, %s ilinde destansı teşkilat kurdu."
 msgstr "%s established an epic organization in %s."
 
-
 msgid "%s, %s teşkilatını %d. seviyeye çıkardı."
 msgstr "%s upgraded their organization in %s to level %d."
 
@@ -6037,9 +5930,6 @@ msgstr "%s organization · Level %d"
 
 msgid "Destansı Teşkilat için bu ilde 2. seviye teşkilatın olmalı."
 msgstr "This province needs a level 2 organization to play Epic Organization."
-
-msgid "Partin sonraki seçime katılamaz"
-msgstr "Your party cannot contest the next election"
 
 msgid "Meclisin 2/3'ü (%d vekil) EVET derse yürürlüğe girer, yoksa reddedilir."
 msgstr "Passes if two-thirds of parliament (%d seats) vote YES, otherwise it is rejected."
@@ -6089,16 +5979,11 @@ msgstr "National"
 msgid "İl vekili"
 msgstr "District"
 
-
-
 msgid "İlde en çok vekili alan parti"
 msgstr "Party with the most seats in the province"
 
-
-
 msgid "Teşkilat seviyem"
 msgstr "My organization level"
-
 
 msgid "Modlar"
 msgstr "Mods"
@@ -6150,9 +6035,6 @@ msgstr "To treasury: +%s"
 
 msgid "oy oranım"
 msgstr "my vote share"
-
-msgid "%%%d+"
-msgstr "%%%d+"
 
 msgid "SEÇİM ÖNCESİ GÜNDEM"
 msgstr "PRE-ELECTION HEADLINES"
@@ -6328,44 +6210,602 @@ msgstr "No government: nobody can spend the treasury."
 msgid "Seçim döngüsünde kaçıncı tur: seçime yaklaştıkça vergi seçmene daha çok yansır."
 msgstr "Round within the election cycle: the closer the election, the more taxes affect voters."
 
-msgid "Başkan"
-msgstr "President"
+msgid "HAZIR"
+msgstr "READY"
 
-msgid "Başkan yardımcısı"
-msgstr "Vice President"
+msgid "Başkanlık seçimi yok."
+msgstr "There is no presidential election."
 
-msgid "Başkanlık"
-msgstr "Presidential"
+msgid "Kararı partinin genel başkanı verir."
+msgstr "The party leader makes this decision."
 
-msgid "Parlamenter"
-msgstr "Parliamentary"
+msgid "Partin seçime katılmıyor."
+msgstr "Your party is not running in the election."
 
-msgid "Hükümet sistemi"
-msgstr "Government system"
+msgid "İkinci turdasın: adaylığın sürüyor."
+msgstr "You are in the runoff: your candidacy stands."
 
-msgid "Başkan adayı"
-msgstr "Presidential candidate"
+msgid "Adaylık kararı yalnız seçim turunda verilir."
+msgstr "Candidacy can only be decided in the election round."
 
-msgid "Kendi adayım"
-msgstr "My candidate"
+msgid "%s başkan adayı çıkardı."
+msgstr "%s is running a presidential candidate."
 
-msgid "Tarafsız kal"
-msgstr "Remain neutral"
+msgid "%s başkanlık seçiminde tarafsız kalacak."
+msgstr "%s will stay neutral in the presidential election."
 
-msgid "Başkanlık ikinci turu"
-msgstr "Presidential runoff"
+msgid "%s başkanlık için %s adayını destekliyor."
+msgstr "%s endorses the %s candidate for president."
 
-msgid "Başkan seçildi"
-msgstr "President elected"
+msgid "%s KABUL EDİLDİ — vergiler %s » %s. Dönem geliri %s » %s. %s +%d puan."
+msgstr "%s PASSED — taxes %s » %s. Revenue per round %s » %s. %s +%d points."
 
-msgid "Başkan kabineyi kurdu"
-msgstr "President appointed the cabinet"
+msgid "%s erken seçimi yapıldı."
+msgstr "The %s early election was held."
 
-msgid "Kabineyi kur"
-msgstr "Appoint cabinet"
+msgid "%s genel seçimi yapıldı."
+msgstr "The %s general election was held."
 
-msgid "Aday çıkmadı. Bir dönem daha aday gösterilebilir."
-msgstr "No candidates stood. Nominations reopen for one round."
+msgid "ANKET"
+msgstr "POLL"
 
-msgid "Desteklenen aday tabanın yarısını alır. Tarafsız kalırsan yarısı evde kalır."
-msgstr "Your endorsement directs half your voters. If you stay neutral, half stay home."
+msgid "Anket"
+msgstr "Poll"
+
+msgid "%s birinci parti oldu!"
+msgstr "%s comes first!"
+
+msgid "%s · %d vekil"
+msgstr "%s · %d seats"
+
+msgid "BAŞKANLIK"
+msgstr "PRESIDENCY"
+
+msgid "CANLI"
+msgstr "LIVE"
+
+msgid "BAŞKANLIK İKİNCİ TURU"
+msgstr "PRESIDENTIAL RUNOFF"
+
+msgid "BAŞKANLIK SEÇİMİ"
+msgstr "PRESIDENTIAL ELECTION"
+
+msgid "Sandıklar açılıyor"
+msgstr "Ballot boxes are opening"
+
+msgid "Başkanlık için sandıklar açılıyor"
+msgstr "Ballot boxes are opening for the presidency"
+
+msgid "Ekranlar %d saniyede bir kendiliğinden değişir. Tıkla ya da ok tuşlarıyla geç."
+msgstr "Screens switch every %d seconds. Click or use the arrow keys to switch."
+
+msgid "Milletvekili ekranına geç"
+msgstr "Switch to the parliament screen"
+
+msgid "Başkanlık ekranına geç"
+msgstr "Switch to the presidential screen"
+
+msgid "Başkanlık için aday çıkmadı"
+msgstr "No presidential candidates stood"
+
+msgid "Başkanlık ikinci turu: %s yarışıyor"
+msgstr "Presidential runoff: %s"
+
+msgid "Başkanlık için %d aday yarışıyor: %s"
+msgstr "%d candidates are running for president: %s"
+
+msgid "Başkanlık haritası"
+msgstr "Presidential map"
+
+msgid "ilde önde giden aday"
+msgstr "leading candidate per province"
+
+msgid "başkanlık oyu"
+msgstr "presidential vote"
+
+msgid "Başkanlık yarışı"
+msgstr "Presidential race"
+
+msgid "adaylara giden oy"
+msgstr "votes for candidates"
+
+msgid "Makam"
+msgstr "Office"
+
+msgid "kim kimi destekliyor"
+msgstr "who endorses whom"
+
+msgid "ADAY YOK"
+msgstr "NO CANDIDATES"
+
+msgid "BİTTİ · %s ÖNDE"
+msgstr "DONE · %s AHEAD"
+
+msgid "%s başkanlık yarışında öne geçti!"
+msgstr "%s takes the lead in the presidential race!"
+
+msgid "%s %%50'nin üstüne çıktı!"
+msgstr "%s passes 50%%!"
+
+msgid "%s %%50'nin altına indi!"
+msgstr "%s drops below 50%%!"
+
+msgid "%s · ilk turda kazanabilir"
+msgstr "%s · could win in the first round"
+
+msgid "%s · ikinci tur ihtimali"
+msgstr "%s · a runoff looks likely"
+
+msgid "BAŞKANLIK · %s seçimi %s oyla kazandı"
+msgstr "PRESIDENCY · %s won with %s of the vote"
+
+msgid "YENİ BAŞKAN: %s!"
+msgstr "NEW PRESIDENT: %s!"
+
+msgid "%s oyla seçildi"
+msgstr "elected with %s of the vote"
+
+msgid "BAŞKANLIK · kimse %%50'yi geçemedi, %s ile %s ikinci tura kaldı"
+msgstr "PRESIDENCY · nobody passed 50%%, %s and %s go to a runoff"
+
+msgid "BAŞKANLIK İKİNCİ TURA KALDI!"
+msgstr "PRESIDENCY GOES TO A RUNOFF!"
+
+msgid "%s ile %s bir sonraki turun sonunda yarışacak"
+msgstr "%s and %s face off at the end of the next round"
+
+msgid "BAŞKANLIK İÇİN ADAY ÇIKMADI"
+msgstr "NO PRESIDENTIAL CANDIDATES"
+
+msgid "Bir sonraki tur yeniden aday gösterilebilir"
+msgstr "Candidates can be nominated again next round"
+
+msgid "%s seçimi: %s %d vekille birinci (oy oranı %s)."
+msgstr "%s election: %s comes first with %d seats (%s of the vote)."
+
+msgid "%s başkanlık seçimini %s oyla kazandı. Kabineyi başkan kuracak."
+msgstr "%s won the presidency with %s of the vote. The president will appoint the cabinet."
+
+msgid "BAŞKAN"
+msgstr "PRESIDENT"
+
+msgid "%s OY"
+msgstr "%s OF THE VOTE"
+
+msgid "%s (%s) ile %s (%s) bir sonraki turun sonunda yarışacak."
+msgstr "%s (%s) and %s (%s) will face off at the end of the next round."
+
+msgid "İKİNCİ TUR"
+msgstr "RUNOFF"
+
+msgid "KİMSE %50'Yİ GEÇEMEDİ"
+msgstr "NOBODY PASSED 50%"
+
+msgid "Hiçbir parti aday göstermedi; bir sonraki tur yeniden aday gösterilebilir."
+msgstr "No party nominated a candidate; nominations reopen next round."
+
+msgid "MAKAM BOŞ"
+msgstr "OFFICE VACANT"
+
+msgid "MANŞET"
+msgstr "HEADLINE"
+
+msgid "ADAY ÇIKMADI"
+msgstr "NO CANDIDATES"
+
+msgid "Hiçbir parti başkan adayı göstermedi."
+msgstr "No party nominated a presidential candidate."
+
+msgid "Bir sonraki turun sonunda yeniden sandık kurulur."
+msgstr "Voting will be held again at the end of the next round."
+
+msgid "%50 + 1 KAZANIR"
+msgstr "50% + 1 WINS"
+
+msgid "İKİ ADAY · TEK TUR"
+msgstr "TWO CANDIDATES · ONE ROUND"
+
+msgid "KAYBETTİ"
+msgstr "LOST"
+
+msgid "ELENDİ"
+msgstr "ELIMINATED"
+
+msgid "ÖNDE"
+msgstr "AHEAD"
+
+msgid "Destekleyen parti yok"
+msgstr "No endorsing parties"
+
+msgid "DESTEK"
+msgstr "ENDORSED BY"
+
+msgid "BAŞKANLIK MAKAMI"
+msgstr "OFFICE OF THE PRESIDENT"
+
+msgid "YENİ BAŞKAN"
+msgstr "NEW PRESIDENT"
+
+msgid "İKİNCİ TURA KALDI"
+msgstr "HEADED TO A RUNOFF"
+
+msgid "Aday çıkmadı"
+msgstr "No candidates stood"
+
+msgid "DESTEK AĞI"
+msgstr "ENDORSEMENTS"
+
+msgid "KENDİ ADAYI"
+msgstr "OWN CANDIDATE"
+
+msgid "TARAFSIZ"
+msgstr "NEUTRAL"
+
+msgid "MİLLETVEKİLİ"
+msgstr "PARLIAMENT"
+
+msgid "YAYINDA"
+msgstr "ON AIR"
+
+msgid "bakmak serbest"
+msgstr "free to browse"
+
+msgid "KRİZ"
+msgstr "CRISIS"
+
+msgid "Başkanlık ikinci turu bu dönemin sonunda"
+msgstr "Presidential runoff at the end of this round"
+
+msgid "Başkanlık sandığı bu dönemin sonunda"
+msgstr "Presidential vote at the end of this round"
+
+msgid "Sonraki seçim: %s"
+msgstr "Next election: %s"
+
+msgid "Sonraki seçim %s"
+msgstr "Next election %s"
+
+msgid "Başkan adayı çıkarıyor"
+msgstr "Running a presidential candidate"
+
+msgid "Başkanlık ikinci turunda"
+msgstr "In the presidential runoff"
+
+msgid "Başkan adayı olarak %s partisini destekliyor"
+msgstr "Endorsing %s for president"
+
+msgid "Başkanlık seçiminde tarafsız"
+msgstr "Neutral in the presidential election"
+
+msgid "BAŞKAN · kabineyi kurar ve yönetir"
+msgstr "PRESIDENT · appoints and runs the cabinet"
+
+msgid "2. TURDASIN"
+msgstr "YOU'RE IN THE RUNOFF"
+
+msgid "KENDİ ADAYIN"
+msgstr "OWN CANDIDATE"
+
+msgid "DESTEK: %s"
+msgstr "ENDORSING: %s"
+
+msgid "BAŞKAN: %s"
+msgstr "PRESIDENT: %s"
+
+msgid "%s: teşkilat seviye %d » %d (%s) · %s"
+msgstr "%s: organization level %d » %d (%s) · %s"
+
+msgid "PARTİ KASASI: bağış ve aidatlar her sıranda %s, son seçimdeki oy oranının beşte biri kadar milyon, teşkilatların yerel bağışları ve seçim sonrası hazine yardımı. Kasan yettikçe istediğin kadar hamle yap; para birikir.\nDEVLET HAZİNESİ ayrıdır: onu sadece hükümet, yatırım için kullanır."
+msgstr "PARTY FUNDS: donations and dues of %s every turn, one fifth of your last vote share in millions, local donations from your organizations and state aid after elections. Make as many moves as your funds allow; money carries over.\nThe STATE TREASURY is separate: only the government spends it, on investments."
+
+msgid "Bir seçmen grubu için yasa getir: kabul edilirse o grup sana ısınır, karşıt grup aynı ölçüde soğur. Meclis çoğunluğu gerekir."
+msgstr "Propose a law for a voter group: if it passes, that group warms to you and the opposing group cools by the same amount. Needs a majority in parliament."
+
+msgid "Bedelsiz"
+msgstr "Free"
+
+msgid "Bedel %s"
+msgstr "Cost %s"
+
+msgid "%s · kabul edilirse +%d puan"
+msgstr "%s · +%d points if passed"
+
+msgid "Siyasi kriz: %s. Bu grup için yasa çok daha etkili."
+msgstr "Political crisis: %s. A law for this group is far more effective."
+
+msgid "bu tur tamamlandı"
+msgstr "done this round"
+
+msgid "Yrd."
+msgstr "Dep."
+
+msgid "Vergi %s » %s: seçmen tepkisi kademeli gelir, en çok başbakanın partisi hisseder"
+msgstr "Tax %s » %s: voters react gradually; the prime minister's party feels it most"
+
+msgid "Teşkilatın %d/%d"
+msgstr "Your organization %d/%d"
+
+msgid "Lider %s"
+msgstr "Leader %s"
+
+msgid "ilin nüfusu"
+msgstr "province population"
+
+msgid "Sandık"
+msgstr "Ballot"
+
+msgid "Bu ilde sen"
+msgstr "You in this province"
+
+msgid "SON SEÇİM"
+msgstr "LAST ELECTION"
+
+msgid "ülke geneli"
+msgstr "nationwide"
+
+msgid "henüz seçim yok"
+msgstr "no election yet"
+
+msgid "%d vekil · %d. parti"
+msgstr "%d seats · party #%d"
+
+msgid "SON ANKET"
+msgstr "LATEST POLL"
+
+msgid "~%d vekil · %d. parti"
+msgstr "~%d seats · party #%d"
+
+msgid "bu dönem anket yok"
+msgstr "no poll this round"
+
+msgid "ÖZET"
+msgstr "SUMMARY"
+
+msgid "Gereken"
+msgstr "Required"
+
+msgid "MECLİSE SUN"
+msgstr "SUBMIT TO PARLIAMENT"
+
+msgid "Karşıt gruplar üst üste. Kriz grubu için yasa çok daha etkili."
+msgstr "Opposing groups are stacked. A law for the crisis group is far more effective."
+
+msgid "Bir seçmen grubu seç: o grup sana ısınır, karşıtı soğur."
+msgstr "Pick a voter group: it warms to you, its opposite cools."
+
+msgid "ısınır"
+msgstr "warms"
+
+msgid "soğur"
+msgstr "cools"
+
+msgid "Kriz"
+msgstr "Crisis"
+
+msgid "Geçerse"
+msgstr "If passed"
+
+msgid "+%d puan"
+msgstr "+%d points"
+
+msgid "Önce bir grup seç."
+msgstr "Pick a group first."
+
+msgid "çoğunluk"
+msgstr "majority"
+
+msgid "Vergi indirimi seçmene yavaş yansır; seçimden birkaç dönem önce yap."
+msgstr "Tax cuts reach voters slowly; do it a few rounds before the election."
+
+msgid "Yürürlükte"
+msgstr "In force"
+
+msgid "Teklif"
+msgstr "Proposal"
+
+msgid "Yeni bir vergi kademesi seç."
+msgstr "Pick a new tax level."
+
+msgid "Önce bir kademe seç."
+msgstr "Pick a level first."
+
+msgid "Değişen madde altın renkte. Hepsi tek pakette oylanır."
+msgstr "Changed articles are gold. All are voted on as one package."
+
+msgid "Değiştirmek istediğin maddeyi ‹ › ile ayarla."
+msgstr "Adjust the articles you want to change with ‹ ›."
+
+msgid "Değişen"
+msgstr "Changed"
+
+msgid "%d madde"
+msgstr "%d articles"
+
+msgid "Önce bir maddeyi değiştir."
+msgstr "Change an article first."
+
+msgid "Hükümeti düşürmek için oylama iste. EVET diyenler çoğunluktaysa hükümet düşer."
+msgstr "Call a vote to bring down the government. If YES votes are the majority, the government falls."
+
+msgid "Baraj, seçim sıklığı, sayım yöntemi ve vekil sayısı. Üçte iki çoğunluk gerekir."
+msgstr "Threshold, election frequency, counting method and number of seats. Needs a two-thirds majority."
+
+msgid "İlk seçimden sonra açılır."
+msgstr "Opens after the first election."
+
+msgid "Partinin genel başkanı yürütür."
+msgstr "Your party leader handles this."
+
+msgid "Bu tur gensoru verdin."
+msgstr "You already filed a censure motion this round."
+
+msgid "Hükümet partisi gensoru veremez."
+msgstr "A government party cannot file a censure motion."
+
+msgid "Kurulmuş bir hükümet yok."
+msgstr "There is no government."
+
+msgid "Partin bu dönem grup yasası sundu."
+msgstr "Your party already proposed a group law this term."
+
+msgid "Partin bu dönem anayasa değişikliği sundu."
+msgstr "Your party already proposed a constitutional amendment this term."
+
+msgid "Bu seçim döneminde önerge verdin."
+msgstr "You already filed a motion this electoral term."
+
+msgid "Seçim zaten bu turun sonunda."
+msgstr "The election is already at the end of this round."
+
+msgid "Bu tur yapılabilecek meclis hamlesi yok. Yine de yasalara bakabilirsin."
+msgstr "No parliamentary moves are available this round. You can still browse the laws."
+
+msgid "Haritaya dön"
+msgstr "Back to the map"
+
+msgid "‹ Meclis"
+msgstr "‹ Parliament"
+
+msgid "bakmak serbest · hamle sırayla"
+msgstr "free to browse · moves on your turn"
+
+msgid "sıra sende · bir hamle seç"
+msgstr "your turn · pick a move"
+
+msgid "AÇ  ›"
+msgstr "OPEN  ›"
+
+msgid "SEÇ  ›"
+msgstr "SELECT  ›"
+
+msgid "BAK  ›"
+msgstr "VIEW  ›"
+
+msgid "KAPALI"
+msgstr "CLOSED"
+
+msgid "Hükümeti düşürmek için meclisten oylama istiyorsun."
+msgstr "You are asking parliament to vote on bringing down the government."
+
+msgid "EVET diyen vekiller HAYIR diyenlerden fazlaysa hükümet düşer ve yeni hükümet kurulur."
+msgstr "If YES votes outnumber NO votes, the government falls and a new one is formed."
+
+msgid "Reddedilirse küçük bir itibar kaybı yaşarsın."
+msgstr "If it fails, you lose a little credibility."
+
+msgid "Meclise erken seçim önergesi veriyorsun."
+msgstr "You are filing an early election motion in parliament."
+
+msgid "Önerge her seçim döneminde bir kez verilebilir."
+msgstr "This motion can be filed once per electoral term."
+
+msgid "Bedel: %s"
+msgstr "Cost: %s"
+
+msgid "Emin misin?"
+msgstr "Are you sure?"
+
+msgid "VAZGEÇ"
+msgstr "CANCEL"
+
+msgid "GENSORU VER"
+msgstr "FILE CENSURE"
+
+msgid "ÖNERGEYİ VER"
+msgstr "FILE MOTION"
+
+msgid "Düzenle"
+msgstr "Edit"
+
+msgid "İleri"
+msgstr "Next"
+
+msgid "İptal Et"
+msgstr "Cancel"
+
+msgid "Hazırım"
+msgstr "I'm ready"
+
+msgid "Bir sonraki başkanlık seçimi genel seçimle birlikte yapılır. Adaylık kararı o seçim turunda verilir."
+msgstr "The next presidential election is held with the general election. Candidacy is decided in that election round."
+
+msgid "Kararını şimdi verebilirsin: sıranı beklemen gerekmez. Sandık kurulana kadar değiştirebilirsin."
+msgstr "You can decide now without waiting for your turn, and change it until the vote is held."
+
+msgid "KENDİ ADAYIMIZ"
+msgstr "OUR OWN CANDIDATE"
+
+msgid "Partin aday olur. Tabanının oyunun tamamı adayına gider."
+msgstr "Your party runs a candidate. All of your base votes for them."
+
+msgid "DESTEKLE · %s"
+msgstr "ENDORSE · %s"
+
+msgid "Tabanının yarısı bu adaya, yarısı sana en yakın adaylara gider."
+msgstr "Half of your base goes to this candidate, half to the candidates closest to you."
+
+msgid "Tabanının yarısı sana en yakın adaylara dağılır, yarısı sandığa gitmez."
+msgstr "Half of your base spreads to the candidates closest to you; the other half stays home."
+
+msgid "Kazanmak için geçerli oyların yarısından fazlası gerekir. Kimse geçemezse ilk iki aday bir sonraki turun sonunda ikinci tura kalır. Başkan kabineyi doğrudan kurar."
+msgstr "Winning takes more than half of the valid votes. If nobody gets there, the top two meet in a runoff at the end of the next round. The president appoints the cabinet directly."
+
+msgid "KAPAT"
+msgstr "CLOSE"
+
+msgid "İkinci tur: %s - %s · bu turun sonunda sandık"
+msgstr "Runoff: %s - %s · vote at the end of this round"
+
+msgid "Geçen sandıkta aday çıkmadı · bu turun sonunda yeniden sandık"
+msgstr "No candidates last time · new vote at the end of this round"
+
+msgid "Genel seçimle birlikte · bu turun sonunda sandık"
+msgstr "With the general election · vote at the end of this round"
+
+msgid "Genel seçimle birlikte · %s"
+msgstr "With the general election · %s"
+
+msgid "Başkan: %s"
+msgstr "President: %s"
+
+msgid "Makam boş"
+msgstr "Office vacant"
+
+msgid "SON SANDIK"
+msgstr "LAST VOTE"
+
+msgid "ADAY"
+msgstr "CANDIDATE"
+
+msgid "GERİ"
+msgstr "BACK"
+
+msgid "İLERİ"
+msgstr "NEXT"
+
+msgid "Başkanlık: genel seçimle birlikte başkan da seçilir. Partiler aday çıkarır, bir adayı destekler ya da tarafsız kalır; %50'yi geçen olmazsa ilk iki aday bir sonraki tur ikinci tura kalır. Başkan kabineyi meclis onayı olmadan kurar, gensoru yoktur."
+msgstr "Presidential: a president is elected alongside the general election. Parties run a candidate, endorse one or stay neutral; if nobody passes 50%, the top two meet in a runoff next round. The president appoints the cabinet without a parliamentary vote, and there are no censure motions."
+
+msgid "Parlamenter: en çok vekili olan parti hükümeti kurmakla görevlendirilir, kabine meclisin güvenoyunu alır ve gensoruyla düşürülebilir."
+msgstr "Parliamentary: the party with the most seats is asked to form the government; the cabinet needs a confidence vote and can be brought down by censure."
+
+msgid "Çevrim dışı · Oyun duraklatıldı"
+msgstr "Offline · Game paused"
+
+msgid "Çevrim içi · Oyun devam ediyor"
+msgstr "Online · Game continues"
+
+msgid "Adayların seçim merkezlerinde bekleyiş sürüyor"
+msgstr "Candidates wait anxiously at their campaign headquarters"
+
+msgid "Kazanmak için geçerli oyların yarısından fazlası gerekiyor"
+msgstr "Winning takes more than half of the valid votes"
+
+msgid "Destek veren partilerin seçmeni sandıkta belirleyici"
+msgstr "Voters of endorsing parties may tip the balance"
+
+msgid "DEVAM ET"
+msgstr "RESUME"
+
+msgid "— · KOPYALA"
+msgstr "— · COPY"

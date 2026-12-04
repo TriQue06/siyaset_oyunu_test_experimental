@@ -33,8 +33,8 @@ var event_fx: bool = true
 var master_volume: float = DEFAULT_MASTER_VOLUME
 var music_volume: float = DEFAULT_MUSIC_VOLUME
 var sfx_volume: float = DEFAULT_SFX_VOLUME
-## Arayüz dili ("tr" / "en"). İlk açılışta sistem dili İngilizce değilse Türkçe.
-var language: String = "tr" if not OS.get_locale_language().begins_with("en") else "en"
+## Arayüz dili ("tr" / "en"). Varsayılan İngilizce (0.0.372); seçim ayarlara kaydedilir.
+var language: String = "en"
 
 func _ready() -> void:
 	# Para simgesi bütün yazı tiplerine yedek olarak eklenir (yazı içi simge).
@@ -48,7 +48,7 @@ func _ready() -> void:
 	_apply()
 
 func set_language(code: String) -> void:
-	language = code if L.LOCALES.has(code) else "tr"
+	language = code if L.LOCALES.has(code) else "en"
 	TranslationServer.set_locale(language)
 	_save()
 

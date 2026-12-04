@@ -57,7 +57,7 @@ func refresh() -> void:
 	var result := _result_block()
 	if result != null:
 		_box.add_child(result)
-	_box.add_child(_note(L.t("Kazanmak için geçerli oyların %50'sinden fazlası gerekir. Kimse geçemezse ilk iki aday bir sonraki turun sonunda ikinci tura kalır. Başkan kabineyi doğrudan kurar.")))
+	_box.add_child(_note(L.t("Kazanmak için geçerli oyların yarısından fazlası gerekir. Kimse geçemezse ilk iki aday bir sonraki turun sonunda ikinci tura kalır. Başkan kabineyi doğrudan kurar.")))
 	var close := Button.new()
 	close.text = L.t("KAPAT")
 	close.focus_mode = Control.FOCUS_NONE

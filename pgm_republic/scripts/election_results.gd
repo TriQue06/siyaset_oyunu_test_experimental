@@ -95,7 +95,7 @@ var _majority_mark: MajorityMark
 var _tally: SeatTally
 var _ticker: TickerStrip
 var _clock: Label
-var _breaking: BreakingBanner
+var _breaking: HeadlineStrip
 var _stamp: PanelContainer
 
 # İki ekran
@@ -412,16 +412,10 @@ func _animate(delta: float) -> void:
 		_break_left -= delta
 	elif not _break_queue.is_empty():
 		var item: Dictionary = _break_queue.pop_front()
-		_breaking.head = String(item["head"])
-		_breaking.sub = String(item["sub"])
-		_breaking.color = _party_color(item["party"])
-		_breaking.icon = _party_icon(item["party"])
-		_breaking.tag = String(item.get("tag", L.t("SON DAKİKA")))
-		_breaking.queue_redraw()
+		_breaking.show_headline(String(item.get("tag", L.t("SON DAKİKA"))), String(item["head"]), String(item["sub"]),
+			_party_color(item["party"]), _party_icon(item["party"]))
 		_break_left = BREAK_SECONDS
-	var target_x := 0.0 if _break_left > 0.0 else -CANVAS.x - 40.0
-	_breaking.position.x = lerpf(_breaking.position.x, target_x, 1.0 - exp(-11.0 * delta))
-	_breaking.visible = _breaking.position.x > -CANVAS.x - 30.0
+	_breaking.advance(delta)
 
 func _animate_race(k: float) -> void:
 	var rows: Array = []
@@ -512,10 +506,10 @@ func _finish() -> void:
 	_t = _duration
 	_break_queue.clear()
 	_break_left = 0.0
-	if _has_pres:
-		_finish_pres()
 	if _has_parl:
 		_finish_parl()
+	if _has_pres:
+		_finish_pres()
 	_live.text = L.t("SONUÇ")
 	_set_status(L.t("SONUÇ"))
 	# KESİN OLMAYAN SONUÇLAR damgası basılır.
@@ -538,6 +532,8 @@ func _finish_parl() -> void:
 	if winner != -1:
 		_ticker.push(L.t("Tüm sandıklar açıldı. Birinci parti %s: %s, %d vekil") % [
 			_party_name(winner), L.pct(float(national[winner])), int(seats.get(winner, 0))])
+		_push_break(winner, L.t("%s birinci parti oldu!") % _party_name(winner),
+			L.t("%s · %d vekil") % [L.pct(float(national[winner])), int(seats.get(winner, 0))], L.t("SONUÇ"))
 
 ## Kayan bant boşalınca: güncel sıralama ya da genel bir haber cümlesi.
 func _ticker_filler() -> String:
@@ -674,7 +670,7 @@ func _build_ui() -> void:
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.clip_contents = true
 	_stage.position = Vector2(0, TOP)
-	_stage.size = Vector2(CANVAS.x, (668.0 if _dual else 762.0) - TOP)
+	_stage.size = Vector2(CANVAS.x, 666.0 - TOP)
 	_canvas.add_child(_stage)
 	if _has_parl:
 		_target = _new_page()
@@ -809,11 +805,14 @@ func _build_ticker() -> void:
 	ticker_bg.add_child(_ticker)
 
 func _build_overlays() -> void:
-	_breaking = BreakingBanner.new()
-	_breaking.tag = L.t("SON DAKİKA")
-	_breaking.position = Vector2(-CANVAS.x - 40.0, 300)
-	_breaking.size = Vector2(CANVAS.x, 118)
-	_breaking.visible = false
+	# MANŞET SATIRI (0.0.372): son dakika haberleri ekranın ortasını kesmez;
+	# altta, SON DAKİKA bandının üstündeki manşet satırında çıkar. İkili
+	# gecede sağında ekran önizlemeleri durur.
+	_breaking = HeadlineStrip.new()
+	_breaking.position = Vector2(20, 672)
+	_breaking.size = Vector2((988.0 if _dual else CANVAS.x - 20.0) - 20.0, 84)
+	_breaking.show_headline(L.t("SEÇİM GECESİ"), L.t("Sandıklar açılıyor") if _has_parl else L.t("Başkanlık için sandıklar açılıyor"),
+		L.t("Sonuçlar kesin değildir, sayım devam ediyor"), UiTheme.TEAL, null)
 	_canvas.add_child(_breaking)
 
 	_stamp = PanelContainer.new()
@@ -869,18 +868,16 @@ func _start_paper() -> void:
 func _place_pages() -> void:
 	if _pages.is_empty():
 		return
-	var s := 1.0
-	if _dual:
-		s = _stage.size.y / PAGE.y
-		if _slide_t < 1.0:
-			s *= 1.0 - 0.08 * sin(PI * _slide_t)
+	var s := _stage.size.y / PAGE.y
+	if _dual and _slide_t < 1.0:
+		s *= 1.0 - 0.08 * sin(PI * _slide_t)
 	var w := PAGE.x * s
 	for i in _pages.size():
 		var page: Control = _pages[i]
 		var offset := float(i) - _cam
 		page.scale = Vector2.ONE * s
 		page.position = Vector2((_stage.size.x - w) * 0.5 + offset * (w + PAGE_GAP),
-			(_stage.size.y - PAGE.y * s) * 0.5 if _dual else 0.0)
+			(_stage.size.y - PAGE.y * s) * 0.5)
 		page.visible = absf(offset) < 0.999
 
 func _animate_pages(delta: float) -> void:
@@ -926,31 +923,16 @@ func _build_minis() -> void:
 	var plate := Panel.new()
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_theme_stylebox_override("panel", UiSkin.board())
-	plate.position = Vector2(CANVAS.x * 0.5 - 330, 672)
-	plate.size = Vector2(660, 84)
+	plate.position = Vector2(1000, 672)
+	plate.size = Vector2(420, 84)
+	plate.tooltip_text = L.t("Ekranlar %d saniyede bir kendiliğinden değişir. Tıkla ya da ok tuşlarıyla geç.") % int(SWITCH_SECONDS)
 	_canvas.add_child(plate)
-	var left := _label(L.t("EKRANLAR"), 17, UiTheme.TEAL)
-	left.position = plate.position + Vector2(18, 16)
-	_canvas.add_child(left)
-	var hint := _label(L.t("tıkla ya da oklar"), 12, UiTheme.TEXT_MUTED, UiTheme.body_black())
-	hint.position = plate.position + Vector2(18, 44)
-	_canvas.add_child(hint)
-	var right := _label(L.t("OTOMATİK GEÇİŞ"), 13, UiTheme.TEAL)
-	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.position = plate.position + Vector2(plate.size.x - 158, 18)
-	right.size = Vector2(140, 20)
-	_canvas.add_child(right)
-	var every := _label(L.t("%d saniyede bir") % int(SWITCH_SECONDS), 12, UiTheme.TEXT_MUTED, UiTheme.body_black())
-	every.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	every.position = plate.position + Vector2(plate.size.x - 158, 44)
-	every.size = Vector2(140, 20)
-	_canvas.add_child(every)
 	for i in 2:
 		var mini := MiniScreen.new()
 		mini.kind = "parl" if i == 0 else "pres"
 		mini.index = i
 		mini.source = self
-		mini.position = Vector2(CANVAS.x * 0.5 - 192 + i * 196, 676)
+		mini.position = Vector2(1014 + i * 198, 676)
 		mini.size = Vector2(188, 76)
 		mini.tooltip_text = L.t("Milletvekili ekranına geç") if i == 0 else L.t("Başkanlık ekranına geç")
 		mini.pressed.connect(_go_page)
@@ -1213,6 +1195,8 @@ func _finish_pres() -> void:
 		_office.lead = {"name": _party_name(winner), "color": _party_color(winner), "icon": _party_icon(winner),
 			"share": float(_pres_shares.get(winner, 0.0))}
 		_ticker.push(L.t("BAŞKANLIK · %s seçimi %s oyla kazandı") % [_party_name(winner), L.pct(float(_pres_shares.get(winner, 0.0)))])
+		_push_break(winner, L.t("YENİ BAŞKAN: %s!") % _party_name(winner),
+			L.t("%s oyla seçildi") % L.pct(float(_pres_shares.get(winner, 0.0))), L.t("BAŞKANLIK"))
 	elif fins.size() >= 2:
 		_office.state = "runoff"
 		_office.finalists = []
@@ -1220,8 +1204,11 @@ func _finish_pres() -> void:
 			_office.finalists.append({"name": _party_name(f), "color": _party_color(f), "icon": _party_icon(f),
 				"share": float(_pres_shares.get(int(f), 0.0))})
 		_ticker.push(L.t("BAŞKANLIK · kimse %%50'yi geçemedi, %s ile %s ikinci tura kaldı") % [_party_name(fins[0]), _party_name(fins[1])])
+		_push_break(int(fins[0]), L.t("BAŞKANLIK İKİNCİ TURA KALDI!"),
+			L.t("%s ile %s bir sonraki turun sonunda yarışacak") % [_party_name(fins[0]), _party_name(fins[1])], L.t("BAŞKANLIK"))
 	else:
 		_office.state = "empty"
+		_push_break(-1, L.t("BAŞKANLIK İÇİN ADAY ÇIKMADI"), L.t("Bir sonraki tur yeniden aday gösterilebilir"), L.t("BAŞKANLIK"))
 	# Mühür basılır.
 	_office.pop = 1.45
 	var tween := create_tween()
@@ -1583,30 +1570,64 @@ class TickerStrip extends Control:
 			draw_colored_polygon(PackedVector2Array([Vector2(x, cy - d), Vector2(x + d, cy), Vector2(x, cy + d), Vector2(x - d, cy)]), UiTheme.RED)
 			draw_string(font, Vector2(x + 16, cy + 7), String(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, UiTheme.INK)
 
-## Ekranı boydan boya kesen SON DAKİKA şeridi (liderlik, baraj, çoğunluk).
-class BreakingBanner extends Control:
-	var tag := ""
-	var head := ""
-	var sub := ""
-	var color := UiTheme.RED
-	var icon: Texture2D
+## MANŞET SATIRI: alttaki gazete manşeti kutusu. Yeni manşet aşağıdan
+## kayarak gelir, eskisi yukarı çıkar; geldiği an çerçeve altın parlar.
+class HeadlineStrip extends Control:
+	var _cur: Dictionary = {}
+	var _prev: Dictionary = {}
+	var _in := 1.0
+	var _flash := 0.0
+
+	func _ready() -> void:
+		clip_contents = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func show_headline(tag: String, head: String, sub: String, color: Color, icon: Texture2D) -> void:
+		_prev = _cur
+		_cur = {"tag": tag, "head": head, "sub": sub, "color": color, "icon": icon}
+		_in = 0.0 if not _prev.is_empty() else 1.0
+		_flash = 1.0 if not _prev.is_empty() else 0.0
+		queue_redraw()
+
+	func advance(delta: float) -> void:
+		if _in < 1.0 or _flash > 0.0:
+			_in = minf(1.0, _in + delta / 0.45)
+			_flash = maxf(0.0, _flash - delta / 0.9)
+			queue_redraw()
 
 	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		draw_style_box(UiSkin.flat(UiTheme.PANEL_DARK, 10), rect)
+		var e := 1.0 - pow(1.0 - _in, 3.0)
+		if not _prev.is_empty() and _in < 1.0:
+			_item(_prev, -e * size.y)
+		if not _cur.is_empty():
+			_item(_cur, (1.0 - e) * size.y)
+		var ring := StyleBoxFlat.new()
+		ring.draw_center = false
+		ring.set_corner_radius_all(10)
+		ring.set_border_width_all(3)
+		ring.border_color = UiTheme.EDGE.lerp(UiTheme.GOLD, _flash)
+		draw_style_box(ring, rect)
+
+	func _item(item: Dictionary, dy: float) -> void:
 		var font := UiTheme.mono()
 		var body := UiTheme.body_black()
 		var h := size.y
-		draw_rect(Rect2(0, h, size.x, 8), Color(0, 0, 0, 0.25))
-		var tag_w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 56.0
-		draw_rect(Rect2(0, 0, tag_w, h), UiTheme.RED)
-		draw_string(font, Vector2(28, h * 0.5 + 11), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
-		draw_rect(Rect2(tag_w, 0, size.x - tag_w, h), UiTheme.PANEL_DARK)
-		draw_rect(Rect2(tag_w, 0, 16, h), color)
-		var px := tag_w + 16 + 30 + 34
-		RaceColumns.draw_pawn_static(self, Vector2(px, h * 0.5 - 2), 34, color, icon, 1.0)
-		var tx := px + 34 + 24
-		var hfs := RaceColumnsHelper.fit(font, head, size.x - tx - 30, 48, 26)
-		draw_string(font, Vector2(tx, h * 0.5 + 8), head, HORIZONTAL_ALIGNMENT_LEFT, size.x - tx - 30, hfs, UiTheme.INK)
-		draw_string(body, Vector2(tx + 2, h * 0.5 + 38), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - tx - 30, 19, UiTheme.TEXT_MUTED)
+		var tag := String(item["tag"])
+		var tag_w := maxf(132.0, font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 28.0)
+		var color: Color = item["color"]
+		draw_rect(Rect2(0, dy, tag_w, h), UiTheme.RED if tag != L.t("SEÇİM GECESİ") else UiTheme.TEAL)
+		draw_string(font, Vector2(0, dy + h * 0.5 - 2), L.t("MANŞET"), HORIZONTAL_ALIGNMENT_CENTER, tag_w, 13, Color(1, 1, 1, 0.75))
+		draw_string(font, Vector2(0, dy + h * 0.5 + 20), tag, HORIZONTAL_ALIGNMENT_CENTER, tag_w, 18, Color.WHITE)
+		draw_rect(Rect2(tag_w, dy, 10, h), color)
+		var px := tag_w + 10 + 22 + 26
+		RaceColumns.draw_pawn_static(self, Vector2(px, dy + h * 0.5 - 2), 26, color, item["icon"], 1.0)
+		var tx := px + 26 + 18
+		var head := String(item["head"])
+		var room := size.x - tx - 18
+		draw_string(font, Vector2(tx, dy + h * 0.5 + 4), head, HORIZONTAL_ALIGNMENT_LEFT, room, RaceColumnsHelper.fit(font, head, room, 34, 18), UiTheme.INK)
+		draw_string(body, Vector2(tx + 2, dy + h * 0.5 + 28), String(item["sub"]), HORIZONTAL_ALIGNMENT_LEFT, room, 16, UiTheme.TEXT_MUTED)
 
 ## BAŞKANLIK YARIŞI: üstte bütün adayları tek şeritte gösteren oy çubuğu ve
 ## %50 çizgisi; altında her aday için kart: piyon, oy çubuğu, oran ve

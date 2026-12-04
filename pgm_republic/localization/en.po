@@ -6315,3 +6315,15 @@ msgstr "New (1)"
 
 msgid "halka: seçmen seviyeleri"
 msgstr "ring: voter levels"
+
+msgid "tur sonu"
+msgstr "end of round"
+
+msgid "seçmene"
+msgstr "voters"
+
+msgid "Hükümet yok: hazineyi kimse harcayamaz."
+msgstr "No government: nobody can spend the treasury."
+
+msgid "Seçim döngüsünde kaçıncı tur: seçime yaklaştıkça vergi seçmene daha çok yansır."
+msgstr "Round within the election cycle: the closer the election, the more taxes affect voters."

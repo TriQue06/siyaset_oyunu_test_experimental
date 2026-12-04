@@ -2090,5 +2090,9 @@
 "Kemik (3)": "Core (3)",
 "Bağlı (2)": "Loyal (2)",
 "Yeni (1)": "New (1)",
-"halka: seçmen seviyeleri": "ring: voter levels"
+"halka: seçmen seviyeleri": "ring: voter levels",
+"tur sonu": "end of round",
+"seçmene": "voters",
+"Hükümet yok: hazineyi kimse harcayamaz.": "No government: nobody can spend the treasury.",
+"Seçim döngüsünde kaçıncı tur: seçime yaklaştıkça vergi seçmene daha çok yansır.": "Round within the election cycle: the closer the election, the more taxes affect voters."
 }

@@ -3,10 +3,12 @@ extends VBoxContainer
 ## SAĞ SÜTUN · EKONOMİ ÖZETİ (Hükümet sekmesinde, meclisin altında).
 ##   - başlık + VERGİ şeridi (Düşük / Normal / Yüksek; yürürlükteki vurgulu).
 ##     0.0.316: yalnız gösterge; vergi yalnız yasa menüsünden değişir,
-##   - HAZİNE kartı (0.0.313 sade): solda devlet hazinesi, sağda dönem geliri,
-##     altında tek satır: vergi seçmene olumlu / olumsuz / etkisiz,
-##   - seçim bu dönemin sonundaysa (erken ya da takvim) kartın yerine
-##     SANDIK ÖNCESİ özeti (sağ sütun yüksekliği sabit: ikisi birden sığmaz).
+##   - HAZİNE kartı (0.0.364, konsept AB1): solda hazine pastası (ortada
+##     bakiye, dilimler hükümet partilerinin payları, harcanan kısım soluk),
+##     sağda pay listesi; altında tur sonu geliri ve verginin seçmene yönü
+##     (yalnız olumlu / olumsuz / etkisiz, sayı yok) ile seçim döngüsü pulları,
+##   - seçim bu dönemin sonundaysa kartın ALTINA kısa sandık şeridi (kart
+##     yerinde kalır: hazine payı her zaman görünür).
 ## Durum tutmaz: her şeyi CardManager.economy'den okur (tek kaynak). Para
 ## hareketleri (yatırım, tur sonu geliri, vergi değişikliği) play_event ile
 ## kısa animasyon oynatır; değerler animasyondan bağımsız olarak doğrudur.
@@ -17,22 +19,27 @@ extends VBoxContainer
 const TILE_BG := UiTheme.PANEL_DARK
 const TILE_BORDER := UiTheme.PANEL_LIGHT
 const TAX_COLORS := [UiTheme.GREEN, UiTheme.GOLD, UiTheme.RED]
+## 0.0.364 (konsept AB1): yürürlükteki kademenin şerit rengi.
+const TAX_STRIP_COLORS := [UiTheme.GREEN, UiTheme.TEAL, UiTheme.RED]
 
 var _tax_buttons: Array = []
 var _styled_tax_level := -1
 var _tiles: Dictionary = {}       # key -> {"panel", "style", "value"}
 var _income_label: Label
 var _tax_effect: Label
+var _pips: CyclePips
+var _pie: TreasuryPie
 var _summary: PanelContainer
 var _summary_box: VBoxContainer
 var _summary_key: String = ""
-## Hazine kutusunda gösterilen değer (sayaç animasyonu bunu kaydırır).
+## Hazine pastasının ortasında gösterilen değer (sayaç animasyonu bunu kaydırır).
 var _shown_treasury: float = NAN
 var _treasury_tween: Tween
-## HAZİNE PAYLARI (0.0.339): hükümet partilerinin bu tur harcayabileceği
-## miktar (kalan / tur başı payı); oyuncunun kendi payı vurgulu. Her karede
-## değişiklik denetlenir, değişince satır yeniden kurulur (canlı).
-var _shares_box: HFlowContainer
+## HAZİNE PAYLARI (0.0.364): pastanın yanındaki liste; hükümet partilerinin
+## bu dönem harcayabileceği (kalan / dönem başı payı). Herkes renkli görür;
+## oyuncunun kendi payı vurgulu ve en üstte. Her karede değişiklik
+## denetlenir, değişince liste ve pasta yeniden kurulur (canlı).
+var _shares_box: VBoxContainer
 var _shares_key := ""
 
 func _init() -> void:
@@ -50,123 +57,134 @@ func _init() -> void:
 
 # --- Kurulum ----------------------------------------------------------------------
 
+## Başlık ve VERGİ ŞERİDİ: üç kademe yan yana (yalnız ad); yürürlükteki dolu
+## renkli (düşük yeşil, normal deniz yeşili, yüksek kırmızı). Gösterge:
+## vergi yalnız yasa menüsünden değişir.
 func _build_header() -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", int(UiTheme.d(8)))
 	add_child(row)
 	var title := UiTheme.section_label(L.t("BÜTÇE"))
 	title.add_theme_font_size_override("font_size", 13)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
-	# VERGİ ŞERİDİ: üç kademe yan yana; yürürlükteki dolu renkli.
 	var strip := HBoxContainer.new()
-	strip.add_theme_constant_override("separation", int(UiTheme.d(6)))
+	strip.add_theme_constant_override("separation", int(UiTheme.d(5)))
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(strip)
-	var caption := UiTheme.mono_label(L.t("VERGİ"), UiTheme.fs(12), UiTheme.TEXT_MUTED)
-	caption.add_theme_font_override("font", UiTheme.mono_regular())
-	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	strip.add_child(caption)
 	for level in Economy.TAX_LEVELS:
 		var button := Button.new()
 		button.text = Economy.tax_title(level).to_upper()
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_override("font", UiTheme.mono(true))
-		button.add_theme_font_size_override("font_size", UiTheme.fs(13))
-		button.custom_minimum_size = Vector2(0, UiTheme.d(30))
+		button.add_theme_font_size_override("font_size", UiTheme.fs(15))
+		button.custom_minimum_size = Vector2(0, UiTheme.d(32))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.add_child(button)
 		_tax_buttons.append(button)
 
-## HAZİNE kartı: solda bakiye, sağda dönem geliri; altında seçmen etkisi.
+## HAZİNE kartı: solda hazine pastası (ortada bakiye, dilimler hükümet
+## partilerinin payları), sağda pay listesi; altında tur sonu geliri ve
+## verginin seçmene yönü (yalnız olumlu / olumsuz / etkisiz) ile döngü pulları.
 func _make_treasury_row() -> Control:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	# Konsept .treas: beyaz kart, ince kenar, 3 px kalınlık.
 	var style := UiSkin.card(UiTheme.PANEL_DARK, UiTheme.PANEL_LIGHT, UiTheme.CARD_LIP, 3.0)
 	style.set_radius(UiTheme.d(12))
-	style.content_margin_left = UiTheme.d(14)
-	style.content_margin_right = UiTheme.d(14)
+	style.content_margin_left = UiTheme.d(10)
+	style.content_margin_right = UiTheme.d(12)
 	style.content_margin_top = UiTheme.d(6)
-	style.content_margin_bottom = UiTheme.d(8)
+	style.content_margin_bottom = UiTheme.d(6)
 	panel.add_theme_stylebox_override("panel", style)
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 2)
+	rows.add_theme_constant_override("separation", int(UiTheme.d(4)))
 	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(rows)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", int(UiTheme.d(8)))
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_child(line)
-	var left := _figure(L.t("HAZİNE"), UiTheme.fs(28), UiTheme.MONEY, HORIZONTAL_ALIGNMENT_LEFT)
-	line.add_child(left[0])
-	var right := _figure(L.t("GELİR / DÖNEM"), UiTheme.fs(20), UiTheme.GREEN, HORIZONTAL_ALIGNMENT_RIGHT)
-	(right[0] as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(right[0])
-	_income_label = right[1]
-	# Hükümet partilerinin hazine payları (alt satır).
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", int(UiTheme.d(10)))
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_child(top)
+	_pie = TreasuryPie.new()
+	_pie.custom_minimum_size = Vector2(UiTheme.d(112), UiTheme.d(112))
+	_pie.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(_pie)
+	var center := VBoxContainer.new()
+	center.add_theme_constant_override("separation", -int(UiTheme.d(4)))
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pie.add_child(center)
+	var value := UiTheme.mono_label("—", UiTheme.fs(24), UiTheme.MONEY, true)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(value)
+	var cap := UiTheme.mono_label(L.t("HAZİNE"), UiTheme.fs(12), UiTheme.TEXT_MUTED, true)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(cap)
+	_shares_box = VBoxContainer.new()
+	_shares_box.add_theme_constant_override("separation", int(UiTheme.d(3)))
+	_shares_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shares_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_shares_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_shares_box)
+	# Tek satır: tur sonu geliri, verginin seçmene yönü (sayı yok) ve seçim
+	# döngüsünde kaçıncı tur.
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", int(UiTheme.d(6)))
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rows.add_child(bottom)
-	_shares_box = HFlowContainer.new()
-	_shares_box.add_theme_constant_override("h_separation", int(UiTheme.d(6)))
-	_shares_box.add_theme_constant_override("v_separation", int(UiTheme.d(4)))
-	_shares_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shares_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(_shares_box)
-	# Seçmen etkisi gelirin altında (sağ üst köşe boş kalıyordu).
-	_tax_effect = UiTheme.mono_label("", UiTheme.fs(12), UiTheme.TEXT_MUTED, true)
+	_income_label = UiTheme.mono_label("", UiTheme.fs(18), UiTheme.GREEN, true)
+	_income_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(_income_label)
+	var per := UiTheme.mono_label(L.t("tur sonu"), UiTheme.fs(13), UiTheme.TEXT_MUTED, true)
+	per.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(per)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(gap)
+	var voter := UiTheme.mono_label(L.t("seçmene"), UiTheme.fs(13), UiTheme.TEXT_MUTED, true)
+	voter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(voter)
+	_tax_effect = UiTheme.mono_label("", UiTheme.fs(16), UiTheme.TEXT_MUTED, true)
 	_tax_effect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tax_effect.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	(right[0] as VBoxContainer).add_child(_tax_effect)
-	_tiles["treasury"] = {"panel": panel, "style": style, "value": left[1]}
+	bottom.add_child(_tax_effect)
+	_pips = CyclePips.new()
+	_pips.custom_minimum_size = Vector2(UiTheme.d(60), UiTheme.d(14))
+	_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pips.tooltip_text = L.t("Seçim döngüsünde kaçıncı tur: seçime yaklaştıkça vergi seçmene daha çok yansır.")
+	_pips.mouse_filter = Control.MOUSE_FILTER_PASS
+	bottom.add_child(_pips)
+	_tiles["treasury"] = {"panel": panel, "style": style, "value": value}
 	return panel
-
-## Küçük başlık + büyük rakam: [kutu, rakam etiketi].
-static func _figure(caption: String, size: int, color: Color, align: HorizontalAlignment) -> Array:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", -4)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.size_flags_vertical = Control.SIZE_SHRINK_END
-	var cap := UiTheme.mono_label(caption, UiTheme.fs(12), UiTheme.TEXT_MUTED)
-	cap.add_theme_font_override("font", UiTheme.mono_regular())
-	cap.horizontal_alignment = align
-	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(cap)
-	var value := UiTheme.mono_label("—", size, color, true)
-	value.horizontal_alignment = align
-	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(value)
-	return [box, value]
 
 # --- Yenileme ------------------------------------------------------------------------
 
 func refresh() -> void:
-	var econ: Dictionary = CardManager.economy
 	var level := CardManager.tax_level()
-	for i in _tax_buttons.size():
-		if _styled_tax_level == level:
-			break
-		var button := _tax_buttons[i] as Button
-		var active := i == level
-		# Konsept: seçili kademe deniz yeşili, diğerleri oyuk renginde.
-		UiSkin.skin_color_button(button, UiTheme.TEAL if active else UiTheme.SLOT)
-		UiSkin.compact(button, int(UiTheme.d(8)))
-		if not active:
-			button.add_theme_color_override("font_color", UiTheme.TEXT_MUTED2)
-			button.add_theme_color_override("font_hover_color", UiTheme.TEXT)
-	_styled_tax_level = level
+	if _styled_tax_level != level:
+		for i in _tax_buttons.size():
+			var button := _tax_buttons[i] as Button
+			var active := i == level
+			UiSkin.skin_color_button(button, TAX_STRIP_COLORS[i] if active else UiTheme.SLOT)
+			UiSkin.compact(button, int(UiTheme.d(8)))
+			if not active:
+				button.add_theme_color_override("font_color", UiTheme.TEXT_MUTED2)
+				button.add_theme_color_override("font_hover_color", UiTheme.TEXT_MUTED2)
+		_styled_tax_level = level
 	if _treasury_tween == null or not _treasury_tween.is_running():
 		_shown_treasury = CardManager.state_treasury()
 		_show_treasury(_shown_treasury)
 	_income_label.text = "+" + GameRules.amount(CardManager.expected_revenue())
-	var election := not election_headline().is_empty()
-	# Sandık öncesi: özet hazine kartının yerini alır.
-	(_tiles["treasury"]["panel"] as Control).visible = not election
 	var effect := tax_effect_text()
-	_tax_effect.text = effect[0]
+	_tax_effect.text = voter_word(CardManager.tax_turn_effect() if GovernmentManager.has_government() else 0.0)
 	_tax_effect.add_theme_color_override("font_color", effect[1])
+	_pips.total = maxi(1, GameRules.ELECTION_INTERVAL)
+	_pips.filled = CardManager.tax_cycle_mult()
+	_pips.custom_minimum_size.x = UiTheme.d(14) * _pips.total
+	_pips.queue_redraw()
 	_refresh_summary()
 	_refresh_shares()
 
@@ -174,11 +192,13 @@ func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		_refresh_shares()
 		# Hazinenin kendisi de canlı (animasyon oynamıyorsa).
-		if (_treasury_tween == null or not _treasury_tween.is_running()) 				and not is_equal_approx(_shown_treasury, CardManager.state_treasury()):
+		if (_treasury_tween == null or not _treasury_tween.is_running()) \
+				and not is_equal_approx(_shown_treasury, CardManager.state_treasury()):
 			_shown_treasury = CardManager.state_treasury()
 			_show_treasury(_shown_treasury)
 
-## Hükümet partilerinin hazine payları: [renk noktası] ad  kalan / pay.
+## Hükümet partilerinin hazine payları: pasta dilimleri ve liste. Hükümet
+## yoksa pasta boş, listede kısa not.
 func _refresh_shares() -> void:
 	if _shares_box == null:
 		return
@@ -188,64 +208,136 @@ func _refresh_shares() -> void:
 	var base := CardManager.quota_base()
 	for pid in ids:
 		var full := base * CardManager.quota_share(int(pid))
-		entries.append([int(pid), CardManager.state_quota(int(pid)), full])
-	# Oyuncunun payı önde.
-	entries.sort_custom(func(a, b): return int(a[0]) == me and int(b[0]) != me)
+		entries.append([int(pid), CardManager.state_quota(int(pid)), full, CardManager.quota_share(int(pid))])
+	# Oyuncunun payı önde, sonra büyükten küçüğe.
+	entries.sort_custom(func(a, b):
+		if (int(a[0]) == me) != (int(b[0]) == me):
+			return int(a[0]) == me
+		return float(a[3]) > float(b[3]))
 	var key := str(entries) + str(me)
 	if key == _shares_key:
 		return
 	_shares_key = key
+	var slices: Array = []
+	for entry in entries:
+		var color: Color = PartyManager.data_of(int(entry[0])).get("bg_color", UiTheme.TEAL)
+		color.a = 1.0
+		var full := float(entry[2])
+		slices.append({"color": color, "share": float(entry[3]), "left": float(entry[1]) / full if full > 0.0 else 0.0,
+			"mine": int(entry[0]) == me})
+	_pie.slices = slices
+	_pie.queue_redraw()
 	for child in _shares_box.get_children():
 		_shares_box.remove_child(child)
 		child.queue_free()
-	_shares_box.visible = not entries.is_empty()
+	if entries.is_empty():
+		var note := PopupKit.label(L.t("Hükümet yok: hazineyi kimse harcayamaz."), UiTheme.fs(14), UiTheme.TEXT_MUTED)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_shares_box.add_child(note)
+		return
 	for entry in entries:
-		_shares_box.add_child(_share_chip(int(entry[0]), float(entry[1]), float(entry[2]), int(entry[0]) == me))
+		_shares_box.add_child(_share_row(int(entry[0]), float(entry[1]), float(entry[2]), float(entry[3]), int(entry[0]) == me))
 
-## Pay kutucuğu. Oyuncunun kendi payı parti renginde dolu ve kalın; diğerleri
-## sade (renk noktası + ad).
-func _share_chip(pid: int, left: float, full: float, mine: bool) -> Control:
+## Pay satırı: renk karesi + ad (oyuncunun kendisi "PAYIN") ve oran; altında
+## kalan / dönem başı payı. Oyuncunun satırı açık zeminli.
+func _share_row(pid: int, left: float, full: float, share: float, mine: bool) -> Control:
 	var data := PartyManager.data_of(pid)
 	var color: Color = data.get("bg_color", UiTheme.TEAL)
 	color.a = 1.0
-	var chip := PanelContainer.new()
-	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var holder := PanelContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_PASS
+	holder.tooltip_text = "%s: %s / %s" % [String(data.get("name", "?")), GameRules.amount(left), GameRules.amount(full)]
 	var style := StyleBoxFlat.new()
+	style.bg_color = Color("F1E3C4") if mine else Color(0, 0, 0, 0)
 	style.set_corner_radius_all(int(UiTheme.d(7)))
-	style.content_margin_left = UiTheme.d(6)
-	style.content_margin_right = UiTheme.d(6)
-	style.content_margin_top = UiTheme.d(3)
-	style.content_margin_bottom = UiTheme.d(4)
-	if mine:
-		style.bg_color = color.darkened(0.1)
-		style.border_color = color.darkened(0.45)
-		style.border_width_bottom = int(UiTheme.d(3))
-	else:
-		style.bg_color = UiTheme.SLOT
-	chip.add_theme_stylebox_override("panel", style)
+	style.content_margin_left = UiTheme.d(5)
+	style.content_margin_right = UiTheme.d(4)
+	style.content_margin_top = UiTheme.d(2)
+	style.content_margin_bottom = UiTheme.d(3)
+	holder.add_theme_stylebox_override("panel", style)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.d(5)))
+	row.add_theme_constant_override("separation", int(UiTheme.d(6)))
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chip.add_child(row)
-	if not mine:
-		var dot := ColorRect.new()
-		dot.color = color
-		dot.custom_minimum_size = Vector2(UiTheme.d(10), UiTheme.d(10))
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(dot)
-	# Dar sütun: ortaklarda ad yerine renk noktası ve kalan (ad ipucunda).
-	chip.tooltip_text = "%s: %s / %s" % [String(data.get("name", "?")), GameRules.amount(left), GameRules.amount(full)]
-	chip.mouse_filter = Control.MOUSE_FILTER_PASS
-	if mine:
-		var name_label := UiTheme.mono_label(L.t("PAYIN"), UiTheme.fs(12), UiTheme.ON_COLOR, true)
-		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(name_label)
-	var value := UiTheme.mono_label("%s / %s" % [GameRules.amount(left).trim_suffix(" M"), GameRules.amount(full)] if mine else GameRules.amount(left),
-		UiTheme.fs(15 if mine else 13), UiTheme.ON_COLOR if mine else UiTheme.TEXT, true)
+	holder.add_child(row)
+	var swatch := ColorRect.new()
+	swatch.color = color
+	swatch.custom_minimum_size = Vector2(UiTheme.d(11), UiTheme.d(11))
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var swatch_box := MarginContainer.new()
+	swatch_box.add_theme_constant_override("margin_top", int(UiTheme.d(4)))
+	swatch_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	swatch_box.add_child(swatch)
+	row.add_child(swatch_box)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", -int(UiTheme.d(3)))
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	var title := L.t("PAYIN") if mine else String(data.get("name", "?"))
+	var name := UiTheme.mono_label("%s · %%%d" % [title, roundi(share * 100.0)], UiTheme.fs(14), UiTheme.TEXT, true)
+	name.clip_text = true
+	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(name)
+	var amounts := HBoxContainer.new()
+	amounts.add_theme_constant_override("separation", int(UiTheme.d(3)))
+	amounts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(amounts)
+	var value := UiTheme.mono_label(GameRules.amount(left), UiTheme.fs(20 if mine else 17), UiTheme.TEXT, true)
 	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(value)
-	return chip
+	amounts.add_child(value)
+	var of := UiTheme.mono_label("/ %s" % L.thousands(roundf(full)), UiTheme.fs(13), UiTheme.TEXT_MUTED, true)
+	of.size_flags_vertical = Control.SIZE_SHRINK_END
+	of.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	amounts.add_child(of)
+	return holder
+
+## Hazine pastası: dilimler hükümet partileri (bakanlık puanı payı), dilimin
+## harcanan kısmı soluk, oyuncunun dilimi dışta koyu kemerle. Ortadaki
+## yazı çocuk düğümdür.
+class TreasuryPie extends Control:
+	## [{"color", "share" (0..1), "left" (0..1, kalan / dönem başı), "mine"}]
+	var slices: Array = []
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var belt := UiTheme.d(4)
+		var width := UiTheme.d(20)
+		var r := minf(size.x, size.y) * 0.5 - belt - UiTheme.d(3) - width * 0.5
+		draw_arc(c, r, 0.0, TAU, 64, UiTheme.SLOT, width, true)
+		var a := -PI * 0.5
+		var gap := 0.03 if slices.size() > 1 else 0.0
+		for slice in slices:
+			var span := TAU * clampf(float(slice["share"]), 0.0, 1.0)
+			var color: Color = slice["color"]
+			var left := span * clampf(float(slice["left"]), 0.0, 1.0)
+			if left > 0.01:
+				_arc(c, r, a + gap, a + left - (gap if left >= span - 0.001 else 0.0), color, width)
+			if span - left > 0.01:
+				_arc(c, r, a + left, a + span - gap, Color(color, 0.3), width)
+			if bool(slice["mine"]) and span > 0.05:
+				_arc(c, r + width * 0.5 + UiTheme.d(4), a + gap, a + span - gap, UiTheme.INK, belt)
+			a += span
+
+	func _arc(c: Vector2, r: float, from: float, to: float, color: Color, width: float) -> void:
+		if to <= from:
+			return
+		draw_arc(c, r, from, to, maxi(4, int(48.0 * (to - from) / TAU) + 2), color, width, true)
+
+## Seçim döngüsü pulları: dolu = döngüde geçen turlar (bu tur dahil).
+class CyclePips extends Control:
+	var total := 4
+	var filled := 1
+
+	func _draw() -> void:
+		var s := UiTheme.d(12)
+		var gap := UiTheme.d(3)
+		var x := size.x - total * s - (total - 1) * gap
+		var y := (size.y - s) * 0.5
+		for i in total:
+			var rect := Rect2(Vector2(x + i * (s + gap), y), Vector2(s, s))
+			draw_rect(rect, UiTheme.INK if i < filled else UiTheme.SLOT, true)
 
 ## Yürürlükteki verginin seçmene etkisi: [metin, renk]. Hükümet yoksa etkisiz.
 static func tax_effect_text() -> Array:
@@ -264,7 +356,7 @@ static func voter_color(effect: float) -> Color:
 	return UiTheme.GREEN if effect > 0.0 else UiTheme.RED
 
 func _show_treasury(value: float) -> void:
-	(_tiles["treasury"]["value"] as Label).text = Economy.money_full(value)
+	(_tiles["treasury"]["value"] as Label).text = L.thousands(roundf(value))
 
 # --- Sandık öncesi özet ---------------------------------------------------------------
 
@@ -313,21 +405,11 @@ func _refresh_summary() -> void:
 ## değişikliğin yerleşmesi, hazine, süren yatırımlar (gerçekleşen / bekleyen),
 ## hükümetin ekonomiden gelen seçmen memnuniyeti ve yönü.
 static func _fill_summary(box: VBoxContainer, headline: Array) -> void:
-	var econ: Dictionary = CardManager.economy
 	var title := UiTheme.mono_label(String(headline[0]), 10, headline[1], true)
 	box.add_child(title)
-	box.add_child(_summary_row(L.t("Vergi"), "%s · %s" % [Economy.tax_title(int(econ["tax"])), String(tax_effect_text()[0]).to_lower()]))
-	box.add_child(_summary_row(L.t("Hazine"), L.t("%s · +%s / dönem") % [Economy.money_full(float(econ["treasury"])),
-		GameRules.amount(CardManager.expected_revenue())]))
-	var pending: Array = econ.get("investments", [])
-	if pending.is_empty():
-		box.add_child(_summary_row(L.t("Yatırım"), L.t("süren yatırım yok")))
-	else:
-		var after := 0
-		for entry in pending:
-			after += maxi(0, int(entry["rounds_left"]) - 1)
-		box.add_child(_summary_row(L.t("Yatırım"), L.t("%d il sürüyor · %s") % [pending.size(),
-			L.t("%d dilim seçimden sonra") % after if after > 0 else L.t("hepsi seçimden önce biter")]))
+	# 0.0.364: vergi ve hazine kartta görünür kalır; şerit tek satır
+	# (sağ sütunda altındaki hükümet bölümüne yer kalsın).
+
 static func _summary_row(key: String, value: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)

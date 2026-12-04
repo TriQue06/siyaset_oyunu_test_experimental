@@ -88,11 +88,12 @@ func _initialize() -> void:
 	check("ekonomi kutusu görünür (Hükümet sekmesi)", panel != null and panel.is_visible_in_tree())
 	if panel != null:
 		var treasury_text: String = (panel._tiles["treasury"]["value"] as Label).text
-		check("hazine kutusu gerçek bakiyeyi gösterir", treasury_text == Economy.money_full(cm.state_treasury()),
-			"%s / %s" % [treasury_text, Economy.money_full(cm.state_treasury())])
-		check("vergi etkisi satırı görünür", panel._tax_effect.visible and panel._tax_effect.text.contains("Seçmene"), panel._tax_effect.text)
+		check("hazine pastası gerçek bakiyeyi gösterir", treasury_text == L.thousands(roundf(cm.state_treasury())),
+			"%s / %s" % [treasury_text, L.thousands(roundf(cm.state_treasury()))])
+		check("0.0.364: seçmen etkisi sayısız (yalnız yön)", panel._tax_effect.visible and panel._tax_effect.text in ["olumlu", "olumsuz", "etkisiz"], panel._tax_effect.text)
+		check("0.0.364: pastada hükümet dilimleri", panel._pie.slices.size() == 2 and bool(panel._pie.slices[0]["mine"]))
 		check("ekonomi kutusu ekrana sığıyor", _inside(panel), str(panel.get_global_rect()))
-		check("yürürlükteki vergi vurgulu", (panel._tax_buttons[Economy.TAX_NORMAL] as Button).get_theme_color("font_color") == UiTheme.INK)
+		check("yürürlükteki vergi vurgulu", (panel._tax_buttons[Economy.TAX_NORMAL] as Button).get_theme_color("font_color") != UiTheme.TEXT_MUTED2)
 
 	# 0.0.316: vergi şeridi yalnız gösterge; vergi yasa menüsünün VERGİ sekmesinden.
 	check("vergi şeridi basılamaz", (panel._tax_buttons[Economy.TAX_LOW] as Button).mouse_filter == Control.MOUSE_FILTER_IGNORE)
@@ -116,7 +117,7 @@ func _initialize() -> void:
 	await _frames(12)
 	_shot("econ_invest_anim")
 	await create_timer(1.2).timeout
-	check("yatırımdan sonra hazine kutusu güncel", (panel._tiles["treasury"]["value"] as Label).text == Economy.money_full(before - Economy.INVEST_COST))
+	check("yatırımdan sonra hazine kutusu güncel", (panel._tiles["treasury"]["value"] as Label).text == L.thousands(roundf(before - Economy.INVEST_COST)))
 
 	# Yatırım sayfası: devlet / kasa kaydırıcısı (0.0.314).
 	scene._open_province_actions(province)
@@ -129,11 +130,13 @@ func _initialize() -> void:
 	scene._province_actions.close()
 
 	# Sandık öncesi özeti (erken seçim kararı).
+	scene._on_side_tab(0)  # yatırım sayfasından il seçili kalmış olabilir
 	cm.early_election_pending = true
 	cm._push_state({"type": "opinion"})
 	await _frames(8)
 	_shot("econ_early_election")
 	check("sandık öncesi özeti görünür", panel._summary.visible)
+	check("0.0.364: seçimde hazine kartı ve pay yerinde kalır", (panel._tiles["treasury"]["panel"] as Control).is_visible_in_tree())
 	check("özetle birlikte sağ sütun ekrana sığıyor", _inside(panel), str(panel.get_global_rect()))
 	cm.early_election_pending = false
 

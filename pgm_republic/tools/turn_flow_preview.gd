@@ -109,23 +109,27 @@ func _initialize() -> void:
 	_shot("tf_5_censure")
 	check("gensoru asamasi acildi", scene._parliament_flow.visible and cm.parliament_stage(me) == "censure")
 	check("meclis paneli ekrana sigiyor", _inside(scene._parliament_flow._panel), str(scene._parliament_flow._panel.get_global_rect()))
-	# 0.0.246 SEKMELER: sırasız; istenen sekmeye doğrudan geçilir.
+	# 0.0.366 TEK SAYFA: sekme yok, beş hamle sıra sıra.
 	var flow = scene._parliament_flow
-	var tab_buttons: Array = flow._tabs_row.get_children()
-	check("iki sekme (gensoru, yasa)", tab_buttons.size() == 2, str(tab_buttons.size()))
-	(tab_buttons[1] as Button).pressed.emit()
+	var rows: Array = _entry_rows(flow._content)
+	check("sekme yok, bes hamle tek sayfada", not flow._tabs_row.visible and rows.size() == 5, str(rows.size()))
+	(rows[0] as Button).pressed.emit()
 	await _wait(0.5)
-	_shot("tf_7_law")
-	check("gensoru gecmeden yasa sekmesi acildi", flow._tab == "law" and not cm.parliament_closed_stages(me).has("censure"))
-	check("yasa paneli ekrana sigiyor", _inside(flow._panel), str(flow._panel.get_global_rect()))
+	_shot("tf_7_confirm")
+	check("gensoru onay istiyor, hemen verilmedi", flow._confirm == "censure" and not cm.parliament_closed_stages(me).has("censure"))
+	check("onay paneli ekrana sigiyor", _inside(flow._panel), str(flow._panel.get_global_rect()))
+	flow._confirm = ""
+	flow._shown_key = ""
+	flow.refresh()
+	await _wait(0.3)
 	flow.open_law_page(0)
 	await _wait(0.5)
 	_shot("tf_8_law_designer")
-	check("grup yasasi meclis penceresinde acildi", flow.law_host.visible and scene._law_designer.is_visible_in_tree())
+	check("grup yasasi meclis penceresinde acildi", flow.law_host.visible and flow.law_pages.is_visible_in_tree())
 	check("yasa sayfasi ekrana sigiyor", _inside(flow._panel), str(flow._panel.get_global_rect()))
 	flow.leave_law_page()
 	await _wait(0.3)
-	check("geri: meclis sekmelerine donuldu", not flow.law_host.visible and flow.visible)
+	check("geri: hamle listesine donuldu", not flow.law_host.visible and flow.visible)
 	scene._parliament_flow.close_flow()
 	await _wait(0.2)
 	var province: String = String(cm._province_ids[2])
@@ -195,3 +199,12 @@ func _initialize() -> void:
 	check("harita disina birakilan karalama iptal", cm.my_inventory().has("karalama") and scene._smear_ghost == null)
 	print("=== TURN FLOW PREVIEW: %s ===" % ("PASS" if fails == 0 else "%d HATA" % fails))
 	quit()
+
+func _entry_rows(node: Node) -> Array:
+	var out: Array = []
+	for child in node.get_children():
+		if child is Button and (child as Button).has_meta("entry_id"):
+			out.append(child)
+		else:
+			out.append_array(_entry_rows(child))
+	return out

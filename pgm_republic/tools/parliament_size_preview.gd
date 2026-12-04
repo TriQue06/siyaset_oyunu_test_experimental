@@ -94,7 +94,7 @@ func _initialize() -> void:
 	flow.open_flow()
 	await _wait(0.4)
 	for tab in ["censure", "law"]:
-		flow._tab = tab
+		flow._confirm = "censure" if tab == "censure" else ""
 		flow._law_page = false
 		flow._shown_key = "x"
 		flow._build()

@@ -25,7 +25,7 @@ func _initialize() -> void:
 	var province: String = cm._province_ids[0]
 	check(cm.party_ids().size() == 4, "four parties")
 	check(not cm._draw_pool(me).has("para_cezasi") and not cm._draw_pool(me).has("parti_ici_karisiklik"), "packs exclude negative chance cards")
-	check(not cm.shop_cards(me).has("populizm") and cm.shop_price("karalama") == 15.0, "fixed single-card prices")
+	check(not cm.shop_cards(me).has("populizm") and cm.shop_price("karalama") == 12.5, "fixed single-card prices")
 	for pack_id in cards.PACK_ORDER:
 		var pack: Dictionary = cards.PACKS[pack_id]
 		for weights in pack["slots"] + ([pack["bonus"]] if pack.has("bonus") else []):
@@ -58,7 +58,7 @@ func _initialize() -> void:
 	cm.funds[me] = 100.0
 	cm.inventories[me] = []
 	cm._apply_buy(me, "mistik_paket")
-	check(is_equal_approx(cm.funds_of(me), 55.0) and cm.my_inventory() == ["mistik_paket"], "bought pack goes to the hand unopened")
+	check(is_equal_approx(cm.funds_of(me), 37.5) and cm.my_inventory() == ["mistik_paket"], "bought pack goes to the hand unopened")
 	cm._apply_open_pack(me, 0)
 	var opened: Array = cm.my_inventory()
 	check(not opened.has("mistik_paket") and opened.size() >= 1 and opened.size() <= 3, "opening a pack replaces it with its cards")
@@ -71,6 +71,7 @@ func _initialize() -> void:
 	check(not cm.can_buy_card(me, "temel_paket") and cm.can_buy_card(me, "anket"), "packs are capped at three, separately from cards")
 	check(not cm.can_play_card(me, "mistik_paket"), "packs are opened, not played")
 	cm.inventories[me] = ["anket", "anket", "anket", "anket", "anket", "anket", "anket"]
+	cm.funds[me] = 100.0
 	check(not cm.can_buy_card(me, "anket") and cm.can_buy_card(me, "mistik_paket"), "a full hand still has pack room")
 	check(not cm.can_play_card(me, cards.EPIC_ORGANIZATION, -1, province), "epic organization requires level 2")
 	check(not cards.CARD_TYPES.has("teskilat_bonusu") and not cards.CARD_TYPES.has("yerel_orgutlenme"), "removed cards are gone")

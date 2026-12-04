@@ -113,11 +113,11 @@ func _initialize() -> void:
 	cm.inventories[1] = keep_inv
 	# 0.0.328: KART PAZARI (ek kart çekme yerine): taban fiyat + tur başına zam.
 	check("ek kart cekme kalkti", not cm.has_method("extra_draw") and not cm.has_method("can_extra_draw"))
-	check("sabit kart fiyatları nadirliğe göre", cm.shop_price("anket") == 7.5 and cm.shop_price("karalama") == 15.0
-		and cm.shop_price("isyan") == 30.0 and cm.shop_price("kaset") == 60.0)
+	check("sabit kart fiyatları nadirliğe göre", cm.shop_price("anket") == 5.0 and cm.shop_price("karalama") == 12.5
+		and cm.shop_price("isyan") == 30.0 and cm.shop_price("kaset") == 75.0)
 	var hold_elections: int = cm.elections_held
 	cm.elections_held = 2
-	check("kart fiyatı seçimde değişmez", cm.shop_price("karalama") == 15.0)
+	check("kart fiyatı seçimde değişmez", cm.shop_price("karalama") == 12.5)
 	cm.elections_held = hold_elections
 	check("ilk secimden once vekil calma ve ic karisiklik pazarda yok", not cm.shop_cards(1).has("steal_strong")
 		and not cm.shop_cards(1).has("isyan") and cm.shop_cards(1).has("karalama"))

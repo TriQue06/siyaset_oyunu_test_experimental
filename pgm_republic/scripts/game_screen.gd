@@ -645,7 +645,8 @@ static func _section_label(text: String) -> Label:
 
 ## KART PAZARI (0.0.328, "bir kart daha çek"in yerine): hamle alanında,
 ## MECLİS'in solunda yarım genişlik düğme; basınca pazar (CardShop) açılır.
-## Pazar kapalıysa (sıra sende değil, el dolu...) sönük, basınca nedeni yazar.
+## 0.0.366: pazar sıra olsun olmasın açılır; alınamayan kartın nedenini
+## satın alırken yazar (sıra sende değil, el dolu...).
 var _shop_button: Button
 var _shop: CardShop
 
@@ -662,10 +663,6 @@ func _build_shop_button() -> Button:
 	return button
 
 func _open_shop() -> void:
-	var reason := CardManager.buy_block_reason(multiplayer.get_unique_id())
-	if reason != "":
-		_show_toast(reason)
-		return
 	if is_instance_valid(_shop):
 		return
 	_deselect_hand_card()
@@ -678,11 +675,10 @@ func _refresh_shop_button() -> void:
 	if _shop_button == null:
 		return
 	var me := multiplayer.get_unique_id()
-	_set_action_available(_shop_button, CardManager.buy_block_reason(me) == "")
-	_set_action_text(_shop_button, L.t("KART PAZARI"), L.t("%d kart") % CardManager.shop_cards(me).size())
-	# Sıra bitince ya da akış kilitlenince pazar kendiliğinden kapanır.
-	if is_instance_valid(_shop) and CardManager.current_turn_peer_id() != me:
-		_shop.close()
+	_set_action_available(_shop_button, true)
+	var reason := CardManager.buy_block_reason(me)
+	_set_action_text(_shop_button, L.t("KART PAZARI"), L.t("%d kart") % CardManager.shop_cards(me).size()
+		if reason == "" else (L.t("sıra sende değil") if reason == L.t("Sıra sende değil.") else L.t("bakmak serbest")))
 
 ## Masanın bölüm başlıkları: ELİM · HAMLELER · SIRA.
 func _place_desk_labels() -> void:
@@ -4825,19 +4821,10 @@ func _place_law_designer() -> void:
 	if _parliament_flow != null:
 		_parliament_flow.relayout()
 
-## YASA ALANI MECLİS PENCERESİNE GÖMÜLÜR (0.0.246): kendi başlığı (Kapat) ve
-## Grup / Vergi / Anayasa sekmeleri gizlenir; hangi sayfanın açık olduğunu
-## meclis penceresinin YASA seçenekleri belirler, "Geri" sekmelere döner.
+## 0.0.366: yasa sayfaları meclis penceresinin kendi bileşeninde (LawPages,
+## konsept B). Eski yasa alanı yalnız gizli durur (önizleme betikleri için).
 func _embed_law_designer() -> void:
-	_law_designer.get_parent().remove_child(_law_designer)
-	_parliament_flow.law_host.add_child(_law_designer)
-	_law_designer.z_index = 0
-	UiSkin.apply_style(_law_designer, "panel", StyleBoxEmpty.new())
-	var box := _law_designer.get_child(0) as VBoxContainer
-	(box.get_child(0) as Control).hide()  # başlık + Kapat
-	if not _law_tab_buttons.is_empty():
-		(_law_tab_buttons[0] as Control).get_parent().hide()  # iç sekmeler
-	_law_designer.show()
+	_law_designer.hide()
 
 ## Yasa sayfası kapanır (teklif sunuldu ya da vazgeçildi): meclis sekmelerine dönülür.
 func _close_law_page() -> void:
@@ -5834,7 +5821,7 @@ func _refresh_parliament_button() -> void:
 	else:
 		sub = L.t("bu tur yapılacak iş yok")
 	var live := stage != ""
-	# 0.0.300: MECLİS düğmesi hiç sönmez; iş yoksa pencere sönük sekmelerle açılır.
+	# 0.0.300: MECLİS düğmesi hiç sönmez; iş yoksa pencere görüntüleme için açılır.
 	UiSkin.skin_action_button(_parl_button, ACTION_COLOR_LAW, true)
 	_set_action_text(_parl_button, L.t("MECLİS"), sub)
 	if live and _parl_pulse == null:

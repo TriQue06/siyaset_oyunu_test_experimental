@@ -134,7 +134,7 @@ func _initialize() -> void:
 	scene._on_law_button_pressed()
 	await create_timer(0.3).timeout
 	_shot("law_designer")
-	check("yasa paneli acildi", scene._law_designer.visible)
+	check("yasa paneli acildi", scene._parliament_flow.law_pages.is_visible_in_tree())
 	scene._law_designer.hide()
 	# İl paneli: gözcülü ve gözcüsüz il.
 	scene._cancel_targeting()

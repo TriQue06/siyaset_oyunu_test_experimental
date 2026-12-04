@@ -209,7 +209,7 @@ func _entries(me: int) -> Array:
 		{"id": "early", "title": L.t("ERKEN SEÇİM ÖNERGESİ"), "kind": "confirm", "color": EARLY_COLOR,
 			"cost": GameRules.EARLY_ELECTION_FUNDS_COST,
 			"text": L.t("Kabul edilirse bu dönemin sonunda sandık kurulur.")},
-	].map(func(entry: Dictionary) -> Dictionary:
+	].filter(func(entry: Dictionary): return entry["id"] != "censure" or (CardManager.president == -1 and CardManager.finalists.is_empty())).map(func(entry: Dictionary) -> Dictionary:
 		entry["reason"] = _reason_for(String(entry["id"]))
 		return entry)
 

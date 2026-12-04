@@ -38,6 +38,7 @@ func open(index: int) -> void:
 
 func _reset_draft() -> void:
 	_draft = {"threshold": MultiplayerManager.election_threshold, "interval": MultiplayerManager.election_interval,
+		"presidential": int(MultiplayerManager.world_settings.get("presidential", 0)),
 		"seat_method": MultiplayerManager.seat_method,
 		"province_seats": int(MultiplayerManager.world_settings["province_seats"]),
 		"national_seats": int(MultiplayerManager.world_settings["national_seats"])}
@@ -255,18 +256,21 @@ func _build_tax() -> void:
 
 # --- Anayasa değişikliği -------------------------------------------------------------
 
-const ARTICLES := ["threshold", "interval", "seat_method", "province_seats", "national_seats"]
-const ARTICLE_TITLES := {"threshold": "Seçim barajı", "interval": "Seçim sıklığı", "seat_method": "Sayım",
+const ARTICLES := ["presidential", "threshold", "interval", "seat_method", "province_seats", "national_seats"]
+const ARTICLE_TITLES := {"presidential": "Hükümet sistemi", "threshold": "Seçim barajı", "interval": "Seçim sıklığı", "seat_method": "Sayım",
 	"province_seats": "İl vekili", "national_seats": "Ülke vekili"}
 
 func _current_rules() -> Dictionary:
 	return {"threshold": MultiplayerManager.election_threshold, "interval": MultiplayerManager.election_interval,
+		"presidential": int(MultiplayerManager.world_settings.get("presidential", 0)),
 		"seat_method": MultiplayerManager.seat_method,
 		"province_seats": int(MultiplayerManager.world_settings["province_seats"]),
 		"national_seats": int(MultiplayerManager.world_settings["national_seats"])}
 
 func _article_text(key: String, value: Variant) -> String:
 	match key:
+		"presidential":
+			return L.t("Başkanlık") if int(value) else L.t("Parlamenter")
 		"threshold":
 			return L.t("%%%s") % String.num(float(value), 1).replace(".", ",")
 		"interval":
@@ -282,6 +286,8 @@ func _changed(key: String, rules: Dictionary) -> bool:
 
 func _step(key: String, direction: int) -> void:
 	match key:
+		"presidential":
+			_draft[key] = clampi(int(_draft[key]) + direction, 0, 1)
 		"threshold":
 			_draft[key] = clampf(float(_draft[key]) + 0.5 * direction, 0.0, 10.0)
 		"interval":

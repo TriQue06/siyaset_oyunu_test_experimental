@@ -268,6 +268,7 @@ var _action_tab_of: Dictionary = {}
 var _parl_button: Button
 var _parl_pulse: Tween
 var _turn_intro: TurnIntro
+var _candidate_menu: MenuButton
 var _parliament_flow: ParliamentFlow
 var _province_actions: ProvinceActions
 ## Miting hamlesi için il seçme modu.
@@ -2349,7 +2350,33 @@ func _update_turn_indicator_text() -> void:
 	turn_indicator_label.text = L.t("Sıra: %s%s%s") % [pname, suffix, timer]
 	_refresh_desk_labels()
 
+func _populate_candidate_menu() -> void:
+	var menu := _candidate_menu.get_popup()
+	menu.clear()
+	var me := multiplayer.get_unique_id()
+	var available := CardManager.candidates()
+	if CardManager.finalists.is_empty() and not available.has(me):
+		available.append(me)
+	for pid in available:
+		menu.add_radio_check_item(L.t("Kendi adayım") if pid == me else CardManager._party_name(pid), int(pid))
+		menu.set_item_checked(menu.item_count - 1, CardManager.endorsement(me) == int(pid))
+	menu.add_radio_check_item(L.t("Tarafsız kal"), 0)
+	menu.set_item_checked(menu.item_count - 1, CardManager.endorsement(me) == -1)
+
 func _refresh_pass_button() -> void:
+	if _candidate_menu != null:
+		var me := multiplayer.get_unique_id()
+		_candidate_menu.visible = CardManager.presidential_ballot()
+		_candidate_menu.disabled = not CardManager.can_choose_main_action(me) or not CardManager._group_profiles().has(me) or CardManager.finalists.has(me)
+		_candidate_menu.text = L.t("Başkan adayı") if CardManager.finalists.is_empty() else L.t("Başkanlık ikinci turu")
+		var support := CardManager.endorsement(me)
+		_candidate_menu.tooltip_text = CardManager._party_name(support) if support != -1 else L.t("Tarafsız kal")
+		_candidate_menu.tooltip_text += "\n" + L.t("Desteklenen aday tabanın yarısını alır. Tarafsız kalırsan yarısı evde kalır.")
+		if not CardManager.presidential_result.is_empty():
+			var result := CardManager.presidential_result.keys()
+			result.sort_custom(func(a, b): return CardManager.presidential_result[a] > CardManager.presidential_result[b])
+			for pid in result:
+				_candidate_menu.tooltip_text += "\n%s  %%%s" % [CardManager._party_name(pid), L.dec(CardManager.presidential_result[pid], 1)]
 	var active := CardManager.can_act()
 	pass_button.disabled = not active
 	UiSkin.skin_action_button(pass_button, ACTION_COLOR_PASS, active)
@@ -4247,6 +4274,14 @@ func _build_action_buttons() -> void:
 	pass_button.clip_text = true
 	pass_button.icon = null
 	pass_button.set_meta("action_color", ACTION_COLOR_PASS)
+	_candidate_menu = MenuButton.new()
+	UiSkin.skin_color_button(_candidate_menu, UiTheme.TEAL)
+	_candidate_menu.about_to_popup.connect(_populate_candidate_menu)
+	_candidate_menu.get_popup().id_pressed.connect(func(id: int):
+		CardManager.select_candidate(id if id > 0 else -1))
+	_candidate_menu.clip_text = true
+	_candidate_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(_candidate_menu)
 	_action_grid.add_child(pass_button)
 	_action_tab_of[pass_button] = 0
 	var filler := Control.new()

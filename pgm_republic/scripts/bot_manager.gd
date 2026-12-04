@@ -101,6 +101,10 @@ static func do_action(bot: int) -> Dictionary:
 			var pack_id := String(inventory[i])
 			CardManager._apply_open_pack(bot, i)
 			return {"type": "open_pack", "card": pack_id}
+	if not CardManager.finalists.is_empty() and not CardManager.finalists.has(bot) and CardManager.endorsement(bot) == -1:
+		var options := CardManager.finalists.duplicate()
+		options.sort_custom(func(a, b): return VoterGroups.party_closeness(CardManager.effective_groups(bot), CardManager.effective_groups(a)) > VoterGroups.party_closeness(CardManager.effective_groups(bot), CardManager.effective_groups(b)))
+		CardManager._set_candidate(bot, int(options[0]))
 	var action := BotBrain.choose_action(bot)
 	var funds_before := CardManager.funds_of(bot)
 	# Devletten ödenen hamle (yatırım) kasayı değiştirmez: hazine de izlenir.

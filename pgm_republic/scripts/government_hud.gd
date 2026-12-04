@@ -61,8 +61,8 @@ static func _badge(peer_id: int) -> Control:
 static func _leadership_row(pm: int, deputy: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	row.add_child(_post_card(L.t("Başbakan"), pm))
-	row.add_child(_post_card(L.t("Başbakan Yrd."), deputy))
+	row.add_child(_post_card(GovernmentPresets.post_title(GovernmentPresets.POST_PM), pm))
+	row.add_child(_post_card(L.t("Başkan yardımcısı") if CardManager.president != -1 else L.t("Başbakan Yrd."), deputy))
 	return row
 
 static func _post_card(title: String, pid: int) -> Control:
@@ -108,7 +108,7 @@ static func _post_card(title: String, pid: int) -> Control:
 static func _leadership_row_compact(pm: int, deputy: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var pm_label := _label(L.t("Başbakan"), UiTheme.fs(16), DIM_COLOR)
+	var pm_label := _label(GovernmentPresets.post_title(GovernmentPresets.POST_PM), UiTheme.fs(16), DIM_COLOR)
 	row.add_child(pm_label)
 	var chip := _party_chip(pm, true)
 	row.add_child(chip)

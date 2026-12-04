@@ -711,6 +711,11 @@ func _layout() -> void:
 ## kapalıysa hemen) oyun ekranına dönülür.
 func _start_paper() -> void:
 	_paper_started = true
+	if not CardManager.presidential_result.is_empty():
+		var shares: Array = []
+		for pid in CardManager.presidential_result:
+			shares.append("%s %%%s" % [_party_name(pid), L.dec(CardManager.presidential_result[pid], 1)])
+		_ticker.push(L.t("Başkanlık ikinci turu") + " · " + " / ".join(shares) if not CardManager.finalists.is_empty() else L.t("Başkan seçildi") + " · " + _party_name(CardManager.president))
 	var winner := -1
 	for peer_id in CardManager.last_seats.keys():
 		if winner == -1 or int(CardManager.last_seats[peer_id]) > int(CardManager.last_seats[winner]):

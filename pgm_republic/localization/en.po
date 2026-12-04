@@ -6327,3 +6327,45 @@ msgstr "No government: nobody can spend the treasury."
 
 msgid "Seçim döngüsünde kaçıncı tur: seçime yaklaştıkça vergi seçmene daha çok yansır."
 msgstr "Round within the election cycle: the closer the election, the more taxes affect voters."
+
+msgid "Başkan"
+msgstr "President"
+
+msgid "Başkan yardımcısı"
+msgstr "Vice President"
+
+msgid "Başkanlık"
+msgstr "Presidential"
+
+msgid "Parlamenter"
+msgstr "Parliamentary"
+
+msgid "Hükümet sistemi"
+msgstr "Government system"
+
+msgid "Başkan adayı"
+msgstr "Presidential candidate"
+
+msgid "Kendi adayım"
+msgstr "My candidate"
+
+msgid "Tarafsız kal"
+msgstr "Remain neutral"
+
+msgid "Başkanlık ikinci turu"
+msgstr "Presidential runoff"
+
+msgid "Başkan seçildi"
+msgstr "President elected"
+
+msgid "Başkan kabineyi kurdu"
+msgstr "President appointed the cabinet"
+
+msgid "Kabineyi kur"
+msgstr "Appoint cabinet"
+
+msgid "Aday çıkmadı. Bir dönem daha aday gösterilebilir."
+msgstr "No candidates stood. Nominations reopen for one round."
+
+msgid "Desteklenen aday tabanın yarısını alır. Tarafsız kalırsan yarısı evde kalır."
+msgstr "Your endorsement directs half your voters. If you stay neutral, half stay home."

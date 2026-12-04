@@ -217,7 +217,7 @@ func _build_shares() -> Control:
 	_shares.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_shares)
 	_propose_button = Button.new()
-	_propose_button.text = L.t("Teklifi sun")
+	_propose_button.text = L.t("Kabineyi kur") if CardManager.president != -1 else L.t("Teklifi sun")
 	_propose_button.custom_minimum_size.y = 46
 	_propose_button.add_theme_font_size_override("font_size", 18)
 	UiSkin.skin_color_button(_propose_button, UiTheme.GREEN_DARK)
@@ -236,10 +236,12 @@ func _refresh() -> void:
 	var has_majority := seats * 2 > total
 	_seat_total.text = str(seats)
 	_seat_of.text = "/ %d" % total
-	_majority_tag.text = L.t("Çoğunluk var") if has_majority else L.t("Çoğunluk yok")
+	_majority_tag.text = L.t("Başkanlık") if CardManager.president != -1 else (L.t("Çoğunluk var") if has_majority else L.t("Çoğunluk yok"))
 	_majority_tag.add_theme_stylebox_override("normal", _tag_style(UiTheme.GREEN_DARK if has_majority else Color("F3D7D2"),
 		UiTheme.GREEN_DARK.darkened(0.3) if has_majority else Color(0, 0, 0, 0)))
 	_majority_tag.add_theme_color_override("font_color", Color.WHITE if has_majority else UiTheme.CRISIS)
+	_return_button.visible = CardManager.president == -1
+	_tries_box.visible = CardManager.president == -1
 	_refresh_tries()
 	_refresh_strip(total)
 	_refresh_hand()
@@ -285,7 +287,7 @@ func _refresh_strip(total: int) -> void:
 	_strip.queue_redraw()
 
 func _hand_order() -> Array:
-	var ids: Array = GovernmentManager.seated_party_ids()
+	var ids: Array = CardManager._group_profiles().keys() if CardManager.president != -1 else GovernmentManager.seated_party_ids()
 	ids.sort_custom(func(a, b): return GovernmentManager.seats_of(a) > GovernmentManager.seats_of(b))
 	return ids
 
@@ -435,7 +437,7 @@ func _refresh_slots() -> void:
 		var icon := _icon(post_id, 26, UiTheme.GOLD_DIM if is_pm else UiTheme.TEAL, 2.2)
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(icon)
-		var title := UiTheme.mono_label(L.t(String(SHORT_TITLES.get(post_id, GovernmentPresets.post_title(post_id)))), 13, UiTheme.TEXT, true)
+		var title := UiTheme.mono_label(GovernmentPresets.post_title(post_id) if CardManager.president != -1 and post_id in [GovernmentPresets.POST_PM, GovernmentPresets.POST_DEPUTY_PM] else L.t(String(SHORT_TITLES.get(post_id, GovernmentPresets.post_title(post_id)))), 13, UiTheme.TEXT, true)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -488,7 +490,7 @@ func _on_partner_toggled(peer_id: int) -> void:
 	_refresh()
 
 func _on_post_pressed(post_id: String) -> void:
-	if _partners.size() < 2:
+	if (CardManager.president != -1 and post_id == GovernmentPresets.POST_PM) or _partners.size() < 2:
 		return
 	var index := _partners.find(int(_assignments.get(post_id, _partners[0])))
 	_assignments[post_id] = _partners[(index + 1) % _partners.size()]

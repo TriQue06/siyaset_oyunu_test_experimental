@@ -161,8 +161,14 @@ func tick(delta: float) -> void:
 		return
 	if phase == Phase.FORMING:
 		last_resolution_reason = L.t("%s hükümet kurma süresini doldurdu.") % _party_name(mandate_peer_id())
-		_fail_attempt()
-		_push_state()
+		if CardManager.president != -1:
+			var offices := {}
+			for post in GovernmentPresets.post_ids():
+				offices[post] = mandate_peer_id()
+			_apply_government_proposal(mandate_peer_id(), offices)
+		else:
+			_fail_attempt()
+			_push_state()
 	else:
 		_resolve_proposal()
 
@@ -356,6 +362,8 @@ func start_formation(extra_seconds: float = 0.0) -> void:
 	government.clear()
 	main_gov_peer_id = -1
 	_build_mandate_order()
+	if CardManager.president != -1:
+		mandate_order = [CardManager.president]
 	mandate_index = 0
 	attempts_used = 0
 	coalition_refusals = {}
@@ -449,7 +457,7 @@ func _request_return_mandate() -> void:
 		_apply_return_mandate(multiplayer.get_remote_sender_id())
 
 func can_return_mandate(peer_id: int) -> bool:
-	return not CardManager.game_finished and phase == Phase.FORMING and peer_id == mandate_peer_id()
+	return CardManager.president == -1 and not CardManager.game_finished and phase == Phase.FORMING and peer_id == mandate_peer_id()
 
 func _apply_return_mandate(peer_id: int) -> void:
 	if not can_return_mandate(peer_id):
@@ -482,7 +490,7 @@ func submit_government_proposal(assignments: Dictionary) -> void:
 func submit_censure(peer_id: int) -> void:
 	if not _is_authority():
 		return
-	if phase != Phase.GOVERNING or government.is_empty():
+	if CardManager.president != -1 or phase != Phase.GOVERNING or government.is_empty():
 		return
 	proposal_kind = KIND_CENSURE
 	proposal_peer_id = peer_id
@@ -556,7 +564,7 @@ func _request_withdraw() -> void:
 ## koalisyonu dağıtıp hükümetten ayrılabilir. Hükümet düşer, kurma aşaması
 ## baştan başlar; dağıtan parti çekilen ortak gibi ulusal puan kaybeder.
 func can_dissolve_government(peer_id: int) -> bool:
-	return phase == Phase.GOVERNING and PartyManager.is_leader(peer_id) and peer_id == main_gov_peer_id
+	return CardManager.president == -1 and phase == Phase.GOVERNING and PartyManager.is_leader(peer_id) and peer_id == main_gov_peer_id
 
 func dissolve_government() -> void:
 	if _is_authority():
@@ -683,11 +691,19 @@ func request_full_sync() -> void:
 func _apply_government_proposal(peer_id: int, assignments: Dictionary) -> void:
 	if CardManager.game_finished or phase != Phase.FORMING or peer_id != mandate_peer_id():
 		return
+	if CardManager.president != -1:
+		assignments = assignments.duplicate()
+		assignments[GovernmentPresets.POST_PM] = peer_id
 	if not _is_valid_assignment(assignments):
 		return
 	proposal_kind = KIND_GOVERNMENT
 	proposal_peer_id = peer_id
 	proposal_assignments = assignments.duplicate(true)
+	if CardManager.president != -1:
+		proposal_stage = STAGE_PARLIAMENT
+		votes.clear()
+		_resolve_proposal()
+		return
 	# Teklif sahibi kendi hükümetini oylamaz: oyu baştan EVET.
 	votes = {peer_id: VOTE_YES}
 	proposal_stage = STAGE_COALITION if not proposal_partner_ids().is_empty() else STAGE_PARLIAMENT
@@ -700,7 +716,9 @@ func _apply_government_proposal(peer_id: int, assignments: Dictionary) -> void:
 ## Her görev dolu olmalı ve sadece meclise girmiş partilere verilebilmeli.
 ## Teklif sahibi hükümette olmak zorunda.
 func _is_valid_assignment(assignments: Dictionary) -> bool:
-	var valid_voters := mandate_order.duplicate()
+	var valid_voters := CardManager._group_profiles().keys() if CardManager.president != -1 else mandate_order.duplicate()
+	if assignments.size() != GovernmentPresets.POSTS.size():
+		return false
 	for post in GovernmentPresets.POSTS:
 		var post_id: String = post["id"]
 		if not assignments.has(post_id):
@@ -842,6 +860,8 @@ func _resolve_proposal() -> void:
 			_set_phase(Phase.GOVERNING)
 			formed_round = CardManager.round_number
 			last_resolution_reason = L.t("%s hükümeti güvenoyu aldı.") % _party_name(main_gov_peer_id)
+			if CardManager.president != -1:
+				last_resolution_reason = L.t("Başkan kabineyi kurdu") + " · " + _party_name(main_gov_peer_id)
 			CardManager.start_approval()
 			CardManager.on_government_formed(government_party_ids())
 			# Koalisyon Kelebeği: birden fazla partili hükümette yer alan her parti.
@@ -934,6 +954,18 @@ func _resolve_coalition_stage() -> void:
 ## Parti anahtarı değişti (genel başkan değişti): hükümet ve teklif kayıtları
 ## yeni anahtara taşınır. Oylar oyuncu tabanlı olduğu için dokunulmaz.
 func rekey_party(old_id: int, new_id: int) -> void:
+	if CardManager.president == old_id:
+		CardManager.president = new_id
+	var finalist := CardManager.finalists.find(old_id)
+	if finalist != -1:
+		CardManager.finalists[finalist] = new_id
+	for mapping in [CardManager.endorsements, CardManager.presidential_result]:
+		if mapping.has(old_id):
+			mapping[new_id] = mapping[old_id]
+			mapping.erase(old_id)
+	for source in CardManager.endorsements:
+		if CardManager.endorsements[source] == old_id:
+			CardManager.endorsements[source] = new_id
 	for post_id in government.keys():
 		if int(government[post_id]) == old_id:
 			government[post_id] = new_id
@@ -1005,6 +1037,15 @@ func party_dissolved(pid: int) -> String:
 
 func remove_player(peer_id: int) -> void:
 	if not _is_authority():
+		return
+	if CardManager.president == peer_id:
+		CardManager.president = -1
+		government.clear()
+		main_gov_peer_id = -1
+		mandate_order.clear()
+		_clear_proposal()
+		_set_phase(Phase.IDLE)
+		_push_state()
 		return
 	votes.erase(peer_id)
 	proposal_gov_ids.erase(peer_id)

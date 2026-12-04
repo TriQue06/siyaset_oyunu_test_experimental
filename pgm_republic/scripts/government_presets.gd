@@ -43,6 +43,10 @@ func post_ids() -> Array:
 	return ids
 
 func post_title(post_id: String) -> String:
+	if get_node("/root/CardManager").president != -1 and post_id == POST_PM:
+		return L.t("Başkan")
+	if get_node("/root/CardManager").president != -1 and post_id == POST_DEPUTY_PM:
+		return L.t("Başkan yardımcısı")
 	for post in POSTS:
 		if post["id"] == post_id:
 			return L.t(post["title"])

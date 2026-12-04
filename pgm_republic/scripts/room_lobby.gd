@@ -304,6 +304,16 @@ func _build_rules() -> Control:
 
 	# SEÇİMLER
 	var vote_body := _rule_section(box, "elections", "ballot", L.t("Seçimler"))
+	vote_body.add_child(_row_name(L.t("Hükümet sistemi")))
+	var systems := _seg_row()
+	vote_body.add_child(systems)
+	world_choice_buttons["presidential"] = []
+	for mode in [0, 1]:
+		var button := _seg_button(L.t("Başkanlık") if mode else L.t("Parlamenter"))
+		button.set_meta("value", mode)
+		button.pressed.connect(func(): MultiplayerManager.set_world_setting("presidential", mode))
+		systems.add_child(button)
+		world_choice_buttons["presidential"].append(button)
 	var interval_row := _stepper_row(vote_body, L.t("Seçimler kaç yılda bir"))
 	interval_minus = interval_row[0]
 	interval_value_label = interval_row[1]

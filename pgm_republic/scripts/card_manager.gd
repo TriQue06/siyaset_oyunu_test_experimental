@@ -246,97 +246,338 @@ var _turn_time_synced: float = GameRules.TURN_TIMEOUT
 var _round_end_pending: bool = false
 ## Son turun seçimi yapıldı: hükümet kurulunca (ya da kurulamayınca) oyun biter.
 ## BAŞKANLIK SİSTEMİ: anayasa / lobi seçimi bir sonraki genel seçimde uygulanır.
-## Adaylık kararı (aday ol / destekle / tarafsız) 0.0.371'den beri SIRADAN
-## BAĞIMSIZ, ama yalnız seçim turunda (ve ikinci tur turunda) verilir.
+## BAŞKANLIK PROTOKOLLERİ (0.0.377): partiler seçimden önce (ve seçimler
+## arasında her an, sıra beklemeden) PROTOKOL kurar. Protokolün sahibi başkan
+## adayıdır; başka partilere kabinesinden makam (bakanlık) teklif eder. Teklifi
+## kabul eden parti protokole girer: başkan yardımcısı olur (otomatik), teklif
+## edilen bakanlıkları alır ve seçimde tabanının TAMAMI adaya gider.
+##   - Sahip, ortaklara verdiği makamları geri alamaz; yalnız kendi elindeki
+##     makamları ortaklara ya da yeni teklif ettiği partilere verebilir.
+##   - Ortak protokolden her an çekilebilir: makamları sahibine döner.
+##   - Bir parti tek protokolde olur. Ortağı olan sahip başka protokole giremez.
+##   - Protokolde olmayan her parti kendi adayıdır.
+##   - Başkan seçilince protokolün kabinesi kendiliğinden göreve başlar (hükümet
+##     kurma ekranı yok); görev süresince protokoldeki değişiklik kabineye yansır.
 signal runoff_completed
 var president := -1
-var endorsements := {}
+## sahip parti -> {"members": {parti: [makam]}, "offers": {parti: [makam]},
+## "declined": {parti: tur}} (bkz. yukarı).
+var protocols := {}
 var finalists: Array = []
 var nominations_reopened := false
 var presidential_result := {}
 ## Son başkanlık sayımının özeti (seçim gecesi bunu canlandırır): kind
 ## "first" / "runoff", candidates, endorsements, transfer (parti -> {aday:
-## oyunun aktarılan oranı}), result, winner, finalists, reopened.
+## oyunun aktarılan oranı}), boost (parti -> başkanlık çarpanı), result,
+## winner, finalists, reopened.
 var presidential_night := {}
 ## Bu istemcide açılacak seçim gecesinin türü (eşlenmez): "full" vekil
 ## (+ başkanlık), "runoff" yalnız başkanlık.
 var election_night_mode := "full"
+## BAŞKANLIK OYU (0.0.377): kişiye oy verilir; büyük partiler biraz daha çok,
+## küçükler biraz daha az alır. Partinin oyu pay^PRES_BOOST_EXP ile ağırlanır
+## (ör. %30 / %10 partiler arasında fark 3 kat yerine ~3,7 kat).
+const PRES_BOOST_EXP := 0.2
 
 ## Başkanlık sistemi şu an yürürlükte mi (ya da bir sonraki seçimde mi)?
 func presidential_system() -> bool:
 	return president != -1 or presidential_ballot()
 
-## Adaylık kararı neden verilemiyor ("" = verilebilir). Sıra gerekmez.
+## Protokol işlemi neden yapılamıyor ("" = yapılabilir). Sıra gerekmez.
 func candidate_block_reason(pid: int) -> String:
-	if not presidential_ballot():
+	if not presidential_system():
 		return L.t("Başkanlık seçimi yok.")
 	if game_finished:
 		return L.t("Oyun bitti.")
 	if is_party_member(pid):
 		return L.t("Kararı partinin genel başkanı verir.")
-	if not _group_profiles().has(pid):
+	if not _group_profiles().has(party_of(pid)):
 		return L.t("Partin seçime katılmıyor.")
-	if finalists.has(pid):
-		return L.t("İkinci turdasın: adaylığın sürüyor.")
-	if not election_this_round() and not early_election_pending:
-		return L.t("Adaylık kararı yalnız seçim turunda verilir.")
 	return ""
 
 func presidential_ballot() -> bool:
 	return nominations_reopened or not finalists.is_empty() or int(MultiplayerManager.world_settings.get("presidential", 0)) == 1
 
+## Yarışan adaylar: protokolde ortak olmayan her parti (ikinci turda finalistler).
 func candidates() -> Array:
 	if not finalists.is_empty():
 		return finalists.filter(func(pid): return _group_profiles().has(pid))
-	return _group_profiles().keys().filter(func(pid): return int(endorsements.get(pid, pid)) == int(pid))
+	return _group_profiles().keys().filter(func(pid): return protocol_owner_of(int(pid)) == -1)
 
+## Partinin oyunu verdiği aday: kendisi, protokol sahibi ya da -1 (tarafsız:
+## ikinci turda elenen aday ve onun ortakları).
 func endorsement(pid: int) -> int:
 	if finalists.has(pid):
 		return pid
-	var choice := int(endorsements.get(pid, pid))
+	var owner := protocol_owner_of(pid)
+	var choice := owner if owner != -1 else pid
 	return choice if candidates().has(choice) else -1
 
-func select_candidate(choice: int) -> void:
+# --- Protokol sorguları ---------------------------------------------------------
+
+func _protocol_entry(owner: int) -> Dictionary:
+	return protocols.get(owner, {"members": {}, "offers": {}, "declined": {}})
+
+## Partinin ortak olduğu protokolün sahibi (-1: kimsenin ortağı değil).
+func protocol_owner_of(pid: int) -> int:
+	for owner in protocols:
+		if (protocols[owner].get("members", {}) as Dictionary).has(pid):
+			return int(owner)
+	return -1
+
+## Protokol sahibinin ortakları: parti -> [makam].
+func protocol_members(owner: int) -> Dictionary:
+	return _protocol_entry(owner).get("members", {})
+
+## Sahibin bekleyen teklifleri: parti -> [makam].
+func protocol_offers(owner: int) -> Dictionary:
+	return _protocol_entry(owner).get("offers", {})
+
+## Partiye gelen bekleyen teklifler: [{"owner", "posts"}], sahibin gücüne göre.
+func protocol_offers_to(pid: int) -> Array:
+	var out: Array = []
+	for owner in protocols:
+		var offers: Dictionary = protocols[owner].get("offers", {})
+		if offers.has(pid):
+			out.append({"owner": int(owner), "posts": (offers[pid] as Array).duplicate()})
+	out.sort_custom(func(a, b): return protocol_bloc_share(int(a["owner"])) > protocol_bloc_share(int(b["owner"])))
+	return out
+
+## Sahibin elinde kalan (ortaklara verilmemiş, teklif edilmemiş) bakanlıklar.
+func protocol_free_posts(owner: int) -> Array:
+	var used := {}
+	var entry := _protocol_entry(owner)
+	for bucket in ["members", "offers"]:
+		var map: Dictionary = entry.get(bucket, {})
+		for pid in map:
+			for post in map[pid]:
+				used[String(post)] = true
+	var out: Array = []
+	for post in GovernmentPresets.post_ids():
+		if post != GovernmentPresets.POST_PM and not used.has(String(post)):
+			out.append(post)
+	return out
+
+## Protokol kazanırsa göreve başlayacak kabine (yardımcılar dahil).
+func protocol_cabinet(owner: int) -> Dictionary:
+	var out := {}
+	for post in GovernmentPresets.post_ids():
+		out[post] = owner
+	var members := protocol_members(owner)
+	for pid in members:
+		for post in members[pid]:
+			if out.has(String(post)) and String(post) != GovernmentPresets.POST_PM:
+				out[String(post)] = int(pid)
+		out[GovernmentPresets.deputy_key(int(pid))] = int(pid)
+	return GovernmentPresets.with_deputies(out)
+
+## Partinin bugünkü gücü (yüzde): son seçimin oyu, seçim olmadıysa bağlı seçmen payı.
+func protocol_strength(pid: int) -> float:
+	if last_vote_shares.has(pid):
+		return float(last_vote_shares[pid])
+	var total := 0.0
+	for other in _group_profiles():
+		total += voter_total(int(other))
+	return voter_total(pid) / total * 100.0 if total > 0.0 else 0.0
+
+## Protokolün (sahip + ortaklar) toplam gücü.
+func protocol_bloc_share(owner: int) -> float:
+	var total := protocol_strength(owner)
+	for pid in protocol_members(owner):
+		total += protocol_strength(int(pid))
+	return total
+
+## Teklif / makam verme neden yapılamıyor ("" = yapılabilir).
+func protocol_offer_block_reason(peer_id: int, target: int, posts: Array) -> String:
+	var reason := candidate_block_reason(peer_id)
+	if reason != "":
+		return reason
+	var owner := party_of(peer_id)
+	if protocol_owner_of(owner) != -1:
+		return L.t("Başka bir protokolün ortağısın.")
+	if target == owner or not _group_profiles().has(target):
+		return L.t("Bu partiye teklif verilemez.")
+	var free := protocol_free_posts(owner)
+	for post in posts:
+		if not free.has(String(post)):
+			return L.t("Bu makam elinde değil.")
+	if protocol_members(owner).has(target):
+		return L.t("Makam seçmedin.") if posts.is_empty() else ""
+	if protocol_offers(owner).has(target):
+		return L.t("Bu partiye bekleyen teklifin var.")
+	if protocol_owner_of(target) != -1:
+		return L.t("Bu parti başka bir protokolde.")
+	if target == president:
+		return L.t("Başkan başka protokole katılamaz.")
+	return ""
+
+## Teklif kabul edilemiyor mu? ("" = kabul edilebilir)
+func protocol_accept_block_reason(peer_id: int, owner: int) -> String:
+	var reason := candidate_block_reason(peer_id)
+	if reason != "":
+		return reason
+	var pid := party_of(peer_id)
+	if not protocol_offers(owner).has(pid):
+		return L.t("Teklif artık geçerli değil.")
+	if protocol_owner_of(pid) != -1:
+		return L.t("Önce bulunduğun protokolden çekil.")
+	if not protocol_members(pid).is_empty():
+		return L.t("Protokolünde ortakların var: onlar çekilmeden başka protokole giremezsin.")
+	if pid == president:
+		return L.t("Başkan başka protokole katılamaz.")
+	if protocol_owner_of(owner) != -1:
+		return L.t("Teklif sahibi başka bir protokole katıldı.")
+	return ""
+
+func can_leave_protocol(peer_id: int) -> bool:
+	return candidate_block_reason(peer_id) == "" and protocol_owner_of(party_of(peer_id)) != -1
+
+# --- Protokol işlemleri (host) ----------------------------------------------------
+
+## kind: "offer" (target'a posts teklifi; ortaksa makamları doğrudan verir),
+## "cancel" (target'a teklifi geri çek), "accept" / "decline" (target = sahip),
+## "leave" (bulunduğun protokolden çekil).
+func protocol_action(kind: String, target: int = -1, posts: Array = []) -> void:
 	if _is_authority():
-		_set_candidate(multiplayer.get_unique_id(), choice)
+		_apply_protocol_action(multiplayer.get_unique_id(), kind, target, posts)
 	else:
-		_request_candidate.rpc_id(1, choice)
+		_request_protocol_action.rpc_id(1, kind, target, posts)
 
 @rpc("any_peer", "reliable")
-func _request_candidate(choice: int) -> void:
+func _request_protocol_action(kind: String, target: int, posts: Array) -> void:
 	if MultiplayerManager.is_host:
-		_set_candidate(multiplayer.get_remote_sender_id(), choice)
+		_apply_protocol_action(multiplayer.get_remote_sender_id(), kind, target, posts)
 
-func _set_candidate(pid: int, choice: int) -> void:
-	if candidate_block_reason(pid) != "":
-		return
-	var running := candidates()
-	if choice == pid and not finalists.is_empty():
-		return
-	if choice != -1 and choice != pid and not running.has(choice):
-		return
-	if int(endorsements.get(pid, pid)) == choice:
-		return
-	endorsements[pid] = choice
-	var text := L.t("%s başkan adayı çıkardı.") % _party_name(pid)
-	if choice == -1:
-		text = L.t("%s başkanlık seçiminde tarafsız kalacak.") % _party_name(pid)
-	elif choice != pid:
-		text = L.t("%s başkanlık için %s adayını destekliyor.") % [_party_name(pid), _party_name(choice)]
-	_push_state({"type": "presidential_choice", "message": text, "peer_id": pid})
+func _apply_protocol_action(peer_id: int, kind: String, target: int = -1, posts: Array = []) -> bool:
+	if not _is_authority():
+		return false
+	_clean_protocols()
+	var pid := party_of(peer_id)
+	var text := ""
+	var cabinet_owner := -1
+	match kind:
+		"offer":
+			if protocol_offer_block_reason(peer_id, target, posts) != "":
+				return false
+			var entry := _protocol_entry(pid).duplicate(true)
+			var clean: Array = posts.map(func(p): return String(p))
+			if (entry["members"] as Dictionary).has(target):
+				(entry["members"][target] as Array).append_array(clean)
+				text = L.t("%s, protokol ortağı %s'e %s verdi.") % [_party_name(pid), _party_name(target), _posts_text(clean)]
+				cabinet_owner = pid
+			else:
+				entry["offers"][target] = clean
+				text = L.t("%s, %s'e başkanlık protokolü teklif etti.") % [_party_name(pid), _party_name(target)]
+			protocols[pid] = entry
+		"cancel":
+			if not protocol_offers(pid).has(target) or is_party_member(peer_id):
+				return false
+			(protocols[pid]["offers"] as Dictionary).erase(target)
+		"decline":
+			if not protocol_offers(target).has(pid) or is_party_member(peer_id):
+				return false
+			(protocols[target]["offers"] as Dictionary).erase(pid)
+			(protocols[target]["declined"] as Dictionary)[pid] = round_number
+		"accept":
+			if protocol_accept_block_reason(peer_id, target) != "":
+				return false
+			var given: Array = protocols[target]["offers"][pid]
+			(protocols[target]["offers"] as Dictionary).erase(pid)
+			(protocols[target]["members"] as Dictionary)[pid] = given
+			# Başka sahiplerin bu partiye teklifleri ve partinin kendi teklifleri düşer.
+			for owner in protocols:
+				(protocols[owner]["offers"] as Dictionary).erase(pid)
+			protocols.erase(pid)
+			text = L.t("%s, %s protokolüne katıldı: başkanlıkta %s adayını destekliyor.") % [_party_name(pid), _party_name(target), _party_name(target)]
+			cabinet_owner = target
+		"leave":
+			if not can_leave_protocol(peer_id):
+				return false
+			var owner := protocol_owner_of(pid)
+			var held: Array = protocols[owner]["members"][pid]
+			(protocols[owner]["members"] as Dictionary).erase(pid)
+			text = L.t("%s, %s protokolünden çekildi.") % [_party_name(pid), _party_name(owner)]
+			if owner == president and GovernmentManager.has_government():
+				# Görevdeki kabineden çekilmek koalisyondan çekilmek gibi seçmen kaybettirir.
+				var penalty := PublicOpinion.withdraw_national(held.size() + 1)
+				add_national_points(pid, penalty)
+				text += " " + EffectWords.change(penalty)
+			cabinet_owner = owner
+		_:
+			return false
+	if cabinet_owner != -1 and cabinet_owner == president:
+		GovernmentManager.sync_presidential_cabinet()
+	_push_state({"type": "protocol", "message": text, "peer_id": pid})
+	return true
+
+func _posts_text(posts: Array) -> String:
+	var names: Array = []
+	for post in posts:
+		names.append(GovernmentPresets.post_title(String(post)))
+	return ", ".join(names)
+
+## Oyundan çıkan / seçime girmeyen partilerin protokol kayıtları silinir.
+func _clean_protocols() -> void:
+	var alive := _group_profiles()
+	for owner in protocols.keys():
+		if not alive.has(int(owner)):
+			protocols.erase(owner)
+	for owner in protocols:
+		var entry: Dictionary = protocols[owner]
+		for bucket in ["members", "offers", "declined"]:
+			if not entry.has(bucket):
+				entry[bucket] = {}
+			var map: Dictionary = entry[bucket]
+			for pid in map.keys():
+				if not alive.has(int(pid)):
+					map.erase(pid)
+
+## Kayıttan / ağdan gelen protokoller: anahtarlar tamsayıya çevrilir.
+static func _normalize_protocols(data) -> Dictionary:
+	var out := {}
+	if not data is Dictionary:
+		return out
+	for owner in data:
+		var entry := {}
+		for bucket in ["members", "offers", "declined"]:
+			var map := {}
+			var raw = (data[owner] as Dictionary).get(bucket, {})
+			if raw is Dictionary:
+				for pid in raw:
+					map[int(pid)] = raw[pid] if bucket == "declined" else Array(raw[pid]).map(func(p): return String(p))
+			entry[bucket] = map
+		out[int(owner)] = entry
+	return out
+
+## Parti anahtarı değişti: protokol kayıtları taşınır.
+func rekey_protocols(old_id: int, new_id: int) -> void:
+	if protocols.has(old_id):
+		protocols[new_id] = protocols[old_id]
+		protocols.erase(old_id)
+	for owner in protocols:
+		for bucket in ["members", "offers", "declined"]:
+			var map: Dictionary = protocols[owner].get(bucket, {})
+			if map.has(old_id):
+				map[new_id] = map[old_id]
+				map.erase(old_id)
+
+## Partinin başkanlık oyu çarpanı (bkz. PRES_BOOST_EXP).
+static func presidential_boost(share: float) -> float:
+	return pow(maxf(share, 0.0001), PRES_BOOST_EXP)
 
 func _count_presidential() -> void:
+	_clean_protocols()
 	var running := candidates()
 	var night := {"kind": "runoff" if not finalists.is_empty() else "first", "round": round_number,
-		"candidates": running.duplicate(), "endorsements": {}, "transfer": {}, "result": {}, "winner": -1,
+		"candidates": running.duplicate(), "endorsements": {}, "transfer": {}, "boost": {}, "result": {}, "winner": -1,
 		"finalists": [], "reopened": false, "shares": last_vote_shares.duplicate()}
 	for pid in last_vote_shares:
 		night["endorsements"][pid] = endorsement(int(pid))
+		night["boost"][pid] = presidential_boost(float(last_vote_shares[pid]))
 	presidential_night = night
 	if running.is_empty():
 		night["reopened"] = true
 		finalists.clear()
-		endorsements.clear()
 		presidential_result.clear()
 		nominations_reopened = not _group_profiles().is_empty()
 		if nominations_reopened:
@@ -350,29 +591,25 @@ func _count_presidential() -> void:
 		votes[candidate] = 0.0
 	for pid in last_vote_shares:
 		# Partinin oyunun adaylara aktarılan oranları (seçim gecesi il il kullanır).
+		# Kendi adayı ya da protokol sahibi: tamamı. Tarafsız: yarısı en yakın
+		# adaylara, yarısı sandığa gitmez.
 		var share_of := {}
 		var preferred := endorsement(int(pid))
-		if preferred == int(pid) and running.has(preferred):
+		if running.has(preferred):
 			share_of[preferred] = 1.0
 		else:
-			var others := running.duplicate()
-			if running.has(preferred):
-				share_of[preferred] = 0.5
-				if finalists.is_empty():
-					others.erase(preferred)
-			if others.is_empty():
-				others = running.duplicate()
 			var weights := {}
 			var total := 0.0
-			for candidate in others:
+			for candidate in running:
 				var weight := VoterGroups.party_closeness(effective_groups(int(pid)), effective_groups(int(candidate)))
 				weights[candidate] = weight
 				total += weight
-			for candidate in others:
-				share_of[candidate] = float(share_of.get(candidate, 0.0)) + 0.5 * (float(weights[candidate]) / total if total > 0 else 1.0 / others.size())
+			for candidate in running:
+				share_of[candidate] = 0.5 * (float(weights[candidate]) / total if total > 0 else 1.0 / running.size())
 		night["transfer"][pid] = share_of
+		var boost := float(night["boost"][pid])
 		for candidate in share_of:
-			votes[candidate] += float(last_vote_shares[pid]) * float(share_of[candidate])
+			votes[candidate] += float(last_vote_shares[pid]) * boost * float(share_of[candidate])
 	var turnout := 0.0
 	for count in votes.values():
 		turnout += float(count)
@@ -395,7 +632,6 @@ func _count_presidential() -> void:
 	finalists.clear()
 	president = winner
 	night["winner"] = winner
-	endorsements.clear()
 	_pending_log.append({"text": L.t("Başkan seçildi") + " · " + _party_name(winner) + " (%" + String.num(votes[winner], 1) + ")", "peer_id": winner, "province": "", "kind": "government"})
 
 var final_election_pending: bool = false
@@ -2450,7 +2686,7 @@ func init_game() -> void:
 	_turn_time_left = GameRules.TURN_TIMEOUT
 	_round_end_pending = false
 	president = -1
-	endorsements.clear()
+	protocols.clear()
 	finalists.clear()
 	presidential_result.clear()
 	presidential_night = {}
@@ -4526,7 +4762,7 @@ func _hold_election(finished_round: int, early: bool) -> void:
 		president = -1
 		presidential_result.clear()
 		presidential_night = {}
-		endorsements.clear()
+		protocols.clear()
 	_push_state({"type": "election"}, true)
 	if nominations_reopened or not finalists.is_empty():
 		return
@@ -4959,7 +5195,7 @@ func _pack_state(include_results: bool) -> Dictionary:
 	var state := {
 		"final_election_pending": final_election_pending, "nominations_reopened": nominations_reopened,
 		"presidential_night": presidential_night,
-		"president": president, "endorsements": endorsements, "finalists": finalists, "presidential_result": presidential_result,
+		"president": president, "protocols": protocols, "finalists": finalists, "presidential_result": presidential_result,
 		"version": state_version,
 		"inventories": inventories,
 		"turn_order": turn_order,
@@ -5019,7 +5255,7 @@ func _apply_state(state: Dictionary) -> void:
 	nominations_reopened = bool(state.get("nominations_reopened", false))
 	final_election_pending = bool(state.get("final_election_pending", false))
 	president = int(state.get("president", -1))
-	endorsements = state.get("endorsements", {})
+	protocols = _normalize_protocols(state.get("protocols", {}))
 	finalists = state.get("finalists", [])
 	presidential_result = state.get("presidential_result", {})
 	presidential_night = state.get("presidential_night", {})

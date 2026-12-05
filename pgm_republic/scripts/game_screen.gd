@@ -270,7 +270,7 @@ var _parl_pulse: Tween
 var _turn_intro: TurnIntro
 ## BAŞKANLIK hamlesi (0.0.371): adaylık panelini açar (sıradan bağımsız).
 var _pres_button: Button
-var _pres_panel: PresidencyPanel
+var _pres_panel: ProtocolScreen
 var _parliament_flow: ParliamentFlow
 var _province_actions: ProvinceActions
 ## Miting hamlesi için il seçme modu.
@@ -2147,8 +2147,9 @@ func _plaque_key(pid: int, width: float) -> Array:
 func _candidacy_of(pid: int) -> Array:
 	if not CardManager.presidential_ballot() or not CardManager._group_profiles().has(pid):
 		return ["", -1]
-	# Karar yalnız seçim turunda verilir: önceki turlarda çip gösterilmez.
-	if not CardManager.election_this_round() and not CardManager.early_election_pending:
+	# 0.0.377: protokoller her an kurulur; çip yalnız protokol ortağında ya da
+	# seçim turunda görünür.
+	if not CardManager.election_this_round() and not CardManager.early_election_pending 			and CardManager.protocol_owner_of(pid) == -1 and CardManager.finalists.is_empty():
 		return ["", -1]
 	if CardManager.finalists.has(pid):
 		return ["finalist", pid]
@@ -2444,18 +2445,17 @@ func _refresh_pres_button() -> void:
 	var me := multiplayer.get_unique_id()
 	var pid := CardManager.party_of(me)
 	var sub := ""
-	if CardManager.presidential_ballot():
-		var choice := CardManager.endorsement(pid)
-		if CardManager.finalists.has(pid):
-			sub = L.t("2. TURDASIN")
-		elif not CardManager._group_profiles().has(pid):
-			sub = ""
-		elif choice == pid:
-			sub = L.t("KENDİ ADAYIN")
-		elif choice == -1:
-			sub = L.t("TARAFSIZ")
-		else:
-			sub = L.t("DESTEK: %s") % CardManager._party_name(choice)
+	var incoming := CardManager.protocol_offers_to(pid).size()
+	var owner := CardManager.protocol_owner_of(pid)
+	if CardManager.finalists.has(pid):
+		sub = L.t("2. TURDASIN")
+	elif incoming > 0 and owner == -1:
+		sub = L.t("%d TEKLİF") % incoming
+	elif owner != -1:
+		sub = L.t("PROTOKOL: %s") % CardManager._party_name(owner)
+	elif CardManager.presidential_ballot() and CardManager._group_profiles().has(pid):
+		var partners := CardManager.protocol_members(pid).size()
+		sub = L.t("ADAY · %d ORTAK") % partners if partners > 0 else L.t("KENDİ ADAYIN")
 	elif CardManager.president != -1:
 		sub = L.t("BAŞKAN: %s") % CardManager._party_name(CardManager.president)
 	_set_action_available(_pres_button, CardManager.candidate_block_reason(me) == "")
@@ -2469,35 +2469,21 @@ func _on_pres_button_pressed() -> void:
 		_close_pres_panel()
 		return
 	if _pres_panel == null:
-		_pres_panel = PresidencyPanel.new()
+		_pres_panel = ProtocolScreen.new()
 		_pres_panel.closed.connect(_close_pres_panel)
 		add_child(_pres_panel)
 	_pres_panel.refresh()
 	_pres_panel.show()
-	_place_pres_panel()
-	# Açılış: alttan yükselip yerine oturur.
 	_pres_panel.modulate.a = 0.0
-	var target_y := _pres_panel.position.y
-	_pres_panel.position.y += 24.0
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_pres_panel, "modulate:a", 1.0, 0.16)
-	tween.tween_property(_pres_panel, "position:y", target_y, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(_pres_panel, "modulate:a", 1.0, 0.18)
 
 func _close_pres_panel() -> void:
 	if _pres_panel != null:
 		_pres_panel.hide()
 
-## Panel hamle alanının hemen üstünde, BAŞKANLIK düğmesine hizalı açılır.
+## Protokol ekranı tam ekran açılır (yerleşim gerekmez).
 func _place_pres_panel() -> void:
-	if _pres_panel == null or not _pres_panel.visible:
-		return
-	_pres_panel.reset_size()
-	var actions := _r(R_ACTIONS)
-	var view := get_viewport_rect().size
-	var anchor := _pres_button.get_global_rect() if _pres_button.is_visible_in_tree() else actions
-	var x := clampf(anchor.get_center().x - _pres_panel.size.x * 0.5, 8.0, view.x - _pres_panel.size.x - 8.0)
-	var y := maxf(8.0, actions.position.y - _pres_panel.size.y - 10.0)
-	_pres_panel.position = Vector2(x, y)
+	pass
 
 func _refresh_pass_button() -> void:
 	_refresh_pres_button()
@@ -3921,6 +3907,9 @@ func _on_government_phase_changed() -> void:
 	_refresh_waiting_overlay()
 	_refresh_pass_button()
 	_rebuild_hand()
+	# Meclis oylaması açıldı: protokol ekranı oy düğmelerini örtmesin.
+	if GovernmentManager.phase == GovernmentManager.Phase.VOTING:
+		_close_pres_panel()
 	if _leaving_for_results:
 		return  # önce seçim sonuçları oynasın (bkz. _on_election_completed)
 	if GovernmentManager.phase == GovernmentManager.Phase.FORMING and GovernmentManager.is_my_mandate() \

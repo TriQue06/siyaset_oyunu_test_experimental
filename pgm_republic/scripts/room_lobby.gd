@@ -536,7 +536,7 @@ func _refresh_settings_display() -> void:
 		for button in world_choice_buttons[key]:
 			_mark_seg(button, button.get_meta("value") == settings[key], not owner)
 	if system_note != null:
-		system_note.text = L.t("Başkanlık: genel seçimle birlikte başkan da seçilir. Partiler aday çıkarır, bir adayı destekler ya da tarafsız kalır; %50'yi geçen olmazsa ilk iki aday bir sonraki tur ikinci tura kalır. Başkan kabineyi meclis onayı olmadan kurar, gensoru yoktur.") 			if int(settings.get("presidential", 0)) == 1 else 			L.t("Parlamenter: en çok vekili olan parti hükümeti kurmakla görevlendirilir, kabine meclisin güvenoyunu alır ve gensoruyla düşürülebilir.")
+		system_note.text = L.t("Başkanlık: genel seçimle birlikte başkan da seçilir. Partiler protokol kurar: aday, ortaklarına kabinesinden makam verir, ortağın tabanı adaya gider. %50'yi geçen olmazsa ilk iki aday bir sonraki tur ikinci tura kalır. Kazanan protokolün kabinesi kendiliğinden göreve başlar, gensoru yoktur.") 			if int(settings.get("presidential", 0)) == 1 else 			L.t("Parlamenter: en çok vekili olan parti hükümeti kurmakla görevlendirilir, kabine meclisin güvenoyunu alır ve gensoruyla düşürülebilir.")
 	for button in vote_time_buttons:
 		_mark_seg(button, int(button.get_meta("seconds")) == MultiplayerManager.vote_timeout, not owner)
 	for button in bot_funds_buttons:

@@ -101,10 +101,7 @@ static func do_action(bot: int) -> Dictionary:
 			var pack_id := String(inventory[i])
 			CardManager._apply_open_pack(bot, i)
 			return {"type": "open_pack", "card": pack_id}
-	if not CardManager.finalists.is_empty() and not CardManager.finalists.has(bot) and CardManager.endorsement(bot) == -1:
-		var options := CardManager.finalists.duplicate()
-		options.sort_custom(func(a, b): return VoterGroups.party_closeness(CardManager.effective_groups(bot), CardManager.effective_groups(a)) > VoterGroups.party_closeness(CardManager.effective_groups(bot), CardManager.effective_groups(b)))
-		CardManager._set_candidate(bot, int(options[0]))
+	protocol_step(bot)
 	var action := BotBrain.choose_action(bot)
 	var funds_before := CardManager.funds_of(bot)
 	# Devletten ödenen hamle (yatırım) kasayı değiştirmez: hazine de izlenir.
@@ -203,3 +200,77 @@ func _handle_formation(now: float) -> void:
 		# bot bir daha denemez ve kurma süresi boşuna yanar.
 		_form_due = INF if GovernmentManager.phase == GovernmentManager.Phase.VOTING \
 			else now + _delay(FORM_SECONDS)
+
+# --- BAŞKANLIK PROTOKOLLERİ (0.0.377) -------------------------------------------
+
+## Protokol teklifinin bot için değeri: tur başı makam puanı × kazanma umudu
+## (protokolün gücü yarıya ne kadar yakınsa).
+static func _protocol_value(points: int, bloc: float) -> float:
+	var hope := clampf(bloc / 50.0, 0.0, 1.0)
+	return float(points) * hope * hope
+
+## Botun sırasında bir protokol kararı: gelen en iyi teklifi kabul eder ya da
+## zayıf teklifleri reddeder; kendi protokolü zayıfsa yakın bir partiye teklif yollar.
+static func protocol_step(bot: int) -> void:
+	if CardManager.candidate_block_reason(bot) != "":
+		return
+	var pid := CardManager.party_of(bot)
+	var mine := CardManager.protocol_strength(pid)
+	if CardManager.protocol_owner_of(pid) != -1:
+		return
+	var own_bloc := CardManager.protocol_bloc_share(pid)
+	var own_points := 3 + CardManager.protocol_free_posts(pid).size()
+	for posts in CardManager.protocol_offers(pid).values():
+		own_points += (posts as Array).size()
+	var own_value := _protocol_value(own_points, own_bloc)
+	# Gelen teklifler: en değerlisi kendi adaylığından iyiyse kabul.
+	var best := {}
+	var best_value := own_value
+	for offer in CardManager.protocol_offers_to(pid):
+		var owner := int(offer["owner"])
+		var closeness := CardManager.group_closeness(pid, owner)
+		var value := _protocol_value(GovernmentPresets.DEPUTY_PM_POINTS + (offer["posts"] as Array).size(),
+			CardManager.protocol_bloc_share(owner) + mine) * lerpf(0.6, 1.2, closeness)
+		if closeness >= 0.3 and value > best_value and CardManager.protocol_accept_block_reason(bot, owner) == "":
+			best = offer
+			best_value = value
+	if not best.is_empty():
+		CardManager._apply_protocol_action(bot, "accept", int(best["owner"]))
+		return
+	for offer in CardManager.protocol_offers_to(pid):
+		CardManager._apply_protocol_action(bot, "decline", int(offer["owner"]))
+	# Kendi protokolü: çoğunluğa uzaksa ve güçlü adaysa, en yakın serbest partiye
+	# teklif (sırada bir teklif; reddeden partiye iki tur yeniden gitmez).
+	if own_bloc >= 50.0 or not CardManager.finalists.is_empty() and not CardManager.finalists.has(pid):
+		return
+	if not CardManager.protocol_offers(pid).is_empty():
+		return
+	var ranked: Array = CardManager.candidates().duplicate()
+	ranked.sort_custom(func(a, b): return CardManager.protocol_bloc_share(int(a)) > CardManager.protocol_bloc_share(int(b)))
+	if ranked.find(pid) > 2 or ranked.find(pid) == -1:
+		return
+	var declined: Dictionary = CardManager._protocol_entry(pid).get("declined", {})
+	var target := -1
+	var target_score := 0.0
+	for other in CardManager._group_profiles():
+		var o := int(other)
+		if o == pid or CardManager.protocol_owner_of(o) != -1 or not CardManager.protocol_members(o).is_empty():
+			continue
+		if CardManager.round_number - int(declined.get(o, -99)) < 2:
+			continue
+		var closeness := CardManager.group_closeness(pid, o)
+		if closeness < 0.35:
+			continue
+		var score := CardManager.protocol_strength(o) * closeness
+		if score > target_score:
+			target = o
+			target_score = score
+	if target == -1:
+		return
+	var free := CardManager.protocol_free_posts(pid)
+	var count := clampi(roundi(CardManager.protocol_strength(target) / 7.0), 1, 3)
+	count = mini(count, free.size() - 3)
+	if count < 0:
+		return
+	CardManager._apply_protocol_action(bot, "offer", target, free.slice(0, count))
+

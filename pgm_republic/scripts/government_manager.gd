@@ -162,10 +162,13 @@ func tick(delta: float) -> void:
 	if phase == Phase.FORMING:
 		last_resolution_reason = L.t("%s hükümet kurma süresini doldurdu.") % _party_name(mandate_peer_id())
 		if CardManager.president != -1:
-			var offices := {}
-			for post in GovernmentPresets.post_ids():
-				offices[post] = mandate_peer_id()
+			var offices := CardManager.protocol_cabinet(mandate_peer_id())
 			_apply_government_proposal(mandate_peer_id(), offices)
+			if phase == Phase.FORMING:
+				offices = {}
+				for post in GovernmentPresets.post_ids():
+					offices[post] = mandate_peer_id()
+				_apply_government_proposal(mandate_peer_id(), offices)
 		else:
 			_fail_attempt()
 			_push_state()
@@ -374,6 +377,21 @@ func start_formation(extra_seconds: float = 0.0) -> void:
 	_set_phase(Phase.FORMING if not mandate_order.is_empty() else Phase.IDLE)
 	if phase == Phase.FORMING:
 		_phase_time_left += extra_seconds
+	# 0.0.377: başkanlık sisteminde hükümet kurma ekranı yok; başkanın
+	# protokolündeki kabine kendiliğinden göreve başlar.
+	if phase == Phase.FORMING and CardManager.president != -1:
+		_apply_government_proposal(CardManager.president, CardManager.protocol_cabinet(CardManager.president))
+		if phase != Phase.FORMING:
+			return
+	_push_state()
+
+## BAŞKANLIK (0.0.377): görevdeki başkanın protokolü değişti (ortak katıldı /
+## çekildi, makam verildi): kabine protokole göre yeniden yazılır.
+func sync_presidential_cabinet() -> void:
+	if not _is_authority() or CardManager.president == -1 or government.is_empty():
+		return
+	government = CardManager.protocol_cabinet(CardManager.president)
+	main_gov_peer_id = CardManager.president
 	_push_state()
 
 ## HER TUR BAŞINDA (0.0.374): görevdeki hükümetin partileri makam puanlarını
@@ -509,7 +527,8 @@ func submit_censure(peer_id: int) -> void:
 ## değil, oylama/kurma sürmüyor.)
 ## Çekilme kararı GENEL BAŞKANIN (parti anahtarı = genel başkan).
 func can_withdraw(peer_id: int) -> bool:
-	return phase == Phase.GOVERNING and PartyManager.is_leader(peer_id) and peer_id != main_gov_peer_id \
+	# Başkanlık sisteminde kabineden çekilmek protokolden çekilmektir (BAŞKANLIK paneli).
+	return CardManager.president == -1 and phase == Phase.GOVERNING and PartyManager.is_leader(peer_id) and peer_id != main_gov_peer_id \
 		and government_party_ids().has(peer_id)
 
 ## Küçük ortak koalisyondan çekilir: görevleri ana iktidar partisine geçer.
@@ -980,13 +999,10 @@ func rekey_party(old_id: int, new_id: int) -> void:
 	var finalist := CardManager.finalists.find(old_id)
 	if finalist != -1:
 		CardManager.finalists[finalist] = new_id
-	for mapping in [CardManager.endorsements, CardManager.presidential_result]:
-		if mapping.has(old_id):
-			mapping[new_id] = mapping[old_id]
-			mapping.erase(old_id)
-	for source in CardManager.endorsements:
-		if CardManager.endorsements[source] == old_id:
-			CardManager.endorsements[source] = new_id
+	if CardManager.presidential_result.has(old_id):
+		CardManager.presidential_result[new_id] = CardManager.presidential_result[old_id]
+		CardManager.presidential_result.erase(old_id)
+	CardManager.rekey_protocols(old_id, new_id)
 	for post_id in government.keys():
 		if int(government[post_id]) == old_id:
 			government[post_id] = new_id

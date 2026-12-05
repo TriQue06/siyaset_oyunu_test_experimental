@@ -6783,8 +6783,8 @@ msgstr "BACK"
 msgid "İLERİ"
 msgstr "NEXT"
 
-msgid "Başkanlık: genel seçimle birlikte başkan da seçilir. Partiler aday çıkarır, bir adayı destekler ya da tarafsız kalır; %50'yi geçen olmazsa ilk iki aday bir sonraki tur ikinci tura kalır. Başkan kabineyi meclis onayı olmadan kurar, gensoru yoktur."
-msgstr "Presidential: a president is elected alongside the general election. Parties run a candidate, endorse one or stay neutral; if nobody passes 50%, the top two meet in a runoff next round. The president appoints the cabinet without a parliamentary vote, and there are no censure motions."
+msgid "Başkanlık: genel seçimle birlikte başkan da seçilir. Partiler protokol kurar: aday, ortaklarına kabinesinden makam verir, ortağın tabanı adaya gider. %50'yi geçen olmazsa ilk iki aday bir sonraki tur ikinci tura kalır. Kazanan protokolün kabinesi kendiliğinden göreve başlar, gensoru yoktur."
+msgstr "Presidential: a president is elected alongside the general election. Parties form protocols: the candidate gives partners posts from its cabinet and the partners' base backs the candidate. If nobody passes 50%, the top two go to a runoff next round. The winning protocol's cabinet takes office automatically; there is no censure."
 
 msgid "Parlamenter: en çok vekili olan parti hükümeti kurmakla görevlendirilir, kabine meclisin güvenoyunu alır ve gensoruyla düşürülebilir."
 msgstr "Parliamentary: the party with the most seats is asked to form the government; the cabinet needs a confidence vote and can be brought down by censure."
@@ -7160,3 +7160,180 @@ msgstr "shared strong group"
 
 msgid "Sizin tabanınızda: %s"
 msgstr "In your base: %s"
+
+msgid "Başka bir protokolün ortağısın."
+msgstr "You are a partner in another protocol."
+
+msgid "Bu partiye teklif verilemez."
+msgstr "You cannot make an offer to this party."
+
+msgid "Bu makam elinde değil."
+msgstr "You do not hold this post."
+
+msgid "Makam seçmedin."
+msgstr "You have not chosen any posts."
+
+msgid "Bu partiye bekleyen teklifin var."
+msgstr "You already have a pending offer to this party."
+
+msgid "Bu parti başka bir protokolde."
+msgstr "This party is in another protocol."
+
+msgid "Başkan başka protokole katılamaz."
+msgstr "The president cannot join another protocol."
+
+msgid "Teklif artık geçerli değil."
+msgstr "The offer is no longer valid."
+
+msgid "Önce bulunduğun protokolden çekil."
+msgstr "Leave your current protocol first."
+
+msgid "Protokolünde ortakların var: onlar çekilmeden başka protokole giremezsin."
+msgstr "You have partners in your protocol: you cannot join another until they leave."
+
+msgid "Teklif sahibi başka bir protokole katıldı."
+msgstr "The offering party joined another protocol."
+
+msgid "%s, protokol ortağı %s'e %s verdi."
+msgstr "%s gave its protocol partner %s: %s."
+
+msgid "%s, %s'e başkanlık protokolü teklif etti."
+msgstr "%s offered %s a presidential protocol."
+
+msgid "%s, %s protokolüne katıldı: başkanlıkta %s adayını destekliyor."
+msgstr "%s joined the %s protocol and backs %s for president."
+
+msgid "%s, %s protokolünden çekildi."
+msgstr "%s left the %s protocol."
+
+msgid "%d TEKLİF"
+msgstr "%d OFFERS"
+
+msgid "PROTOKOL: %s"
+msgstr "PROTOCOL: %s"
+
+msgid "ADAY · %d ORTAK"
+msgstr "CANDIDATE · %d PARTNERS"
+
+msgid "Başkanlık Protokolü"
+msgstr "Presidential Protocol"
+
+msgid "dokun: teklif hazırla"
+msgstr "tap: prepare an offer"
+
+msgid "Gelen teklifler"
+msgstr "Incoming offers"
+
+msgid "kabul edersen başkan yardımcısı olursun, tabanının tamamı adaya gider"
+msgstr "accept and you become vice president; your whole base backs the candidate"
+
+msgid "Sonraki başkanlık seçimi: %s"
+msgstr "Next presidential election: %s"
+
+msgid "protokoller her an kurulur ve bozulabilir"
+msgstr "protocols can be formed and broken at any time"
+
+msgid "%s protokolündesin"
+msgstr "You are in the %s protocol"
+
+msgid "başkan yardımcısı adayısın"
+msgstr "you are the vice-presidential candidate"
+
+msgid "Protokolden çekil"
+msgstr "Leave protocol"
+
+msgid "Çekilirsen makamların protokol sahibine döner; görevdeki kabineden çekilmek seçmen kaybettirir."
+msgstr "If you leave, your posts return to the protocol owner; leaving a sitting cabinet costs voters."
+
+msgid "Kabinen"
+msgstr "Your cabinet"
+
+msgid "başkan adayısın"
+msgstr "you are a presidential candidate"
+
+msgid "Ortaklara verdiğin makamları geri alamazsın; yalnız elindeki makamları ortaklara ya da yeni partilere verebilirsin."
+msgstr "You cannot take back posts given to partners; you can only give the posts you still hold to partners or new parties."
+
+msgid "Protokol gücü %s · %d ortak"
+msgstr "Protocol strength %s · %d partners"
+
+msgid "kazanırsa %s: +%d / tur"
+msgstr "if it wins, %s: +%d / round"
+
+msgid "teklife ekli"
+msgstr "in offer"
+
+msgid "Teklif için sağdaki listeden bir parti seç, sonra vermek istediğin bakanlıklara dokun."
+msgstr "To make an offer, pick a party from the list on the right, then tap the ministries you want to give."
+
+msgid "%d bakanlık seçili"
+msgstr "%d ministries selected"
+
+msgid "başkan yardımcılığı + %d bakanlık · +%d / tur"
+msgstr "vice presidency + %d ministries · +%d / round"
+
+msgid "Makamları ver"
+msgstr "Give posts"
+
+msgid "Teklif gönder"
+msgstr "Send offer"
+
+msgid "%s protokolünde"
+msgstr "in the %s protocol"
+
+msgid "aday · %d ortak"
+msgstr "candidate · %d partners"
+
+msgid "güç"
+msgstr "strength"
+
+msgid "Geri çek"
+msgstr "Withdraw"
+
+msgid "Teklif bekliyor"
+msgstr "Offer pending"
+
+msgid "Adayın"
+msgstr "Your candidate"
+
+msgid "Seçili"
+msgstr "Selected"
+
+msgid "Teklif et"
+msgstr "Offer"
+
+msgid "Kapalı"
+msgstr "Closed"
+
+msgid "Henüz teklif yok. Sen de partilere teklif gönderebilirsin."
+msgstr "No offers yet. You can send offers to parties too."
+
+msgid "TEKLİF"
+msgstr "OFFER"
+
+msgid "protokol gücü %s"
+msgstr "protocol strength %s"
+
+msgid "Başkan yardımcılığı"
+msgstr "Vice presidency"
+
+msgid "+%d / tur"
+msgstr "+%d / round"
+
+msgid "Reddet"
+msgstr "Decline"
+
+msgid "Kabul et"
+msgstr "Accept"
+
+msgid "elinde"
+msgstr "held"
+
+msgid "ortakta"
+msgstr "with partner"
+
+msgid "teklifte"
+msgstr "offered"
+
+msgid "sahibinde"
+msgstr "with owner"

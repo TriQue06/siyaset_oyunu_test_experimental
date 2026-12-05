@@ -47,12 +47,12 @@ func _initialize() -> void:
 		}
 	cm.init_game()
 	cm.turn_order = [1, 2, 3, 4, 5, 6]
-	# 1, 2 ve 6 aday; 3 -> 1, 4 -> 2 destek; 5 tarafsız.
-	cm.endorsements = {3: 1, 4: 2, 5: -1}
+	# 0.0.377: 3 -> 1, 4 -> 2 protokol ortağı; 5 ve 6 kendi adayı.
+	cm.protocols = {1: {"members": {3: []}, "offers": {}, "declined": {}}, 2: {"members": {4: []}, "offers": {}, "declined": {}}}
 	cm._hold_election(1, false)
 	cm.election_night_mode = "full"
 	_check(not cm.presidential_night.is_empty(), "ilk seçimde başkanlık gecesi verisi yok")
-	_check((cm.presidential_night.get("candidates", []) as Array).size() == 3, "aday sayısı 3 olmalı")
+	_check((cm.presidential_night.get("candidates", []) as Array).size() == 4, "aday sayısı 4 olmalı")
 	print("başkanlık sonucu: ", cm.presidential_night.get("result", {}), " finalist: ", cm.finalists, " başkan: ", cm.president)
 
 	var out := OS.get_user_data_dir()
@@ -99,7 +99,7 @@ func _initialize() -> void:
 	if cm.finalists.is_empty():
 		cm.president = -1
 		cm.finalists = [1, 2]
-	cm.endorsements = {3: 1, 4: 2, 5: 2, 6: -1}
+	cm.protocols = {1: {"members": {3: []}, "offers": {}, "declined": {}}, 2: {"members": {4: [], 5: []}, "offers": {}, "declined": {}}}
 	cm._count_presidential()
 	cm.election_night_mode = "runoff"
 	var runoff: Node = (load("res://scenes/ElectionResults.tscn") as PackedScene).instantiate()

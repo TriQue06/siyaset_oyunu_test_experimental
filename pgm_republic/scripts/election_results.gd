@@ -963,6 +963,8 @@ var _pres_order: Array = []
 ## aday -> [{"color", "icon", "name"}] destekleyen partiler
 var _pres_endorsers: Dictionary = {}
 var _pres_web: Array = []
+## Partinin başkanlık oyu çarpanı (büyük partiler biraz daha çok alır).
+var _pres_boost: Dictionary = {}
 
 func _prepare_pres() -> void:
 	if not _has_pres:
@@ -975,6 +977,9 @@ func _prepare_pres() -> void:
 		for c in transfer[pid]:
 			row[int(c)] = float(transfer[pid][c])
 		_pres_transfer[int(pid)] = row
+	var boost: Dictionary = _pres.get("boost", {})
+	for pid in boost:
+		_pres_boost[int(pid)] = float(boost[pid])
 	var shares: Dictionary = CardManager.last_vote_shares
 	var vote := func(pid) -> float: return float(shares.get(pid, shares.get(str(pid), 0.0)))
 	_pres_order = _pres_cands.duplicate()
@@ -1026,7 +1031,7 @@ func _cand_shares(shares: Dictionary) -> Dictionary:
 		var row: Dictionary = _pres_transfer.get(int(pid), {})
 		for c in row:
 			if out.has(c):
-				var v := float(shares[pid]) * float(row[c])
+				var v := float(shares[pid]) * float(row[c]) * float(_pres_boost.get(int(pid), 1.0))
 				out[c] = float(out[c]) + v
 				total += v
 	if total > 0.0:

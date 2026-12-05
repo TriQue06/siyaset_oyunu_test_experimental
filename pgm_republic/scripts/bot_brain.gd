@@ -42,8 +42,9 @@ const EARLY_TREND_WEIGHT := 0.25
 const EARLY_TREND_CAP := 4.0
 ## Koalisyon ortağı, sandalye payına düşen makam puanının en az bu oranını ister.
 const COALITION_FAIR_SHARE := 0.75
-## Ortak olacak parti en az bu kadar makam puanı ister (1 bakanlık yetmez).
-const COALITION_MIN_POINTS := 2
+## Ortak olacak parti en az bu kadar makam puanı ister: otomatik başbakan
+## yardımcılığına (2) ek en az bir bakanlık (0.0.374).
+const COALITION_MIN_POINTS := 3
 ## Hükümete alınmayan bot, azınlık hükümetine ancak bu mesafeden yakınsa güvenoyu verir.
 const MINORITY_TRUST_DISTANCE := 1.0
 
@@ -1273,9 +1274,7 @@ static func _coalition_offer_vote(bot: int) -> int:
 			offered += GovernmentPresets.post_points(String(post))
 	for peer_id in GovernmentManager.proposal_partner_ids():
 		gov_seats += float(GovernmentManager.seats_of(peer_id))
-	var total_points := 0
-	for post in GovernmentPresets.POSTS:
-		total_points += int(post["points"])
+	var total_points := GovernmentPresets.total_points(GovernmentManager.proposal_partner_ids().size())
 	var share: float = float(GovernmentManager.seats_of(bot)) / maxf(1.0, gov_seats)
 	# Hakkının en az COALITION_FAIR_SHARE'i teklif edilmeli; küçük ortak bile
 	# sembolik bir bakanlıkla yetinmez (en az COALITION_MIN_POINTS puan).
@@ -1384,9 +1383,7 @@ static func build_government(bot: int) -> Dictionary:
 		assignments[post["id"]] = bot
 	if partners.is_empty():
 		return assignments
-	var total_points := 0
-	for post in GovernmentPresets.POSTS:
-		total_points += int(post["points"])
+	var total_points := GovernmentPresets.total_points(partners.size())
 	var required := {}
 	var given := {}
 	for peer_id in partners:
@@ -1397,7 +1394,8 @@ static func build_government(bot: int) -> Dictionary:
 		var refused := GovernmentManager.coalition_refused_offer(CardManager.party_of(bot), int(peer_id))
 		if refused > 0:
 			required[peer_id] = maxf(float(required[peer_id]), float(refused + 1))
-		given[peer_id] = 0
+		# Ortak başbakan yardımcılığını otomatik alır (0.0.374).
+		given[peer_id] = GovernmentPresets.DEPUTY_PM_POINTS
 	var posts: Array = []
 	for post in GovernmentPresets.POSTS:
 		if post["id"] != GovernmentPresets.POST_PM:
@@ -1421,4 +1419,6 @@ static func build_government(bot: int) -> Dictionary:
 			break  # herkes hakkını aldı: kalan makamlar kurana
 		assignments[post["id"]] = pick
 		given[pick] = int(given[pick]) + int(post["points"])
+	for peer_id in partners:
+		assignments[GovernmentPresets.deputy_key(int(peer_id))] = int(peer_id)
 	return assignments

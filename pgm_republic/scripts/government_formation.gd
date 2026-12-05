@@ -1,28 +1,26 @@
 extends Control
-## HÜKÜMET KURMA EKRANI (0.0.277, konsept C "pazarlık kartları"): görevi alan
-## oyuncuda açılır; diğerleri GameScreen'de "Hükümet kuruluyor" perdesini görür.
-## TEK EKRAN, adım yok:
-##   - Üstte meclis NOKTA ŞERİDİ: ortakların sandalyeleri renkli, ortadaki
-##     çizgi salt çoğunluk; yanda toplam ve "Çoğunluk var / yok" rozeti.
-##   - Ortada PARTİ KARTLARI: dokununca ortak olur (kart kalkar, renkli
-##     çerçeve alır), tekrar dokununca çıkar. Görevli parti çıkarılamaz.
-##   - Altta dokuz GÖREV KARTI: dokundukça görev ortaklar arasında sırayla
-##     döner; kartın alt şeridi atanan partinin rengi. Başbakanlık kimdeyse
-##     ANA İKTİDAR PARTİSİ odur.
-##   - Sağ altta ortakların PUAN PAYLARI ve "Teklifi sun".
-## Arayüz tamamen kodla kurulur (sahne yalnız kök düğüm). Ölçüler konseptin
-## 1280×720 ekranındaki pikselleri (konseptler/hukumet_kurma_konseptleri.html).
+## HÜKÜMET KURMA EKRANI (0.0.374): görevi alan oyuncuda açılır; diğerleri
+## GameScreen'de "Hükümet kuruluyor" perdesini görür. TEK EKRAN, adım yok:
+##   - Sol üstte MECLİS: oyun içindeki meclis diyagramının kendisi
+##     (ParliamentDiagram). Ortakların sandalyeleri önce ve tam renkli, öteki
+##     partiler soluk; yayın ortasındaki çizgi salt çoğunluk.
+##   - Sağ üstte PARTİLER: her satırda pul, ad, sandalye, görevli partiye
+##     ideolojik yakınlık ve seçmen dağılımı çubuğu (sekiz grup rengi).
+##     Liste yakınlığa ya da sandalyeye göre sıralanır; satıra dokununca parti
+##     ortak olur / çıkar. Ortaklar kendiliğinden Başbakan Yardımcısıdır.
+##   - Altta GÖREV KARTLARI (Başbakanlık + dokuz bakanlık): dokundukça görev
+##     ortaklar arasında sırayla döner. Başbakanlık kimdeyse ANA İKTİDAR
+##     PARTİSİ odur.
+##   - Sağ altta ortakların HER TUR alacağı puan ve "Teklifi sun".
+## Arayüz tamamen kodla kurulur (sahne yalnız kök düğüm).
 
 const CREAM := Color("FFF6E0")
 const MINT := Color("D8EFE2")
 const MUTED2 := Color("9A9082")
 const FELT_INK := Color("0B3A28")
-const CARD_W := 190.0
-const CARD_H := 184.0
-## Ortak kartın kalkma payı ve el şeridinin yüksekliği.
-const CARD_LIFT := 14.0
-const HAND_H := 196.0
-const HAND_GAP := 16.0
+const ROW_H := 54.0
+## Ortak olmayan partilerin diyagramdaki solukluğu (SLOT rengine doğru).
+const FADE := 0.72
 
 ## Görev simgeleri (24×24 çizgi SVG; beyaz çizilip boyanır).
 const ICON_PATHS := {
@@ -41,31 +39,36 @@ const ICON_PATHS := {
 }
 ## Görev kartındaki kısa ad (dar kart).
 const SHORT_TITLES := {
-	"pm": "Başbakanlık", "deputy_pm": "Başbakan Yardımcılığı", "ministry_interior": "İçişleri",
+	"pm": "Başbakanlık", "ministry_interior": "İçişleri",
 	"ministry_foreign": "Dışişleri", "ministry_finance": "Maliye", "ministry_justice": "Adalet",
 	"ministry_education": "Milli Eğitim", "ministry_health": "Sağlık", "ministry_defense": "Milli Savunma",
 	"ministry_agriculture": "Tarım", "ministry_labor": "Çalışma",
 }
+const SORT_CLOSENESS := "closeness"
+const SORT_SEATS := "seats"
 
 ## Hükümete girecek partiler (peer_id); ilki her zaman görevli parti.
 var _partners: Array = []
-## post_id -> peer_id
+## post_id -> peer_id (yalnız Başbakanlık ve bakanlıklar; yardımcılar teklifte eklenir)
 var _assignments: Dictionary = {}
+var _sort_mode := SORT_SEATS
 
 var _timer_label: Label
 var _tries_box: HBoxContainer
 var _return_button: Button
 var _return_armed := false
 var _seat_total: Label
-var _seat_of: Label
 var _majority_tag: Label
-var _strip: SeatStrip
-var _hand: HBoxContainer
+var _diagram: ParliamentDiagram
+var _majority_mark: MajorityMark
+var _list: VBoxContainer
+var _sort_buttons: Dictionary = {}
 var _slots: HBoxContainer
 var _shares: VBoxContainer
 var _propose_button: Button
 var _last_shown_second: int = -1
 var _icon_cache: Dictionary = {}
+var _group_cache: Dictionary = {}
 
 func _ready() -> void:
 	AudioManager.play_game_music()
@@ -103,14 +106,14 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 12)
 	margin.add_child(column)
 	column.add_child(_build_top())
-	column.add_child(_build_track())
-	_hand = HBoxContainer.new()
-	_hand.alignment = BoxContainer.ALIGNMENT_CENTER
-	_hand.add_theme_constant_override("separation", int(HAND_GAP))
-	_hand.custom_minimum_size.y = HAND_H
-	column.add_child(_hand)
+	var upper := HBoxContainer.new()
+	upper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	upper.add_theme_constant_override("separation", 16)
+	column.add_child(upper)
+	upper.add_child(_build_chamber())
+	upper.add_child(_build_parties())
 	var lower := HBoxContainer.new()
-	lower.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lower.custom_minimum_size.y = 200
 	lower.add_theme_constant_override("separation", 16)
 	column.add_child(lower)
 	lower.add_child(_build_cabinet())
@@ -169,57 +172,125 @@ func _build_top() -> Control:
 	row.add_child(menu_gap)
 	return row
 
-## Meclis nokta şeridi.
-func _build_track() -> Control:
-	var board := _board(14, 20)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	board.add_child(row)
-	var numbers := VBoxContainer.new()
-	numbers.alignment = BoxContainer.ALIGNMENT_CENTER
-	numbers.add_theme_constant_override("separation", 0)
-	numbers.custom_minimum_size.x = 64
-	row.add_child(numbers)
-	_seat_total = UiTheme.mono_label("", 40, UiTheme.TEXT, true)
-	numbers.add_child(_seat_total)
-	_seat_of = _small("", UiTheme.TEXT_MUTED, 11)
-	numbers.add_child(_seat_of)
-	_strip = SeatStrip.new()
-	_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_strip.custom_minimum_size.y = 96
-	row.add_child(_strip)
+## MECLİS: oyun içindeki diyagram + salt çoğunluk çizgisi.
+func _build_chamber() -> Control:
+	var board := _board(14, 18)
+	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	board.add_child(box)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	box.add_child(head)
+	var section := _section(L.t("Meclis"))
+	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(section)
+	_seat_total = UiTheme.mono_label("", 22, UiTheme.TEXT, true)
+	_seat_total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_seat_total)
 	_majority_tag = _tag("", UiTheme.GREEN_DARK, Color.WHITE)
 	_majority_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_majority_tag)
+	head.add_child(_majority_tag)
+	var holder := MarginContainer.new()
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	holder.add_theme_constant_override("margin_top", 26)
+	box.add_child(holder)
+	_diagram = ParliamentDiagram.new()
+	_diagram.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_diagram.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	holder.add_child(_diagram)
+	_majority_mark = MajorityMark.new()
+	_majority_mark.diagram = _diagram
+	_majority_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Çizgi kendi katmanında, diyagramın üstünde; diyagram yeniden
+	# boyutlanınca o da yeniden çizilir.
+	holder.add_child(_majority_mark)
+	_diagram.resized.connect(_majority_mark.queue_redraw)
+	return board
+
+## PARTİLER: sıralama düğmeleri, satırlar, grup renk açıklaması.
+func _build_parties() -> Control:
+	var board := _board(14, 16)
+	board.custom_minimum_size.x = 540
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	board.add_child(box)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	box.add_child(head)
+	var section := _section(L.t("Partiler"))
+	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(section)
+	var sort_label := _small(L.t("Sırala:"), UiTheme.TEXT_MUTED, 12)
+	sort_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(sort_label)
+	for mode in [SORT_CLOSENESS, SORT_SEATS]:
+		var button := Button.new()
+		button.text = L.t("Yakınlık") if mode == SORT_CLOSENESS else L.t("Sandalye")
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(0, 30)
+		button.add_theme_font_size_override("font_size", 13)
+		button.pressed.connect(_on_sort_pressed.bind(mode))
+		head.add_child(button)
+		_sort_buttons[mode] = button
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 6)
+	scroll.add_child(_list)
+	var legend := HFlowContainer.new()
+	legend.add_theme_constant_override("h_separation", 10)
+	legend.add_theme_constant_override("v_separation", 2)
+	box.add_child(legend)
+	for group in VoterGroups.GROUP_IDS:
+		var item := HBoxContainer.new()
+		item.add_theme_constant_override("separation", 4)
+		var dot := Panel.new()
+		dot.custom_minimum_size = Vector2(10, 10)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var dot_style := BoardBox.new()
+		dot_style.fill = VoterGroups.color(String(group))
+		dot_style.set_radius(5)
+		dot.add_theme_stylebox_override("panel", dot_style)
+		item.add_child(dot)
+		item.add_child(_small(VoterGroups.title(String(group)), UiTheme.TEXT_MUTED, 11))
+		legend.add_child(item)
 	return board
 
 func _build_cabinet() -> Control:
-	var board := _board(14, 16)
+	var board := _board(12, 14)
 	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 8)
 	board.add_child(box)
 	box.add_child(_section(L.t("Kabine"), L.t("göreve dokun: ortaklar arasında sırayla döner")))
 	_slots = HBoxContainer.new()
-	_slots.add_theme_constant_override("separation", 9)
+	_slots.add_theme_constant_override("separation", 8)
 	_slots.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_slots)
 	return board
 
 func _build_shares() -> Control:
-	var board := _board(16, 16)
-	board.custom_minimum_size.x = 250
+	var board := _board(12, 16)
+	board.custom_minimum_size.x = 300
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 6)
 	board.add_child(box)
-	box.add_child(_section(L.t("Paylar")))
+	box.add_child(_section(L.t("Tur puanı"), L.t("her tur başında")))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
 	_shares = VBoxContainer.new()
-	_shares.add_theme_constant_override("separation", 10)
-	_shares.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(_shares)
+	_shares.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shares.add_theme_constant_override("separation", 4)
+	scroll.add_child(_shares)
 	_propose_button = Button.new()
 	_propose_button.text = L.t("Kabineyi kur") if CardManager.president != -1 else L.t("Teklifi sun")
-	_propose_button.custom_minimum_size.y = 46
+	_propose_button.custom_minimum_size.y = 42
 	_propose_button.add_theme_font_size_override("font_size", 18)
 	UiSkin.skin_color_button(_propose_button, UiTheme.GREEN_DARK)
 	_propose_button.pressed.connect(_on_propose_pressed)
@@ -228,15 +299,11 @@ func _build_shares() -> Control:
 
 # --- Tazeleme -----------------------------------------------------------------
 
-func _rebuild() -> void:
-	_refresh()
-
 func _refresh() -> void:
 	var seats := _coalition_seats()
 	var total := GovernmentManager.total_seats()
 	var has_majority := seats * 2 > total
-	_seat_total.text = str(seats)
-	_seat_of.text = "/ %d" % total
+	_seat_total.text = "%d / %d" % [seats, total]
 	_majority_tag.text = L.t("Başkanlık") if CardManager.president != -1 else (L.t("Çoğunluk var") if has_majority else L.t("Çoğunluk yok"))
 	_majority_tag.add_theme_stylebox_override("normal", _tag_style(UiTheme.GREEN_DARK if has_majority else Color("F3D7D2"),
 		UiTheme.GREEN_DARK.darkened(0.3) if has_majority else Color(0, 0, 0, 0)))
@@ -244,8 +311,8 @@ func _refresh() -> void:
 	_return_button.visible = CardManager.president == -1
 	_tries_box.visible = CardManager.president == -1
 	_refresh_tries()
-	_refresh_strip(total)
-	_refresh_hand()
+	_refresh_diagram(total)
+	_refresh_list()
 	_refresh_slots()
 	_refresh_shares()
 
@@ -273,106 +340,172 @@ func _refresh_tries() -> void:
 		dot.add_theme_stylebox_override("panel", style)
 		_tries_box.add_child(dot)
 
-## Sandalyeler: önce ortaklar (seçilme sırasıyla), sonra diğerleri boş yuva.
-func _refresh_strip(total: int) -> void:
-	var colors: Array = []
+## Diyagram: önce ortaklar (seçilme sırasıyla, tam renk), sonra öteki
+## partiler (sandalyeye göre, soluk), en sonda kimsenin olmayan koltuklar.
+func _refresh_diagram(total: int) -> void:
+	var entries: Array = []
+	var used := 0
 	for peer_id in _partners:
-		var color := _party_color(peer_id)
-		for i in GovernmentManager.seats_of(peer_id):
-			colors.append(color)
-	while colors.size() < total:
-		colors.append(UiTheme.SLOT)
-	_strip.colors = colors
-	_strip.majority = total / 2 + 1
-	_strip.label = L.t("çoğunluk %d") % (total / 2 + 1)
-	_strip.queue_redraw()
+		var seats := GovernmentManager.seats_of(peer_id)
+		entries.append({"seats": seats, "color": _party_color(peer_id)})
+		used += seats
+	var others: Array = GovernmentManager.seated_party_ids().filter(func(p): return not _partners.has(int(p)))
+	others.sort_custom(func(a, b): return GovernmentManager.seats_of(a) > GovernmentManager.seats_of(b))
+	for peer_id in others:
+		var seats := GovernmentManager.seats_of(int(peer_id))
+		entries.append({"seats": seats, "color": _party_color(int(peer_id)).lerp(UiTheme.SLOT, FADE)})
+		used += seats
+	if used < total:
+		entries.append({"seats": total - used, "color": UiTheme.SLOT})
+	_diagram.set_results(entries)
+	# Ortadaki levha meclisin tamamını değil koalisyonun sandalyesini gösterir.
+	_diagram._count_label.text = str(_coalition_seats())
+	_diagram._place_count_plate()
+	_majority_mark.label = L.t("çoğunluk %d") % (total / 2 + 1)
+	_majority_mark.reached = _coalition_seats() * 2 > total
+	_majority_mark.queue_redraw()
 
-func _hand_order() -> Array:
+func _party_ids() -> Array:
 	var ids: Array = CardManager._group_profiles().keys() if CardManager.president != -1 else GovernmentManager.seated_party_ids()
-	ids.sort_custom(func(a, b): return GovernmentManager.seats_of(a) > GovernmentManager.seats_of(b))
-	return ids
+	return ids.duplicate()
 
-func _refresh_hand() -> void:
-	_clear(_hand)
-	var ids := _hand_order()
-	var available := 1236.0 - HAND_GAP * float(maxi(0, ids.size() - 1))
-	var width := minf(CARD_W, available / float(maxi(1, ids.size())))
-	for peer_id in ids:
-		_hand.add_child(_party_card(int(peer_id), width))
+## Görevli parti hep başta; ötekiler seçilen ölçüte göre.
+func _list_order() -> Array:
+	var mandate := int(_partners[0])
+	var ids: Array = _party_ids().filter(func(p): return int(p) != mandate)
+	if _sort_mode == SORT_CLOSENESS:
+		ids.sort_custom(func(a, b):
+			var ca := CardManager.group_closeness(mandate, int(a))
+			var cb := CardManager.group_closeness(mandate, int(b))
+			if is_equal_approx(ca, cb):
+				return GovernmentManager.seats_of(a) > GovernmentManager.seats_of(b)
+			return ca > cb)
+	else:
+		ids.sort_custom(func(a, b): return GovernmentManager.seats_of(a) > GovernmentManager.seats_of(b))
+	return [mandate] + ids
 
-## PARTİ KARTI: renkli bant, bandın üstüne oturan pul, ad, sandalye ve lider.
-func _party_card(peer_id: int, width: float) -> Control:
+func _refresh_list() -> void:
+	for mode in _sort_buttons.keys():
+		var button: Button = _sort_buttons[mode]
+		UiSkin.skin_color_button(button, UiTheme.TEAL if mode == _sort_mode else UiTheme.PANEL_LIGHT.darkened(0.25))
+	_clear(_list)
+	for peer_id in _list_order():
+		_list.add_child(_party_row(int(peer_id)))
+
+## PARTİ SATIRI: pul, ad + lider, seçmen dağılımı, yakınlık, sandalye, durum.
+func _party_row(peer_id: int) -> Control:
 	var party: Dictionary = PartyManager.data_of(peer_id)
 	var color := _party_color(peer_id)
-	var is_mandate: bool = peer_id == _partners[0]
-	var is_in: bool = _partners.has(peer_id)
-	var slot := Control.new()
-	slot.custom_minimum_size = Vector2(width, HAND_H)
-	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var card := Button.new()
-	card.focus_mode = Control.FOCUS_NONE
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-		card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	card.position = Vector2(0, HAND_H - CARD_H - (CARD_LIFT if is_in else 0.0))
-	card.size = Vector2(width, CARD_H)
-	if not is_mandate:
-		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		card.pressed.connect(_on_partner_toggled.bind(peer_id))
-	slot.add_child(card)
-	# Pasif kartın rengi solgun (konsept: saturate .55).
-	var band_color := color if is_in else color.lerp(Color(color.get_luminance(), color.get_luminance(), color.get_luminance()), 0.45)
+	var mandate := int(_partners[0])
+	var is_mandate := peer_id == mandate
+	var is_in := _partners.has(peer_id)
+	var row := Button.new()
+	row.focus_mode = Control.FOCUS_NONE
+	row.custom_minimum_size = Vector2(0, ROW_H)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var face := BoardBox.new()
-	face.fill = UiTheme.PANEL_DARK
-	face.set_radius(16)
-	face.lips = [[5.0, color.lerp(Color.BLACK, 0.4) if is_in else UiTheme.CARD_LIP]]
-	face.shadow_color = Color(0, 0, 0, 0.3 if is_in else 0.25)
-	face.shadow_offset = Vector2(0, 16 if is_in else 10)
-	face.shadow_size = 11 if is_in else 8
-	card.add_child(_layer(face, Rect2(0, 0, width, CARD_H)))
-	var band := BoardBox.new()
-	band.fill = band_color
-	band.radius_tl = 16
-	band.radius_tr = 16
-	band.radius_bl = 0
-	band.radius_br = 0
-	card.add_child(_layer(band, Rect2(0, 0, width, 54)))
-	var ring := BoardBox.new()
-	ring.draw_fill = false
-	ring.set_radius(16)
-	ring.rings = [[0.0, 4.0 if is_in else 2.0, color if is_in else UiTheme.PANEL_LIGHT]]
-	card.add_child(_layer(ring, Rect2(0, 0, width, CARD_H)))
-	# Pulun çevresinde krem halka.
-	var halo := BoardBox.new()
-	halo.fill = UiTheme.PANEL_DARK
-	halo.set_radius(35)
-	card.add_child(_layer(halo, Rect2(width * 0.5 - 35, 16, 70, 70)))
-	var pawn := PartyBadge.build(party, Vector2(62, 62), 128)
-	pawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pawn.position = Vector2(width * 0.5 - 31, 20)
-	card.add_child(pawn)
-	var texts := VBoxContainer.new()
-	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texts.position = Vector2(8, 92)
-	texts.size = Vector2(width - 16, CARD_H - 100)
-	texts.add_theme_constant_override("separation", 2)
-	card.add_child(texts)
-	var name_label := UiTheme.mono_label(String(party.get("name", "?")), 19, UiTheme.TEXT, true)
-	var seats_label := UiTheme.mono_label(str(GovernmentManager.seats_of(peer_id)), 30, UiTheme.TEXT, true)
-	var leader_label := _small(PoliticianPresets.display_name(peer_id), UiTheme.TEXT_MUTED, 12)
-	for label in [name_label, seats_label, leader_label]:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.clip_text = true
-		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		texts.add_child(label)
+	face.set_radius(12)
 	if is_in:
-		var corner := _tag(L.t("Görevli") if is_mandate else L.t("Ortak"),
-			UiTheme.TEAL if is_mandate else UiTheme.GREEN_DARK, Color.WHITE)
-		corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(corner)
-		corner.reset_size()
-		corner.position = Vector2(width - 10 - corner.get_combined_minimum_size().x, 10)
-	return slot
+		face.fill = color.lerp(UiTheme.PANEL_DARK, 0.82)
+		face.rings = [[0.0, 3.0, color]]
+		face.lips = [[4.0, color.darkened(0.35)]]
+	else:
+		face.fill = UiTheme.PANEL_DARK
+		face.rings = [[0.0, 2.0, UiTheme.PANEL_LIGHT]]
+		face.lips = [[4.0, UiTheme.CARD_LIP]]
+	for state in ["normal", "focus", "disabled"]:
+		row.add_theme_stylebox_override(state, face)
+	var hover := face.copy()
+	hover.fill = face.fill.lightened(0.3)
+	row.add_theme_stylebox_override("hover", hover)
+	var pressed := face.copy()
+	pressed.offset_y = 2
+	row.add_theme_stylebox_override("pressed", pressed)
+	row.add_theme_stylebox_override("hover_pressed", pressed)
+	if not is_mandate:
+		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		row.pressed.connect(_on_partner_toggled.bind(peer_id))
+	var inner := HBoxContainer.new()
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inner.offset_left = 10
+	inner.offset_right = -10
+	inner.offset_top = 6
+	inner.offset_bottom = -9
+	inner.add_theme_constant_override("separation", 10)
+	row.add_child(inner)
+	var pawn := PartyBadge.build(party, Vector2(36, 36), 96)
+	pawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pawn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	inner.add_child(pawn)
+	var middle := VBoxContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	middle.alignment = BoxContainer.ALIGNMENT_CENTER
+	middle.add_theme_constant_override("separation", 3)
+	inner.add_child(middle)
+	var name_row := HBoxContainer.new()
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.add_theme_constant_override("separation", 8)
+	middle.add_child(name_row)
+	var name_label := UiTheme.mono_label(String(party.get("name", "?")), 16, UiTheme.TEXT, true)
+	name_label.clip_text = true
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.custom_minimum_size.x = 1
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.add_child(name_label)
+	if not is_mandate:
+		var closeness := CardManager.group_closeness(mandate, peer_id)
+		var near := _small(L.t("yakınlık %s") % VoterGroups.percent_text(closeness * 100.0), _closeness_color(closeness), 12)
+		near.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name_row.add_child(near)
+	var bar := GroupBar.new()
+	bar.totals = _groups_of(peer_id)
+	bar.custom_minimum_size = Vector2(1, 12)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.add_child(bar)
+	var seats_box := VBoxContainer.new()
+	seats_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seats_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	seats_box.add_theme_constant_override("separation", -4)
+	seats_box.custom_minimum_size.x = 50
+	inner.add_child(seats_box)
+	var seats_label := UiTheme.mono_label(str(GovernmentManager.seats_of(peer_id)), 22, UiTheme.TEXT, true)
+	var seats_unit := _small(L.t("sandalye"), UiTheme.TEXT_MUTED, 10)
+	for label in [seats_label, seats_unit]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seats_box.add_child(label)
+	var state_box := CenterContainer.new()
+	state_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	state_box.custom_minimum_size.x = 96
+	inner.add_child(state_box)
+	var tag: Label
+	if is_mandate:
+		tag = _tag(L.t("Görevli"), UiTheme.TEAL, Color.WHITE)
+	elif is_in:
+		tag = _tag(_deputy_title(), UiTheme.GREEN_DARK, Color.WHITE)
+	else:
+		tag = _tag(L.t("Ortak yap"), UiTheme.PANEL_LIGHT, UiTheme.TEXT_MUTED)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	state_box.add_child(tag)
+	return row
+
+func _deputy_title() -> String:
+	return L.t("Bşk. Yrd.") if CardManager.president != -1 else L.t("Başb. Yrd.")
+
+func _closeness_color(closeness: float) -> Color:
+	if closeness >= 0.66:
+		return UiTheme.GREEN_DARK
+	if closeness >= 0.4:
+		return UiTheme.GOLD_DIM
+	return UiTheme.CRISIS
+
+func _groups_of(peer_id: int) -> Dictionary:
+	if not _group_cache.has(peer_id):
+		_group_cache[peer_id] = CardManager.voter_group_totals(peer_id)
+	return _group_cache[peer_id]
 
 ## GÖREV KARTLARI: simge, kısa ad, atanan partinin pulu, puan, alt renk şeridi.
 func _refresh_slots() -> void:
@@ -385,7 +518,6 @@ func _refresh_slots() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.clip_contents = true
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.size_flags_stretch_ratio = 1.0
 		button.custom_minimum_size.x = 1
 		var face := BoardBox.new()
 		face.set_radius(12)
@@ -431,21 +563,21 @@ func _refresh_slots() -> void:
 		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		box.offset_left = 4
 		box.offset_right = -4
-		box.offset_top = 10
+		box.offset_top = 8
 		box.offset_bottom = -12
-		box.add_theme_constant_override("separation", 6)
+		box.add_theme_constant_override("separation", 4)
 		button.add_child(box)
-		var icon := _icon(post_id, 26, UiTheme.GOLD_DIM if is_pm else UiTheme.TEAL, 2.2)
+		var icon := _icon(post_id, 24, UiTheme.GOLD_DIM if is_pm else UiTheme.TEAL, 2.2)
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(icon)
-		var title := UiTheme.mono_label(GovernmentPresets.post_title(post_id) if CardManager.president != -1 and post_id in [GovernmentPresets.POST_PM, GovernmentPresets.POST_DEPUTY_PM] else L.t(String(SHORT_TITLES.get(post_id, GovernmentPresets.post_title(post_id)))), 13, UiTheme.TEXT, true)
+		var title := UiTheme.mono_label(GovernmentPresets.post_title(post_id) if CardManager.president != -1 and is_pm else L.t(String(SHORT_TITLES.get(post_id, GovernmentPresets.post_title(post_id)))), 12, UiTheme.TEXT, true)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		title.custom_minimum_size = Vector2(1, 32)
+		title.custom_minimum_size = Vector2(1, 30)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(title)
-		var pawn := PartyBadge.build(PartyManager.data_of(peer_id), Vector2(32, 32), 64)
+		var pawn := PartyBadge.build(PartyManager.data_of(peer_id), Vector2(30, 30), 64)
 		pawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pawn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(pawn)
@@ -454,28 +586,71 @@ func _refresh_slots() -> void:
 		points.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(points)
 
+## Teklifte gönderilecek tam kabine: görevler + her ortağa Başbakan
+## Yardımcılığı (Başbakanlığı tutan parti dışında).
+func _full_assignments() -> Dictionary:
+	var full := _assignments.duplicate()
+	for peer_id in _partners:
+		full[GovernmentPresets.deputy_key(int(peer_id))] = int(peer_id)
+	return GovernmentPresets.with_deputies(full)
+
+## Her ortağın tur başı puanı ve dökümü (Başbakanlık / bakanlık / yardımcılık).
 func _refresh_shares() -> void:
 	_clear(_shares)
-	var points: Dictionary = {}
-	for post_id in _assignments.keys():
-		var peer_id := int(_assignments[post_id])
-		points[peer_id] = int(points.get(peer_id, 0)) + GovernmentPresets.post_points(post_id)
+	var full := _full_assignments()
 	for peer_id in _partners:
+		var points := 0
+		var ministries := 0
+		var is_head := false
+		var is_deputy := false
+		for post_id in full.keys():
+			if int(full[post_id]) != int(peer_id):
+				continue
+			points += GovernmentPresets.post_points(String(post_id))
+			if String(post_id) == GovernmentPresets.POST_PM:
+				is_head = true
+			elif GovernmentPresets.is_deputy(String(post_id)):
+				is_deputy = true
+			else:
+				ministries += 1
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		_shares.add_child(row)
 		var pawn := PartyBadge.build(PartyManager.data_of(peer_id), Vector2(26, 26), 64)
 		pawn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(pawn)
-		var name_label := UiTheme.mono_label(String(PartyManager.data_of(peer_id).get("name", "?")), 15, UiTheme.TEXT, true)
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var texts := VBoxContainer.new()
+		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		texts.add_theme_constant_override("separation", -2)
+		row.add_child(texts)
+		var name_label := UiTheme.mono_label(String(PartyManager.data_of(peer_id).get("name", "?")), 14, UiTheme.TEXT, true)
 		name_label.clip_text = true
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_label.custom_minimum_size.x = 1
-		row.add_child(name_label)
-		row.add_child(UiTheme.mono_label(str(int(points.get(peer_id, 0))), 20, UiTheme.TEXT, true))
+		texts.add_child(name_label)
+		var parts: Array = []
+		if is_head:
+			parts.append(GovernmentPresets.post_title(GovernmentPresets.POST_PM))
+		if is_deputy:
+			parts.append(_deputy_title())
+		if ministries > 0:
+			parts.append(L.t("1 bakanlık") if ministries == 1 else L.t("%d bakanlık") % ministries)
+		var detail := _small(" · ".join(parts), UiTheme.TEXT_MUTED, 11)
+		detail.clip_text = true
+		detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		detail.custom_minimum_size.x = 1
+		texts.add_child(detail)
+		var value := UiTheme.mono_label("+%d" % points, 20, UiTheme.TEXT, true)
+		value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(value)
 
 # --- Etkileşim ------------------------------------------------------------------
+
+func _on_sort_pressed(mode: String) -> void:
+	if _sort_mode == mode:
+		return
+	_sort_mode = mode
+	_refresh_list()
 
 func _on_partner_toggled(peer_id: int) -> void:
 	if peer_id == _partners[0]:
@@ -512,7 +687,7 @@ func _on_return_pressed() -> void:
 
 func _on_propose_pressed() -> void:
 	_propose_button.disabled = true
-	GovernmentManager.submit_government_proposal(_assignments)
+	GovernmentManager.submit_government_proposal(_full_assignments())
 	SceneTransition.fade_to_scene("res://scenes/GameScreen.tscn")
 
 # --- Parçalar -------------------------------------------------------------------
@@ -611,33 +786,62 @@ func _clear(node: Node) -> void:
 		node.remove_child(child)
 		child.queue_free()
 
-## MECLİS NOKTA ŞERİDİ: sandalyeler sütun sütun soldan sağa; çoğunluk
-## sandalyesinin sütununda dikey çizgi ve üstünde etiket.
-class SeatStrip extends Control:
-	var colors: Array = []
-	var majority: int = 0
+## SALT ÇOĞUNLUK ÇİZGİSİ: diyagram koltukları açıya göre soldan sağa
+## doldurduğu için çoğunluk sınırı yayın tam ortasıdır. Çizgi yayın üstünden
+## içteki boşluğa iner; üstünde "çoğunluk N" yazar. Ortaklar çoğunluğu
+## geçince çizgi yeşil.
+class MajorityMark extends Control:
+	var diagram: ParliamentDiagram
 	var label: String = ""
-	const GAP := 3.0
-	const LABEL_H := 16.0
+	var reached := false
 
 	func _draw() -> void:
-		var n := colors.size()
-		if n == 0:
+		if diagram == null or diagram.size.x <= 0.0:
 			return
-		var area := Vector2(size.x, size.y - LABEL_H)
-		var rows := clampi(int(round(sqrt(float(n) * area.y / maxf(1.0, area.x)))), 3, 10)
-		var cols := int(ceil(float(n) / rows))
-		var dot := minf((area.x - GAP * (cols - 1)) / cols, (area.y - GAP * (rows - 1)) / rows)
-		var step := dot + GAP
-		var width := step * cols - GAP
-		var height := step * rows - GAP
-		var origin := Vector2((size.x - width) * 0.5, LABEL_H + (area.y - height) * 0.5)
-		for i in n:
-			var p := origin + Vector2(float(i / rows) * step, float(i % rows) * step) + Vector2(dot, dot) * 0.5
-			draw_circle(p, dot * 0.5, colors[i], true, -1.0, true)
-		if majority > 0:
-			var x := origin.x + float((majority - 1) / rows) * step - GAP * 0.5
-			draw_line(Vector2(x, origin.y - 8), Vector2(x, origin.y + height + 8), UiTheme.INK, 3.0, true)
-			var font := UiTheme.body_black()
-			var text_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-			draw_string(font, Vector2(x - text_w * 0.5, 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.TEXT_MUTED)
+		var origin := Vector2(diagram.size.x * 0.5, diagram.size.y * 0.98)
+		var radius := diagram.arc_width() * 0.5
+		var color := UiTheme.GREEN_DARK if reached else UiTheme.INK
+		var top := origin.y - radius - 6.0
+		draw_line(Vector2(origin.x, top), Vector2(origin.x, origin.y - radius * 0.46), color, 3.0, true)
+		var font := UiTheme.body_black()
+		var text_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(font, Vector2(origin.x - text_w * 0.5, top - 6.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, color)
+
+## SEÇMEN DAĞILIMI ÇUBUĞU: partinin bağlı seçmeni gruplara göre (sekiz grup
+## rengi, VoterGroups.GROUP_IDS sırasıyla); yüzdeler ipucunda.
+class GroupBar extends Control:
+	var totals: Dictionary = {}
+
+	func _total() -> float:
+		var sum := 0.0
+		for group in VoterGroups.GROUP_IDS:
+			sum += maxf(0.0, float(totals.get(group, 0.0)))
+		return sum
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		var back := BoardBox.new()
+		back.fill = UiTheme.SLOT
+		back.set_radius(int(size.y * 0.5))
+		draw_style_box(back, rect)
+		var sum := _total()
+		if sum <= 0.0:
+			return
+		var x := 0.0
+		var segments: Array = []
+		for group in VoterGroups.GROUP_IDS:
+			var w := size.x * maxf(0.0, float(totals.get(group, 0.0))) / sum
+			if w <= 0.0:
+				continue
+			segments.append([x, w, VoterGroups.color(String(group))])
+			x += w
+		for i in segments.size():
+			var seg: Array = segments[i]
+			var box := BoardBox.new()
+			box.fill = seg[2]
+			var r := int(size.y * 0.5)
+			box.radius_tl = r if i == 0 else 0
+			box.radius_bl = r if i == 0 else 0
+			box.radius_tr = r if i == segments.size() - 1 else 0
+			box.radius_br = r if i == segments.size() - 1 else 0
+			draw_style_box(box, Rect2(float(seg[0]), 0.0, float(seg[1]), size.y))

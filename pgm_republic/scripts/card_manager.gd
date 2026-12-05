@@ -3337,6 +3337,23 @@ func voter_total(peer_id: int, province_id: String = "") -> float:
 			total += _vb_cell(arr, pi, gi)
 	return total
 
+## Partinin bağlı seçmeninin seçmen gruplarına dağılımı (ülke geneli): grup ->
+## seçmen sayısı (VoterGroups.GROUP_IDS sırasıyla). Koalisyon ekranı gösterir.
+func voter_group_totals(peer_id: int) -> Dictionary:
+	_vb_ensure()
+	var pid := party_of(peer_id)
+	var out := {}
+	for gi in VB_GROUPS:
+		out[String(VoterGroups.GROUP_IDS[gi])] = 0.0
+	if not voter_base.has(pid):
+		return out
+	var arr: PackedFloat32Array = voter_base[pid]
+	for pi in _province_ids.size():
+		for gi in VB_GROUPS:
+			var group := String(VoterGroups.GROUP_IDS[gi])
+			out[group] = float(out[group]) + _vb_cell(arr, pi, gi)
+	return out
+
 ## İldeki seçmenin yüzde kaçı bu partiye bağlı (0..100). Partinin kendi
 ## bildiği değer (anket değil): il panelinde gösterilir.
 func attached_share(peer_id: int, province_id: String) -> float:
@@ -4351,8 +4368,8 @@ func record_axis_positions(step: int = -1) -> void:
 func _finish_round() -> void:
 	_round_end_pending = false
 	_release_secret_news()
-	# Makam puanları TUR SONUNDA DEĞİL, hükümet kurulduğu anda yazılır
-	# (bkz. GovernmentManager.award_formation_scores).
+	# Makam puanları yeni turun BAŞINDA, seçim yoksa yazılır (0.0.374, bkz.
+	# GovernmentManager.award_round_scores).
 	var finished_round := round_number
 	round_number += 1
 
@@ -4433,6 +4450,7 @@ func _finish_round() -> void:
 		_hold_election(finished_round, false)
 	else:
 		_decay_opinion()
+		GovernmentManager.award_round_scores()
 		_cabinet_due_round = round_number
 		_begin_round_turn()
 		_push_state({"type": "round"})

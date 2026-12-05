@@ -2412,5 +2412,17 @@
 "%s, ortağın dosyasını veto etti: %s.": "%s vetoed a partner's file: %s.",
 "Onaylanan: %s.": "Approved: %s.",
 "Reddedilen: %s.": "Rejected: %s.",
-"Çalışma ve Sosyal Güvenlik Bakanlığı": "Ministry of Labour and Social Security"
+"Çalışma ve Sosyal Güvenlik Bakanlığı": "Ministry of Labour and Social Security",
+"Partiler": "Parties",
+"Sırala:": "Sort:",
+"Yakınlık": "Closeness",
+"Sandalye": "Seats",
+"Tur puanı": "Points per round",
+"her tur başında": "at the start of every round",
+"yakınlık %s": "closeness %s",
+"Ortak yap": "Add partner",
+"Bşk. Yrd.": "Vice Pres.",
+"Başb. Yrd.": "Deputy PM",
+"sandalye": "seats",
+"1 bakanlık": "1 ministry"
 }

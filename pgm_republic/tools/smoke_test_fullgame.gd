@@ -58,13 +58,12 @@ func _initialize() -> void:
 		gm._apply_vote(int(voter), gm.VOTE_YES)
 	check("hukumet kuruldu", gm.has_government(), gm.last_resolution_reason)
 	check("bakanlik alan parti hukumette", gm.government_party_ids().has(1), str(gm.government_party_ids()))
-	var expected_human: int = 2 * gp.MINISTRY_POINTS
-	check("tur puani = 2 bakanlik", gm.round_points_of(1) == expected_human, str(gm.round_points_of(1)))
-	check("puan hukumet KURULURKEN yazildi", gm.score_of(1) == expected_human,
-		"puan %d, beklenen %d" % [gm.score_of(1), expected_human])
+	var expected_human: int = 2 * gp.MINISTRY_POINTS + gp.DEPUTY_PM_POINTS
+	check("tur puani = 2 bakanlik + basbakan yardimciligi", gm.round_points_of(1) == expected_human, str(gm.round_points_of(1)))
+	check("0.0.374: kurulusta puan yazilmaz", gm.score_of(1) == 0, "puan %d" % gm.score_of(1))
 	cm._finish_round()
 	cm._finish_round()
-	check("tur sonlari puan EKLEMEZ (tek seferlik)", gm.score_of(1) == expected_human, str(gm.score_of(1)))
+	check("her tur basinda puan yazilir", gm.score_of(1) == 2 * expected_human, str(gm.score_of(1)))
 	var pm_party_points: int = gm.round_points_of(2)
 	check("basbakanlik + kalan gorevler daha fazla", pm_party_points > expected_human, str(pm_party_points))
 

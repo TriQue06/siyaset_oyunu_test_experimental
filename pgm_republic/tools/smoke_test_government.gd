@@ -62,7 +62,7 @@ func _initialize() -> void:
 	var assign := {}
 	for post in gp.POSTS:
 		assign[post["id"]] = 2
-	assign[gp.POST_DEPUTY_PM] = 3   # ortak: 3
+	assign[gp.deputy_key(3)] = 3   # ortak: 3 (Başbakan Yardımcısı kendiliğinden)
 	gm._apply_government_proposal(gm.mandate_peer_id(), assign)
 	check("faz VOTING", gm.phase == gm.Phase.VOTING)
 	check("teklif sahibinin oyu otomatik EVET", int(gm.votes.get(2, 99)) == gm.VOTE_YES, str(gm.votes))
@@ -87,7 +87,8 @@ func _initialize() -> void:
 	gm._apply_vote(1, false)   # 100 hayir  => 100 < 195, gecmeli
 	check("hukumet KURULDU", gm.has_government())
 	check("hukumete HAYIR diyene puan cezasi yok (istikrar kaldirildi)", gm.score_of(1) == 0, str(gm.score_of(1)))
-	check("makam puani kurulusta yazildi", gm.score_of(2) == 12 and gm.score_of(3) == 2, "%d / %d" % [gm.score_of(2), gm.score_of(3)])
+	check("0.0.374: kurulusta makam puani YAZILMAZ", gm.score_of(2) == 0 and gm.score_of(3) == 0, "%d / %d" % [gm.score_of(2), gm.score_of(3)])
+	check("ortak kendiliginden basbakan yardimcisi", int(gm.government.get(gp.deputy_key(3), -1)) == 3, str(gm.government))
 	check("ana iktidar partisi = basbakanligi tutan", gm.main_gov_peer_id == 2, str(gm.main_gov_peer_id))
 	check("faz GOVERNING", gm.phase == gm.Phase.GOVERNING)
 	check("hukumet partileri [2,3]", gm.government_party_ids().has(2) and gm.government_party_ids().has(3),
@@ -97,16 +98,15 @@ func _initialize() -> void:
 	print("")
 	print("=== 4) PUANLAR (bakanlik+1, byrd+2, basbakan+3) ===")
 	# 2: basbakanlik(3) + 9 bakanlik(9) = 12 ; 3: basbakan yrd (2)
-	check("2 tur puani 12", gm.round_points_of(2) == 12 and GovernmentPresets.POSTS.size() == 11, str(gm.round_points_of(2)))
+	check("2 tur puani 12", gm.round_points_of(2) == 12 and GovernmentPresets.POSTS.size() == 10, str(gm.round_points_of(2)))
 	check("3 tur puani 2", gm.round_points_of(3) == 2, str(gm.round_points_of(3)))
-	# Makam puani hukumet KURULURKEN tek sefer yazildi; tur sonlari eklemez.
-	var before_2: int = gm.score_of(2)
-	var before_3: int = gm.score_of(3)
-	check("kurulusta tek sefer yazildi", before_2 == 12 and before_3 == 2, "%d / %d" % [before_2, before_3])
+	# 0.0.374: makam puani HER TUR BASINDA yazilir (kurulusta degil).
 	cm._finish_round()
 	cm._finish_round()
-	check("tur sonlari puan EKLEMEZ", gm.score_of(2) == before_2 and gm.score_of(3) == before_3,
+	check("iki tur basinda puan yazildi", gm.score_of(2) == 24 and gm.score_of(3) == 4,
 		"%d / %d" % [gm.score_of(2), gm.score_of(3)])
+	var no_deputy: Dictionary = gp.with_deputies({"pm": 2, "ministry_interior": 3})
+	check("bakanligi olan ortak da yardimci olur", int(no_deputy.get(gp.deputy_key(3), -1)) == 3 and not no_deputy.has(gp.deputy_key(2)), str(no_deputy))
 
 	print("")
 	print("=== 5) VEKIL CALMA ===")
@@ -177,7 +177,7 @@ func _initialize() -> void:
 	check("hukumet DUSTU", not gm.has_government())
 	check("yeniden kurma asamasi basladi", gm.phase == gm.Phase.FORMING)
 	check("gorev en buyuk partide (1)", gm.mandate_peer_id() == 1, str(gm.mandate_peer_id()))
-	check("puanlar KORUNDU", gm.score_of(2) == 12, str(gm.score_of(2)))
+	check("puanlar KORUNDU", gm.score_of(2) == 24, str(gm.score_of(2)))
 
 	print("")
 	print("=== 8) 3 TEKLIF HAKKI BITINCE SIRA DEVREDER ===")

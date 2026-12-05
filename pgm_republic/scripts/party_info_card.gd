@@ -153,7 +153,7 @@ static func role_text(peer_id: int) -> String:
 			continue
 		if post_id == GovernmentPresets.POST_PM:
 			posts.push_front(L.t("Başbakanlık"))
-		elif post_id == GovernmentPresets.POST_DEPUTY_PM:
+		elif GovernmentPresets.is_deputy(String(post_id)):
 			posts.append(L.t("Başbakan Yrd."))
 		else:
 			ministries += 1

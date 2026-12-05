@@ -59,7 +59,7 @@ func _initialize() -> void:
 	var CF = load("res://scripts/cabinet_files.gd")
 	check("dokuz bakanlık sırada", CF.ROTATION.size() == 9)
 	var all_posts: Array = root.get_node("GovernmentPresets").post_ids()
-	check("toplam 11 görev, 9 bakanlık", all_posts.size() == 11 and all_posts.has("ministry_labor"))
+	check("toplam 10 görev (başbakan + 9 bakanlık)", all_posts.size() == 10 and all_posts.has("ministry_labor"))
 	var four := true
 	for ministry in CF.ROTATION:
 		four = four and all_posts.has(ministry) and (CF.FILES[ministry] as Array).size() == 4

@@ -32,7 +32,7 @@ func _initialize() -> void:
 		mm.players[ids[i]] = {"name": "Lider %d" % i, "bot": i != 0}
 		pm.parties[ids[i]] = {
 			"name": ["Yeni Yol", "Mavi Hareket", "Emek Birliği", "Ilım Cephesi", "Toprak Partisi"][i], "icon_index": i, "icon_color": Color.WHITE,
-			"bg_color": colors[i], "groups": VoterGroups.neutral_affinities(), "ready": true,
+			"bg_color": colors[i], "groups": VoterGroups.start_affinities([["isci", "ilerici"], ["isveren", "milliyetci"], ["isci", "ozerkci"], ["dindar", "milliyetci"], ["emekli", "dindar"]][i]), "ready": true,
 		}
 	cm.init_game()
 	cm.last_seats = {me: 112, 2: 68, 3: 41, 4: 25, 5: 54}
@@ -69,13 +69,18 @@ func _initialize() -> void:
 	print("ortaklar: ", screen._partners)
 	# 5) Ucuncu ortak ve gorev dagitimi (gorev kartina dokunmak sirayla dondurur)
 	screen._on_partner_toggled(3)
-	for post_id in ["deputy_pm", "ministry_foreign", "ministry_justice"]:
+	for post_id in ["pm", "ministry_foreign", "ministry_justice"]:
 		screen._on_post_pressed(post_id)
 	screen._on_post_pressed("ministry_health")
 	screen._on_post_pressed("ministry_health")
 	await process_frame
 	await create_timer(0.3).timeout
 	shot.call("5_dagitim")
+	screen._on_sort_pressed("closeness")
+	await process_frame
+	await create_timer(0.3).timeout
+	shot.call("5b_yakinlik")
+	print("teklif: ", screen._full_assignments())
 	screen._on_partner_toggled(3)
 	await process_frame
 	await create_timer(0.3).timeout

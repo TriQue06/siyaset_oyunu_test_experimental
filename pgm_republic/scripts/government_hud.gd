@@ -58,12 +58,27 @@ static func _badge(peer_id: int) -> Control:
 ## Dar sol panelde iki parti adı yan yana sığmıyor, ikisi de kırpılıyordu;
 ## bu yüzden yardımcının partisi sadece LOGOSUYLA gösterilir (adı ipucunda).
 ## Başbakan ve Yardımcısı yan yana iki kartta: parti logosu ve kalın parti adı.
-static func _leadership_row(pm: int, deputy: int) -> Control:
+## Başbakan ve ortakların başbakan yardımcılıkları (0.0.374: her ortak bir
+## yardımcılık alır; tek başına iktidarda yardımcı yok).
+static func _leadership_row(pm: int, deputies: Array) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.add_child(_post_card(GovernmentPresets.post_title(GovernmentPresets.POST_PM), pm, CardManager.president != -1 and pm == CardManager.president))
-	row.add_child(_post_card(L.t("Başkan yardımcısı") if CardManager.president != -1 else L.t("Başbakan Yrd."), deputy))
+	var title := L.t("Başkan yardımcısı") if CardManager.president != -1 else L.t("Başbakan Yrd.")
+	if deputies.is_empty():
+		row.add_child(_post_card(title, -1))
+	for pid in deputies:
+		row.add_child(_post_card(title, int(pid)))
 	return row
+
+## Hükümetteki başbakan yardımcıları (ortak partiler), sıralı.
+static func _deputies_of(government: Dictionary) -> Array:
+	var ids: Array = []
+	for post_id in government.keys():
+		if GovernmentPresets.is_deputy(String(post_id)) and not ids.has(int(government[post_id])):
+			ids.append(int(government[post_id]))
+	ids.sort()
+	return ids
 
 static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 	var card := PanelContainer.new()
@@ -268,13 +283,12 @@ static func _fill_cabinet(box: VBoxContainer, government: Dictionary) -> void:
 	# BAŞBAKAN ve YARDIMCISI TEK SATIRDA: ikisini ayrı satıra yaymak paneli
 	# gereksiz uzatıyordu, üstelik yardımcı çoğu zaman boş kalıyor.
 	box.add_child(_leadership_row(
-		int(government.get(GovernmentPresets.POST_PM, -1)),
-		int(government.get(GovernmentPresets.POST_DEPUTY_PM, -1))))
+		int(government.get(GovernmentPresets.POST_PM, -1)), _deputies_of(government)))
 
 	# Bakanlık sayıları, hükümet partilerinin sırasıyla.
 	var ministries: Dictionary = {}
 	for post_id in government.keys():
-		if post_id == GovernmentPresets.POST_PM or post_id == GovernmentPresets.POST_DEPUTY_PM:
+		if post_id == GovernmentPresets.POST_PM or GovernmentPresets.is_deputy(String(post_id)):
 			continue
 		var peer_id: int = int(government[post_id])
 		ministries[peer_id] = int(ministries.get(peer_id, 0)) + 1

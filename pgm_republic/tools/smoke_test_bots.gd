@@ -177,7 +177,7 @@ func _initialize() -> void:
 		if p != ids[1]:
 			if not first_partners.has(p):
 				first_partners.append(p)
-			first_points[p] = int(first_points.get(p, 0)) + int(post_pts[String(post)])
+			first_points[p] = int(first_points.get(p, 0)) + (2 if String(post).begins_with("deputy_pm") else int(post_pts[String(post)]))
 	if not first_partners.is_empty():
 		var refuser: int = first_partners[0]
 		gm.coalition_refusals = {}
@@ -186,7 +186,7 @@ func _initialize() -> void:
 		var refuser_points := 0
 		for post in plan2.keys():
 			if int(plan2[post]) == refuser:
-				refuser_points += int(post_pts[String(post)])
+				refuser_points += (2 if String(post).begins_with("deputy_pm") else int(post_pts[String(post)]))
 		check("reddedilen teklif aynen tekrarlanmaz", str(plan2) != str(plan)
 			and (refuser_points == 0 or refuser_points > int(first_points[refuser])), "%s -> %s" % [str(first_points), refuser_points])
 		gm.coalition_refusals = {}

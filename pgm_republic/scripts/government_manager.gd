@@ -281,8 +281,9 @@ func has_majority() -> bool:
 func has_government() -> bool:
 	return not government.is_empty()
 
-## Bu partinin hükümetteki görevlerinden gelen puan. TEK SEFERLİKTİR: hükümet
-## kurulduğu anda yazılır (bkz. award_formation_scores), her tur tekrarlanmaz.
+## Bu partinin hükümetteki görevlerinden gelen tur puanı: başbakanlık 3,
+## ortaklık (başbakan yardımcılığı) 2, bakanlık 1. Her tur başında yazılır
+## (bkz. award_round_scores); hazine kotası da bu puanla orantılı.
 func round_points_of(peer_id: int) -> int:
 	var points := 0
 	for post_id in government.keys():
@@ -375,10 +376,9 @@ func start_formation(extra_seconds: float = 0.0) -> void:
 		_phase_time_left += extra_seconds
 	_push_state()
 
-## HÜKÜMET KURULUNCA host çağırır: görev alan partilere makam puanları TEK
-## SEFER yazılır. Her tur tekrar yazılmaz — iktidarda kalmanın kendisi değil,
-## hükümeti kurabilmiş olmak puan kazandırır.
-func award_formation_scores() -> void:
+## HER TUR BAŞINDA (0.0.374): görevdeki hükümetin partileri makam puanlarını
+## (başbakanlık 3, ortaklık 2, bakanlık 1) puan tablosuna yazar.
+func award_round_scores() -> void:
 	if not _is_authority() or government.is_empty():
 		return
 	# PUANLAR SESSİZCE YAZILIR: makam puanı dökümü meclis yazısını
@@ -388,6 +388,7 @@ func award_formation_scores() -> void:
 		if points <= 0:
 			continue
 		add_party_score(peer_id, points)
+	_push_state()
 
 ## Partiye yazılan puan (hükümet makamları, ceza) üyelerine bölünür: genel
 ## başkan yuvarlamada artanı alır.
@@ -532,6 +533,7 @@ func _apply_withdraw(peer_id: int) -> void:
 		if int(government[post_id]) == peer_id:
 			government[post_id] = main_gov_peer_id
 			posts_left += 1
+	government = GovernmentPresets.with_deputies(government)
 	var penalty := PublicOpinion.withdraw_national(posts_left)
 	CardManager.add_national_points(peer_id, penalty)
 	# Büyük ortak (hükümet sandalyelerinin yarısı ya da fazlası) çekildiyse
@@ -694,6 +696,8 @@ func _apply_government_proposal(peer_id: int, assignments: Dictionary) -> void:
 	if CardManager.president != -1:
 		assignments = assignments.duplicate()
 		assignments[GovernmentPresets.POST_PM] = peer_id
+	# 0.0.374: başbakan yardımcılığı seçilmez, her ortak otomatik alır.
+	assignments = GovernmentPresets.with_deputies(assignments)
 	if not _is_valid_assignment(assignments):
 		return
 	proposal_kind = KIND_GOVERNMENT
@@ -717,7 +721,14 @@ func _apply_government_proposal(peer_id: int, assignments: Dictionary) -> void:
 ## Teklif sahibi hükümette olmak zorunda.
 func _is_valid_assignment(assignments: Dictionary) -> bool:
 	var valid_voters := CardManager._group_profiles().keys() if CardManager.president != -1 else mandate_order.duplicate()
-	if assignments.size() != GovernmentPresets.POSTS.size():
+	var posts := 0
+	for post_id in assignments.keys():
+		if GovernmentPresets.is_deputy(String(post_id)):
+			if not valid_voters.has(int(assignments[post_id])):
+				return false
+		else:
+			posts += 1
+	if posts != GovernmentPresets.POSTS.size():
 		return false
 	for post in GovernmentPresets.POSTS:
 		var post_id: String = post["id"]
@@ -868,8 +879,8 @@ func _resolve_proposal() -> void:
 			if government_party_ids().size() > 1:
 				for pid in government_party_ids():
 					CardManager.stat_add(int(pid), "coalitions")
-			# Makam puanları TEK SEFER, hükümetin kurulduğu anda yazılır.
-			award_formation_scores()
+			# 0.0.374: makam puanları kuruluşta değil, HER TUR BAŞINDA yazılır
+			# (bkz. award_round_scores).
 		else:
 			last_resolution_reason = L.t("Hükümet teklifi reddedildi: ") + reason
 			_fail_attempt()
@@ -982,6 +993,9 @@ func rekey_party(old_id: int, new_id: int) -> void:
 		proposal_gov_ids[j] = new_id
 	if proposal_kind == KIND_GOVERNMENT and proposal_peer_id == old_id:
 		proposal_peer_id = new_id
+	government = GovernmentPresets.with_deputies(government)
+	if proposal_kind == KIND_GOVERNMENT:
+		proposal_assignments = GovernmentPresets.with_deputies(proposal_assignments)
 
 ## PARTİLER BİRLEŞTİ: old_id'nin görevleri ve görev sırası new_id'ye geçer
 ## (puanlar siyasetçiye ait olduğu için taşınmaz).
@@ -991,6 +1005,7 @@ func absorb_party(old_id: int, new_id: int) -> void:
 	for post_id in government.keys():
 		if int(government[post_id]) == old_id:
 			government[post_id] = new_id
+	government = GovernmentPresets.with_deputies(government)
 	if main_gov_peer_id == old_id:
 		main_gov_peer_id = new_id
 	proposal_gov_ids.erase(old_id)
@@ -1022,11 +1037,13 @@ func party_dissolved(pid: int) -> String:
 				if int(government[post_id]) == pid:
 					government[post_id] = new_main
 			main_gov_peer_id = new_main
+			government = GovernmentPresets.with_deputies(government)
 			note = L.t(" Başbakanlık %s'ye geçti; hükümet azınlıkta.") % _party_name(new_main)
 		elif main_gov_peer_id != pid:
 			for post_id in government.keys():
 				if int(government[post_id]) == pid:
 					government[post_id] = main_gov_peer_id
+			government = GovernmentPresets.with_deputies(government)
 			note = L.t(" Görevleri %s'ye geçti.") % _party_name(main_gov_peer_id)
 			if not has_majority():
 				note += L.t(" Hükümet salt çoğunluğu kaybetti.")
@@ -1067,6 +1084,7 @@ func remove_player(peer_id: int) -> void:
 		for post_id in government.keys():
 			if int(government[post_id]) == peer_id:
 				government[post_id] = main_gov_peer_id
+		government = GovernmentPresets.with_deputies(government)
 
 	# 2) Görev sırası.
 	var idx := mandate_order.find(peer_id)

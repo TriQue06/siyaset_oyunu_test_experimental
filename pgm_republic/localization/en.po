@@ -7112,3 +7112,39 @@ msgstr "Rejected: %s."
 
 msgid "Çalışma ve Sosyal Güvenlik Bakanlığı"
 msgstr "Ministry of Labour and Social Security"
+
+msgid "Partiler"
+msgstr "Parties"
+
+msgid "Sırala:"
+msgstr "Sort:"
+
+msgid "Yakınlık"
+msgstr "Closeness"
+
+msgid "Sandalye"
+msgstr "Seats"
+
+msgid "Tur puanı"
+msgstr "Points per round"
+
+msgid "her tur başında"
+msgstr "at the start of every round"
+
+msgid "yakınlık %s"
+msgstr "closeness %s"
+
+msgid "Ortak yap"
+msgstr "Add partner"
+
+msgid "Bşk. Yrd."
+msgstr "Vice Pres."
+
+msgid "Başb. Yrd."
+msgstr "Deputy PM"
+
+msgid "sandalye"
+msgstr "seats"
+
+msgid "1 bakanlık"
+msgstr "1 ministry"

@@ -223,19 +223,21 @@ func _initialize() -> void:
 	print("=== 6) SECIMSIZ TURLAR: HUKUMET GOREVDE, PUAN BIRIKIR ===")
 	cm.current_turn_index = 0
 	var pts1: int = gm.round_points_of(1)
+	var start1: int = gm.score_of(1)
 	pass_round()
 	check("tur 11 sonunda secim YOK", cm.last_election_round == 10 and cm.round_number == 12)
 	check("hukumet hala gorevde", gm.has_government())
-	check("makam puani kurulusta yazildi, tur sonu eklemez", gm.score_of(1) == pts1, "%d vs %d" % [gm.score_of(1), pts1])
+	check("0.0.374: makam puani her tur basinda yazilir", gm.score_of(1) == start1 + pts1, "%d vs %d" % [gm.score_of(1), start1 + pts1])
 	pass_round()
 	pass_round()
 	pass_round()
-	check("tur 12, 13, 14 sonunda da secim yok", cm.last_election_round == 10 and gm.score_of(1) == pts1)
+	check("tur 12, 13, 14 sonunda da secim yok", cm.last_election_round == 10 and gm.score_of(1) == start1 + 4 * pts1,
+		"%d vs %d" % [gm.score_of(1), start1 + 4 * pts1])
 	while cm.round_number <= 20:
 		pass_round()
 	check("tur 20 sonunda SECIM", cm.last_election_round == 20 and cm.round_number == 21)
-	# Makam puanı hükümet kurulurken TEK SEFER yazıldı; turlar eklemedi.
-	check("puan tek seferlik kaldi", gm.score_of(1) == pts1, "%d vs %d" % [gm.score_of(1), pts1])
+	# Makam puanı her secimsiz tur basinda birikti.
+	check("puan turlarla birikti", gm.score_of(1) > start1 + 4 * pts1, "%d vs %d" % [gm.score_of(1), start1 + 4 * pts1])
 
 	print("")
 	print("=== 7) GENSORU OYLAMASI SIRAYI DEVRETMEZ ===")
@@ -474,7 +476,8 @@ func _initialize() -> void:
 	for id in [1, 2, 3]:
 		gm._apply_vote(id, gm.VOTE_YES)
 	check("hukumet kurulunca oyun bitti", cm.game_finished)
-	check("son hukumet makam puanini aldi", gm.score_of(holder) > score_before, "%d -> %d" % [score_before, gm.score_of(holder)])
+	# 0.0.374: makam puani yalniz tur basinda yazilir; oyun bitince yeni tur yok.
+	check("son hukumete kurulusta puan yazilmadi", gm.score_of(holder) == score_before, "%d -> %d" % [score_before, gm.score_of(holder)])
 	check("kazanan son hukumet partisi", cm.final_ranking.size() == 3 and int(cm.final_ranking[0]["peer_id"]) == holder, str(cm.final_ranking))
 	check("oylama/kurma kapandi", gm.phase == gm.Phase.IDLE)
 

@@ -17,6 +17,8 @@ const POST_DEPUTY_PM := "deputy_pm"
 ## 0.0.374'ten beri HER TUR BAŞINDA puan tablosuna yazılır (bkz.
 ## GovernmentManager.award_round_scores); geçen yasa 5 puan (GameRules.LAW_PASS_SCORE).
 const PM_POINTS := 3
+## Başkanlık sisteminde başkanın makam puanı (0.0.380).
+const PRESIDENT_POINTS := 4
 const DEPUTY_PM_POINTS := 2
 const MINISTRY_POINTS := 1
 
@@ -73,10 +75,12 @@ static func with_deputies(assignments: Dictionary) -> Dictionary:
 	return out
 
 ## Koalisyonun toplam makam puanı (ortak sayısıyla birlikte).
-static func total_points(partner_count: int) -> int:
+static func total_points(partner_count: int, presidential: bool = false) -> int:
 	var total := partner_count * DEPUTY_PM_POINTS
 	for post in POSTS:
 		total += int(post["points"])
+	if presidential:
+		total += PRESIDENT_POINTS - PM_POINTS
 	return total
 
 func post_title(post_id: String) -> String:
@@ -92,6 +96,8 @@ func post_title(post_id: String) -> String:
 func post_points(post_id: String) -> int:
 	if is_deputy(post_id):
 		return DEPUTY_PM_POINTS
+	if post_id == POST_PM and get_node("/root/CardManager").president != -1:
+		return PRESIDENT_POINTS
 	for post in POSTS:
 		if post["id"] == post_id:
 			return int(post["points"])

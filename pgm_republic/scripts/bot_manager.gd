@@ -203,6 +203,30 @@ func _handle_formation(now: float) -> void:
 
 # --- BAŞKANLIK PROTOKOLLERİ (0.0.377) -------------------------------------------
 
+## Protokol ortağı bot (0.0.380): daha iyi bir teklif gelirse protokol değiştirir
+## (değişim payı PROTOCOL_SWITCH_MARGIN; her tur kararsız gidip gelmesin). Kötü
+## teklifleri reddeder. Protokolden çıkmak hükümetten çıkmak değildir.
+const PROTOCOL_SWITCH_MARGIN := 1.25
+
+static func _protocol_member_step(bot: int, pid: int, owner: int, mine: float) -> void:
+	var held: Array = CardManager.protocol_members(owner).get(pid, [])
+	var current := _protocol_value(GovernmentPresets.DEPUTY_PM_POINTS + held.size(), CardManager.protocol_bloc_share(owner)) 		* lerpf(0.6, 1.2, CardManager.group_closeness(pid, owner))
+	var best := {}
+	var best_value := current * PROTOCOL_SWITCH_MARGIN
+	for offer in CardManager.protocol_offers_to(pid):
+		var other := int(offer["owner"])
+		var closeness := CardManager.group_closeness(pid, other)
+		var value := _protocol_value(GovernmentPresets.DEPUTY_PM_POINTS + (offer["posts"] as Array).size(),
+			CardManager.protocol_bloc_share(other) + mine) * lerpf(0.6, 1.2, closeness)
+		if closeness >= 0.3 and value > best_value and CardManager.protocol_accept_block_reason(bot, other) == "":
+			best = offer
+			best_value = value
+	if not best.is_empty():
+		CardManager._apply_protocol_action(bot, "accept", int(best["owner"]))
+		return
+	for offer in CardManager.protocol_offers_to(pid):
+		CardManager._apply_protocol_action(bot, "decline", int(offer["owner"]))
+
 ## Protokol teklifinin bot için değeri: tur başı makam puanı × kazanma umudu
 ## (protokolün gücü yarıya ne kadar yakınsa).
 static func _protocol_value(points: int, bloc: float) -> float:
@@ -216,7 +240,9 @@ static func protocol_step(bot: int) -> void:
 		return
 	var pid := CardManager.party_of(bot)
 	var mine := CardManager.protocol_strength(pid)
-	if CardManager.protocol_owner_of(pid) != -1:
+	var current_owner := CardManager.protocol_owner_of(pid)
+	if current_owner != -1:
+		_protocol_member_step(bot, pid, current_owner, mine)
 		return
 	var own_bloc := CardManager.protocol_bloc_share(pid)
 	var own_points := 3 + CardManager.protocol_free_posts(pid).size()
@@ -254,12 +280,16 @@ static func protocol_step(bot: int) -> void:
 	var target_score := 0.0
 	for other in CardManager._group_profiles():
 		var o := int(other)
-		if o == pid or CardManager.protocol_owner_of(o) != -1 or not CardManager.protocol_members(o).is_empty():
+		if o == pid or not CardManager.protocol_members(o).is_empty():
 			continue
 		if CardManager.round_number - int(declined.get(o, -99)) < 2:
 			continue
 		var closeness := CardManager.group_closeness(pid, o)
 		if closeness < 0.35:
+			continue
+		# 0.0.380: başka protokolün ortağını, oradakinden belirgin yakınsak ayartırız.
+		var their_owner := CardManager.protocol_owner_of(o)
+		if their_owner != -1 and (their_owner == pid or closeness < CardManager.group_closeness(o, their_owner) + 0.1):
 			continue
 		var score := CardManager.protocol_strength(o) * closeness
 		if score > target_score:

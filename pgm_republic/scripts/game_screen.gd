@@ -2206,6 +2206,9 @@ func _ordered_party_ids() -> Array:
 ## PARTİ PLAKETİ (üst şerit, tek satır): logo · parti adı (+ PM/HÜK, SEN,
 ## POP, oy etiketleri) ve genel başkan · sağda vekil ve oy oranı. Altında
 ## parti renginde çizgi; sırası gelen partide çizgi altın, zemin açık.
+## Plaketteki başkan mührünün yüksekliği (0.0.380: 26'dan büyütüldü).
+const PRESIDENT_CHIP_H := 44.0
+
 func _build_plaque(pid: int, width: float) -> Control:
 	var me := multiplayer.get_unique_id()
 	var party: Dictionary = PartyManager.data_of(pid)
@@ -2235,6 +2238,15 @@ func _build_plaque(pid: int, width: float) -> Control:
 	style.content_margin_top = UiTheme.d(8)
 	style.content_margin_bottom = UiTheme.d(8)
 	card.add_theme_stylebox_override("panel", style)
+	# 0.0.380: POPÜLİZM etiketi yerine kart parti renginde yanar (alevler
+	# yazıların arkasında; sırası bitince söner).
+	if CardManager.populism_active(pid):
+		style.fill = style.fill.lerp(color, 0.10)
+		var glow := PopulismGlow.new()
+		glow.party_color = color
+		glow.radius = style.radius_tl
+		glow.outset = Vector4(style.content_margin_left, style.content_margin_top, style.content_margin_right, style.content_margin_bottom)
+		card.add_child(glow)
 	if is_turn:
 		var snake := TurnSnake.new()
 		snake.party_color = color
@@ -2260,13 +2272,11 @@ func _build_plaque(pid: int, width: float) -> Control:
 	var tags: Array = []
 	var is_president := CardManager.president != -1 and CardManager.president == pid
 	if GovernmentManager.has_government() and CardManager.is_government_party(pid) and not is_president:
-		# Başkanlık sisteminde başbakan yok: kabinedeki partiler HÜK.
-		tags.append([L.t("PM") if GovernmentManager.main_gov_peer_id == pid and CardManager.president == -1 else L.t("HÜK"), UiTheme.GOLD, UiTheme.TEXT_ON_GOLD])
+		# Başkanlık sisteminde başbakan yok: kabinedeki partiler HÜK. 0.0.380:
+		# başbakan Türkçede BB (İngilizcede PM), ortaklar HÜK (GOV).
+		tags.append([L.t("BB") if GovernmentManager.main_gov_peer_id == pid and CardManager.president == -1 else L.t("HÜK"), UiTheme.GOLD, UiTheme.TEXT_ON_GOLD])
 	if mine:
 		tags.append([L.t("SEN"), UiTheme.TEAL, UiTheme.ON_COLOR])
-	var populism_left := CardManager.populism_rounds_left(pid)
-	if populism_left > 0:
-		tags.append([L.t("POP"), UiTheme.PURPLE, UiTheme.ON_COLOR])
 	for member in members:
 		if MultiplayerManager.is_away(int(member)):
 			tags.append([L.t("BOT") if MultiplayerManager.away_mode == MultiplayerManager.AWAY_BOT else L.t("PASİF"), UiTheme.RED, UiTheme.ON_COLOR])
@@ -2281,6 +2291,8 @@ func _build_plaque(pid: int, width: float) -> Control:
 	var tags_width := 0.0
 	for tag in tags:
 		tags_width += String(tag[0]).length() * 7.5 + 12.0
+	if is_president:
+		tags_width += UiTheme.d(PRESIDENT_CHIP_H) * 1.6
 	var has_seats: bool = CardManager.last_seats.has(pid)
 	var seats_text := str(int(CardManager.last_seats.get(pid, 0))) if has_seats else "—"
 	var name_text := L.t("Bağımsız") if independent else String(party.get("name", "?"))
@@ -2297,7 +2309,7 @@ func _build_plaque(pid: int, width: float) -> Control:
 		var seal := PresidentSeal.Chip.new()
 		seal.party_color = color
 		seal.logo = PartyPresets.get_icon_texture(int(party.get("icon_index", 0)), 64) if party.has("icon_index") else null
-		seal.setup("president", UiTheme.d(26))
+		seal.setup("president", UiTheme.d(PRESIDENT_CHIP_H))
 		seal.tooltip_text = L.t("BAŞKAN · kabineyi kurar ve yönetir")
 		head.add_child(seal)
 	for tag in tags:
@@ -3663,7 +3675,6 @@ func _build_avatar(peer_id: int, party: Dictionary) -> Control:
 	var independent := PartyManager.is_independent(peer_id)
 	var party_text := L.t("Bağımsız") if independent else String(party.get("name", "?"))
 	var party_color: Color = UiTheme.TEXT_MUTED if independent else color.lightened(0.45)
-	var populism_left := CardManager.populism_rounds_left(peer_id)
 
 	# 1. SATIR: ad + etiketler.
 	var first := HBoxContainer.new()
@@ -3675,8 +3686,6 @@ func _build_avatar(peer_id: int, party: Dictionary) -> Control:
 		tags.append([L.t("SIRA"), UiTheme.TEXT, UiTheme.INK])
 	if is_self:
 		tags.append([L.t("SEN"), UiTheme.GOLD, UiTheme.INK])
-	if populism_left > 0:
-		tags.append([L.t("POP"), UiTheme.PURPLE, UiTheme.ON_COLOR])
 	if PartyManager.is_deputy(peer_id):
 		tags.append([L.t("YRD"), color, UiTheme.TEXT])
 	elif PartyManager.deputy_of(peer_id) != -1:
@@ -3910,9 +3919,11 @@ func _on_government_phase_changed() -> void:
 	_refresh_waiting_overlay()
 	_refresh_pass_button()
 	_rebuild_hand()
-	# Meclis oylaması açıldı: protokol ekranı oy düğmelerini örtmesin.
-	if GovernmentManager.phase == GovernmentManager.Phase.VOTING:
-		_close_pres_panel()
+	# 0.0.380: meclis oylaması protokol ekranını KAPATMAZ; ekranda "OY VER"
+	# düğmesi çıkar (oy verilmediyse), oyuncu isterse kapatıp oylamaya geçer.
+	if _pres_panel != null:
+		_pres_panel.set_vote_alert(GovernmentManager.phase == GovernmentManager.Phase.VOTING
+			and not GovernmentManager.has_voted(multiplayer.get_unique_id()) and GovernmentManager.eligible_voter_ids().has(multiplayer.get_unique_id()))
 	if _leaving_for_results:
 		return  # önce seçim sonuçları oynasın (bkz. _on_election_completed)
 	if GovernmentManager.phase == GovernmentManager.Phase.FORMING and GovernmentManager.is_my_mandate() \

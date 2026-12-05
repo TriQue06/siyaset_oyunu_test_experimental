@@ -142,7 +142,7 @@ const INVEST_FUNDS_COST := 0
 const CENSURE_FUNDS_COST := 0
 ## ERKEN SEÇİM hamlesi (eskiden kart): meclise önerge getirir.
 const EARLY_ELECTION_FUNDS_COST := 0
-## Popülizm bir dönem sürer. Bağış kartı tek seferde kasaya para verir.
+## Popülizm (0.0.380) sıra başınadır, POPULISM_ROUNDS kullanılmıyor. Bağış kartı tek seferde kasaya para verir.
 const POPULISM_ROUNDS := 1
 const FUNDS_BONUS_AMOUNT := 25.0
 const ELECTION_FUNDS_BONUS := 2.5
@@ -166,8 +166,8 @@ const LAW_PASS_SCORE_GOV := 5
 ## (2. seviye) ORG_UPGRADE_FUNDS_COST. Kademeli artan fiyat kaldırıldı.
 const ORG_FUNDS_COST := 5
 ## TEŞKİLAT GELİRİ: her ildeki teşkilat tur başında yerel bağış getirir
-## (0.0.368: 1. seviye +2,5, 2. seviye +7,5, 3. seviye +10 milyon ¤).
-const ORG_INCOME := [0.0, 2.5, 7.5, 10.0]
+## (0.0.368: 1. seviye +2,5, 2. seviye +7,5, 3. seviye +10; 0.0.380: her seviyeye +0,5 milyon ¤).
+const ORG_INCOME := [0.0, 3.0, 8.0, 10.5]
 const ORG_UPGRADE_FUNDS_COST := 20
 
 ## Bu ildeki teşkilatı bir seviye ilerletmenin bedeli (current_level: şu anki

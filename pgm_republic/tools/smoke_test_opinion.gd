@@ -350,8 +350,9 @@ func _initialize() -> void:
 	cm._apply_play(3, 0)
 	check("bagis kampanyasi +25 milyon", cm.funds_of(3) == 100 + GameRules.FUNDS_BONUS_AMOUNT and GameRules.FUNDS_BONUS_AMOUNT == 25)
 	check("bagis kampanyasi sirayi devretmez", cm.current_turn_peer_id() == 3)
-	cm.round_number += GameRules.POPULISM_ROUNDS
-	check("populizm 5 tur sonra biter", cm.populism_rounds_left(3) == 0)
+	# 0.0.380: popülizm sıra başınadır, sıra bitince söner.
+	cm._advance_turn()
+	check("populizm sira bitince biter", cm.populism_rounds_left(3) == 0)
 
 	print("")
 	if fails == 0:

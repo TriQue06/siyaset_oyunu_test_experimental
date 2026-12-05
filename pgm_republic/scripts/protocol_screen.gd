@@ -24,6 +24,8 @@ var _target := -1
 var _draft: Array = []
 
 var _subtitle: Label
+## 0.0.380: meclis oylaması açılınca ekran kapanmaz; üstte "OY VER" düğmesi çıkar.
+var _vote_button: Button
 var _cabinet_box: VBoxContainer
 var _list: VBoxContainer
 var _own_pawns: Control
@@ -92,6 +94,17 @@ func _build_top() -> Control:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
+	_vote_button = Button.new()
+	_vote_button.text = L.t("MECLİSTE OYLAMA · OY VER")
+	_vote_button.focus_mode = Control.FOCUS_NONE
+	_vote_button.custom_minimum_size = Vector2(250, 40)
+	_vote_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_vote_button.add_theme_font_size_override("font_size", 15)
+	UiSkin.skin_color_button(_vote_button, UiTheme.GOLD)
+	_vote_button.tooltip_text = L.t("Protokol ekranını kapatıp meclis oylamasına geç; taslağın kaybolmaz.")
+	_vote_button.pressed.connect(func(): closed.emit())
+	_vote_button.visible = false
+	row.add_child(_vote_button)
 	var close := Button.new()
 	close.text = L.t("Kapat")
 	close.focus_mode = Control.FOCUS_NONE
@@ -165,6 +178,11 @@ func refresh() -> void:
 	_refresh_list()
 	_refresh_offers()
 
+## Mecliste oy bekleyen bir oylama var mı: "OY VER" düğmesi görünür.
+func set_vote_alert(on: bool) -> void:
+	if _vote_button != null:
+		_vote_button.visible = on
+
 func _status_text() -> String:
 	if not CardManager.finalists.is_empty():
 		return L.t("İkinci tur: %s - %s · bu turun sonunda sandık") % [CardManager._party_name(int(CardManager.finalists[0])), CardManager._party_name(int(CardManager.finalists[1]))]
@@ -174,7 +192,7 @@ func _status_text() -> String:
 	if CardManager.presidential_ballot():
 		parts.append(L.t("Başkanlık sandığı bu dönemin sonunda") if CardManager.election_this_round()
 			else L.t("Sonraki başkanlık seçimi: %s") % GameRules.election_label(CardManager.next_election_round()))
-	parts.append(L.t("protokoller her an kurulur ve bozulabilir"))
+	parts.append(L.t("protokoller SONRAKİ seçimin kabinesidir; seçimden sonra sıfırlanır"))
 	return " · ".join(parts)
 
 ## Taslak hâlâ geçerli mi? (durum değişmiş olabilir)
@@ -213,7 +231,7 @@ func _refresh_cabinet() -> void:
 		UiSkin.skin_color_button(leave, UiTheme.RED_DARK)
 		leave.pressed.connect(func(): CardManager.protocol_action("leave"))
 		_cabinet_box.add_child(leave)
-		_cabinet_box.add_child(_note(L.t("Çekilirsen makamların protokol sahibine döner; görevdeki kabineden çekilmek seçmen kaybettirir.")))
+		_cabinet_box.add_child(_note(L.t("Çekilirsen makamların protokol sahibine döner. Protokol sonraki seçim içindir: çekilmek görevdeki hükümetten ayrılmak değildir.")))
 		return
 	_cabinet_box.add_child(_section(L.t("Kabinen"), L.t("başkan adayısın") if CardManager.candidates().has(me) else ""))
 	_cabinet_box.add_child(_bloc_line(me))
@@ -349,7 +367,7 @@ func _post_card(post_id: String, holder: int, state: String, clickable: bool, mi
 	pawn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pawn.modulate.a = 0.55 if state == "offer" else 1.0
 	box.add_child(pawn)
-	var captions := {"head": "+%d" % GovernmentPresets.PM_POINTS, "own": L.t("elinde"), "member": L.t("ortakta"),
+	var captions := {"head": "+%d" % GovernmentPresets.PRESIDENT_POINTS, "own": L.t("elinde"), "member": L.t("ortakta"),
 		"offer": L.t("teklifte"), "draft": L.t("teklife ekli")}
 	var caption := String(captions[state]) if mine or state != "own" else L.t("sahibinde")
 	var tag := _small(caption, UiTheme.GOLD_DIM if state in ["head", "draft"] else UiTheme.TEXT_MUTED, 11)

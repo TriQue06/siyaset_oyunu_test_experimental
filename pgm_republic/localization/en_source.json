@@ -2522,5 +2522,19 @@
 "%s çıkardı": "%s issued it",
 "%s onayladı": "%s approved",
 "HAZIRLIYOR": "DRAFTING",
-"Dosya çıkmadı.": "No files were issued."
+"Dosya çıkmadı.": "No files were issued.",
+"Zaten bu protokoldesin.": "You are already in this protocol.",
+"%s, %s protokolünden ayrıldı.": "%s left the %s protocol.",
+"%s popülizme başladı: bu sıra hamleleri daha etkili.": "%s turned populist: their moves are stronger this turn.",
+"Kullandığın an başlar: sıran bitene kadar hamlelerin çok daha etkili, kötü sonuçlar hafifler.": "Starts the moment you play it: until your turn ends, your moves are much stronger and bad outcomes are softened.",
+"BB": "PM",
+"Bakanlıkların başkanın partisine geçer. Başkanlık protokolün etkilenmez; o sonraki seçim içindir.": "Your ministries pass to the president's party. Your presidential protocol is unaffected; it is for the next election.",
+"Başkanlıktan İstifa Et": "Resign the Presidency",
+"Hükümet tamamen dağılır, tur sonunda seçime gidilir.": "The government is dissolved entirely; an election is held at the end of the round.",
+"%s hükümetten ayrıldı: %s.%s%s%s": "%s left the government: %s.%s%s%s",
+"Başkan %s istifa etti: hükümet dağıldı, tur sonunda seçime gidiliyor (%s).": "President %s resigned: the government is dissolved and an election will be held at the end of the round (%s).",
+"MECLİSTE OYLAMA · OY VER": "VOTE IN PARLIAMENT",
+"Protokol ekranını kapatıp meclis oylamasına geç; taslağın kaybolmaz.": "Close the protocol screen and go to the parliament vote; your draft is kept.",
+"protokoller SONRAKİ seçimin kabinesidir; seçimden sonra sıfırlanır": "protocols are the cabinet for the NEXT election; they reset after the election",
+"Çekilirsen makamların protokol sahibine döner. Protokol sonraki seçim içindir: çekilmek görevdeki hükümetten ayrılmak değildir.": "If you leave, your posts return to the protocol owner. Protocols are for the next election: leaving does not mean leaving the sitting government."
 }

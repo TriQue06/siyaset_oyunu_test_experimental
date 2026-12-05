@@ -224,15 +224,24 @@ static func fill_government_panel(box: VBoxContainer) -> void:
 	var kind := ""
 	var title := ""
 	var warning := ""
+	var presidential := CardManager.president != -1
 	if GovernmentManager.can_withdraw(me):
 		kind = "withdraw"
-		title = L.t("Koalisyondan Çekil")
-		warning = L.t("Görevlerin başbakanın partisine geçer. Ortağın yalnız kalıp düşerse −%d puan alır.") % GovernmentPresets.ABANDONED_FALL_PENALTY
+		if presidential:
+			title = L.t("Hükümetten Ayrıl")
+			warning = L.t("Bakanlıkların başkanın partisine geçer. Başkanlık protokolün etkilenmez; o sonraki seçim içindir.")
+		else:
+			title = L.t("Koalisyondan Çekil")
+			warning = L.t("Görevlerin başbakanın partisine geçer. Ortağın yalnız kalıp düşerse −%d puan alır.") % GovernmentPresets.ABANDONED_FALL_PENALTY
 	elif GovernmentManager.can_dissolve_government(me):
 		kind = "dissolve"
 		var coalition := GovernmentManager.government_party_ids().size() > 1
-		title = L.t("Koalisyonu Dağıt") if coalition else L.t("Hükümetten Ayrıl")
-		warning = L.t("Hükümet düşer ve yeni hükümet kurulur.")
+		if presidential:
+			title = L.t("Başkanlıktan İstifa Et")
+			warning = L.t("Hükümet tamamen dağılır, tur sonunda seçime gidilir.")
+		else:
+			title = L.t("Koalisyonu Dağıt") if coalition else L.t("Hükümetten Ayrıl")
+			warning = L.t("Hükümet düşer ve yeni hükümet kurulur.")
 	if kind == "":
 		_confirming = ""
 		return

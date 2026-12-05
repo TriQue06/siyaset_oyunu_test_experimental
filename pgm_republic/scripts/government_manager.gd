@@ -385,15 +385,6 @@ func start_formation(extra_seconds: float = 0.0) -> void:
 			return
 	_push_state()
 
-## BAŞKANLIK (0.0.377): görevdeki başkanın protokolü değişti (ortak katıldı /
-## çekildi, makam verildi): kabine protokole göre yeniden yazılır.
-func sync_presidential_cabinet() -> void:
-	if not _is_authority() or CardManager.president == -1 or government.is_empty():
-		return
-	government = CardManager.protocol_cabinet(CardManager.president)
-	main_gov_peer_id = CardManager.president
-	_push_state()
-
 ## HER TUR BAŞINDA (0.0.374): görevdeki hükümetin partileri makam puanlarını
 ## (başbakanlık 3, ortaklık 2, bakanlık 1) puan tablosuna yazar.
 func award_round_scores() -> void:
@@ -527,8 +518,9 @@ func submit_censure(peer_id: int) -> void:
 ## değil, oylama/kurma sürmüyor.)
 ## Çekilme kararı GENEL BAŞKANIN (parti anahtarı = genel başkan).
 func can_withdraw(peer_id: int) -> bool:
-	# Başkanlık sisteminde kabineden çekilmek protokolden çekilmektir (BAŞKANLIK paneli).
-	return CardManager.president == -1 and phase == Phase.GOVERNING and PartyManager.is_leader(peer_id) and peer_id != main_gov_peer_id \
+	# 0.0.380: başkanlık sisteminde de ortak hükümetten ayrılabilir (makamları
+	# başkanın partisine geçer); protokolden çekilmek hükümetten çekilmek değildir.
+	return phase == Phase.GOVERNING and PartyManager.is_leader(peer_id) and peer_id != main_gov_peer_id \
 		and government_party_ids().has(peer_id)
 
 ## Küçük ortak koalisyondan çekilir: görevleri ana iktidar partisine geçer.
@@ -564,7 +556,7 @@ func _apply_withdraw(peer_id: int) -> void:
 			CardManager.add_national_points(int(ally), ally_penalty)
 	abandoned = true
 	var alone := government_party_ids().size() == 1
-	var text := L.t("%s koalisyondan çekildi: %s.%s%s%s") % [
+	var text := (L.t("%s hükümetten ayrıldı: %s.%s%s%s") if CardManager.president != -1 else L.t("%s koalisyondan çekildi: %s.%s%s%s")) % [
 		_party_name(peer_id), EffectWords.change(penalty),
 		L.t(" Büyük ortak gitti: koalisyon baskı altında, kalan ortaklar da destek kaybetti.") if ally_penalty < 0.0 else "",
 		(L.t(" %s hükümeti tek başına kaldı.") % _party_name(main_gov_peer_id)) if alone else "",
@@ -584,8 +576,10 @@ func _request_withdraw() -> void:
 ## BAŞBAKAN HÜKÜMETİ DAĞITIR (0.0.300): ana iktidar partisinin genel başkanı
 ## koalisyonu dağıtıp hükümetten ayrılabilir. Hükümet düşer, kurma aşaması
 ## baştan başlar; dağıtan parti çekilen ortak gibi ulusal puan kaybeder.
+## 0.0.380: başkanlık sisteminde BAŞKAN İSTİFA EDER: hükümet tamamen dağılır,
+## tur sonunda seçime gidilir.
 func can_dissolve_government(peer_id: int) -> bool:
-	return CardManager.president == -1 and phase == Phase.GOVERNING and PartyManager.is_leader(peer_id) and peer_id == main_gov_peer_id
+	return phase == Phase.GOVERNING and PartyManager.is_leader(peer_id) and peer_id == main_gov_peer_id
 
 func dissolve_government() -> void:
 	if _is_authority():
@@ -606,6 +600,18 @@ func _apply_dissolve_government(peer_id: int) -> void:
 	abandoned = false
 	government.clear()
 	main_gov_peer_id = -1
+	if CardManager.president != -1:
+		CardManager.president = -1
+		_clear_proposal()
+		_set_phase(Phase.IDLE)
+		CardManager.schedule_early_election()
+		var resign_text := L.t("Başkan %s istifa etti: hükümet dağıldı, tur sonunda seçime gidiliyor (%s).") % [_party_name(peer_id), EffectWords.change(penalty)]
+		last_resolution_reason = resign_text
+		_push_state()
+		if not _is_local_only():
+			_notify_coalition.rpc(resign_text)
+		coalition_changed.emit(resign_text)
+		return
 	_build_mandate_order()
 	mandate_index = 0
 	attempts_used = 0
@@ -892,6 +898,8 @@ func _resolve_proposal() -> void:
 			last_resolution_reason = L.t("%s hükümeti güvenoyu aldı.") % _party_name(main_gov_peer_id)
 			if CardManager.president != -1:
 				last_resolution_reason = L.t("Başkan kabineyi kurdu") + " · " + _party_name(main_gov_peer_id)
+				# 0.0.380: protokoller bir sonraki seçim içindir; kabine kurulunca sıfırlanır.
+				CardManager.reset_protocols()
 			CardManager.start_approval()
 			CardManager.on_government_formed(government_party_ids())
 			# Koalisyon Kelebeği: birden fazla partili hükümette yer alan her parti.

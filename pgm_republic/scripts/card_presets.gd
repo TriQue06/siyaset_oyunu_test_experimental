@@ -4,8 +4,8 @@ extends Node
 ## KARTLAR (ŞANS KARTLARI): sırası gelen oyuncu bir kart çeker. 0.0.232: kartların
 ## fiyatı yok, kart bozdurma (satma) yok.
 ## YATIRIM ve GENSORU da artık hamle (bkz. CardManager.invest / censure).
-##   - POPÜLİZM BONUSU : ele girer; oynanınca POPULISM_ROUNDS tur kendi hamlelerinin
-##     iyi etkisi artar, kötüsü azalır.
+##   - POPÜLİZM BONUSU : ele girer; oynanınca sıran bitene kadar kendi
+##     hamlelerinin iyi etkisi artar, kötüsü azalır (0.0.380: sıra başına).
 ##   - OLUMSUZ (0.0.232): PARA CEZASI kasanın PENALTY_SHARE'ini siler; PARTİ İÇİ
 ##     KARIŞIKLIK oyuncunun kendi partisinde iç karışıklık çıkarır.
 ##   - BAĞIŞ KAMPANYASI: tek kart, kasaya FUNDS_BONUS_AMOUNT ekler.
@@ -533,7 +533,7 @@ func _card_effect_text(card_type: String) -> String:
 		PROPAGANDA_CARD_TYPE:
 			return L.t("SAKLANABİLİR: miting hazırlarken kullanılır. Mitingin yapıldığı ilde seçtiğin partiyi karalarsın: ona eksi, sana artı. İlde güçlü olan partiye az işler; ayrı miting hakkı harcamaz, bedeli yok.")
 		POPULISM_CARD_TYPE:
-			return L.t("Kullandığın an başlar: bu dönem boyunca hamlelerin çok daha etkili, kötü sonuçlar hafifler.")
+			return L.t("Kullandığın an başlar: sıran bitene kadar hamlelerin çok daha etkili, kötü sonuçlar hafifler.")
 		FUNDS_BONUS_CARD_TYPE:
 			return L.t("ANINDA ETKİ: bağış kampanyası, kasana hemen %s girer.") % GameRules.cost_text(GameRules.FUNDS_BONUS_AMOUNT)
 	return ""

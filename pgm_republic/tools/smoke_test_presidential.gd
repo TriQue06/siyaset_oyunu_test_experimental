@@ -64,23 +64,38 @@ func _initialize() -> void:
 	var expected: float = (w.call(36.0) + w.call(20.0)) / (w.call(36.0) + w.call(20.0) + w.call(30.0) + w.call(14.0)) * 100.0
 	check(is_equal_approx(float(cards.presidential_result[1]), expected), "Sayım: %s / %s" % [cards.presidential_result.get(1), expected])
 	check(cards.president == 1, "Blok ilk turda kazanmalı")
-	# Kabine kendiliğinden göreve başlar.
+	# Kabine kendiliğinden göreve başlar; protokoller sıfırlanır (0.0.380).
 	gov.result_hold_seconds = 0.0
 	gov.start_formation()
 	check(gov.phase == gov.Phase.GOVERNING and gov.main_gov_peer_id == 1, "Kabine kendiliğinden kurulmalı")
 	check(int(gov.government.get("ministry_health", -1)) == 3, "Ortağın makamı kabinede")
 	check(gov.round_points_of(3) == 2 + 3, "Ortak: yardımcılık + 3 bakanlık")
-	# Görevde ortak çekilir: makamları başkana döner.
-	check(cards._apply_protocol_action(3, "leave"), "Çekilme olmadı")
-	check(int(gov.government.get("ministry_health", -1)) == 1 and not gov.government_party_ids().has(3), "Çekilen ortak kabineden çıkmalı")
-	# Görevdeyken yeni ortak katılır.
-	check(cards._apply_protocol_action(1, "offer", 4, ["ministry_defense"]), "Görevdeyken teklif")
-	check(cards._apply_protocol_action(4, "accept", 1), "Görevdeyken katılım")
-	check(int(gov.government.get("ministry_defense", -1)) == 4, "Yeni ortak kabineye girmeli")
-	check(not cards.can_censure(2), "Gensoru yok")
+	check(gov.round_points_of(1) == presets.PRESIDENT_POINTS + 6, "Başkan 4 puan + kendi altı bakanlığı: %d" % gov.round_points_of(1))
+	check(cards.protocols.is_empty(), "Kabine kurulunca protokoller sıfırlanır")
+	check(cards.candidates().size() == 4, "Sıfırlanınca herkes yeniden kendi adayı")
+	# Protokol sonraki seçim içindir: görevdeki kabineye yansımaz.
+	check(cards._apply_protocol_action(2, "offer", 3, ["ministry_finance"]), "Görevdeyken sonraki seçim için teklif")
+	check(cards._apply_protocol_action(3, "accept", 2), "Başkanın ortağı başka protokole girebilir")
+	check(int(gov.government.get("ministry_health", -1)) == 3 and gov.government_party_ids().has(3), "Protokol değişimi hükümeti değiştirmez")
+	# Protokol değiştirme: 4 teklif verir, 3 kabul eder, 2'nin protokolünden çıkar.
+	check(cards._apply_protocol_action(4, "offer", 3, ["ministry_defense"]), "Başka protokolün ortağına teklif")
+	check(cards._apply_protocol_action(3, "accept", 4), "Protokol değiştirme")
+	check(cards.protocol_owner_of(3) == 4 and not cards.protocol_members(2).has(3), "Eski protokolden çıkmalı")
+	check(cards.protocol_free_posts(2).has("ministry_finance"), "Eski makam sahibine döner")
+	# Hükümetten ayrılmak: makamlar başkanın partisine geçer.
+	check(gov.can_withdraw(3), "Başkanlıkta ortak hükümetten ayrılabilir")
+	gov._apply_withdraw(3)
+	check(int(gov.government.get("ministry_health", -1)) == 1 and not gov.government_party_ids().has(3), "Ayrılanın makamları başkana")
+	# Başkan istifa eder: hükümet dağılır, tur sonunda seçim.
+	check(gov.can_dissolve_government(1), "Başkan istifa edebilir")
+	gov._apply_dissolve_government(1)
+	check(gov.government.is_empty() and cards.president == -1 and cards.early_election_pending, "İstifa: hükümet dağılır, erken seçim")
+	cards.early_election_pending = false
+	cards.protocols.clear()
+	cards._apply_protocol_action(1, "offer", 3, ["ministry_health"])
+	cards._apply_protocol_action(3, "accept", 1)
 	# İkinci tur: tarafsız (elenmiş, ortak değil) yarı oyla en yakına.
 	cards.president = -1
-	cards._apply_protocol_action(4, "leave")
 	cards.finalists = [1, 2]
 	cards._count_presidential()
 	check(cards.president != -1 and cards.finalists.is_empty(), "İkinci tur sonuçlanmalı")

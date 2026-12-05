@@ -255,11 +255,14 @@ var _round_end_pending: bool = false
 ## edilen bakanlıkları alır ve seçimde tabanının TAMAMI adaya gider.
 ##   - Sahip, ortaklara verdiği makamları geri alamaz; yalnız kendi elindeki
 ##     makamları ortaklara ya da yeni teklif ettiği partilere verebilir.
-##   - Ortak protokolden her an çekilebilir: makamları sahibine döner.
+##   - Ortak protokolden her an çekilebilir: makamları sahibine döner. 0.0.380:
+##     ortağa başka protokolden teklif gelebilir; kabul ederse oraya geçer.
 ##   - Bir parti tek protokolde olur. Ortağı olan sahip başka protokole giremez.
 ##   - Protokolde olmayan her parti kendi adayıdır.
 ##   - Başkan seçilince protokolün kabinesi kendiliğinden göreve başlar (hükümet
-##     kurma ekranı yok); görev süresince protokoldeki değişiklik kabineye yansır.
+##     kurma ekranı yok). 0.0.380: kabine kurulunca BÜTÜN PROTOKOLLER SIFIRLANIR;
+##     protokol hep BİR SONRAKİ seçimin kabinesidir, görevdeki hükümeti değiştirmez
+##     (hükümetten ayrılmak ayrı: Hükümet panelindeki düğme).
 signal runoff_completed
 var president := -1
 ## sahip parti -> {"members": {parti: [makam]}, "offers": {parti: [makam]},
@@ -407,10 +410,7 @@ func protocol_offer_block_reason(peer_id: int, target: int, posts: Array) -> Str
 		return L.t("Makam seçmedin.") if posts.is_empty() else ""
 	if protocol_offers(owner).has(target):
 		return L.t("Bu partiye bekleyen teklifin var.")
-	if protocol_owner_of(target) != -1:
-		return L.t("Bu parti başka bir protokolde.")
-	if target == president:
-		return L.t("Başkan başka protokole katılamaz.")
+	# 0.0.380: başka protokolün ortağına da teklif verilebilir (kabul ederse geçer).
 	return ""
 
 ## Teklif kabul edilemiyor mu? ("" = kabul edilebilir)
@@ -421,12 +421,10 @@ func protocol_accept_block_reason(peer_id: int, owner: int) -> String:
 	var pid := party_of(peer_id)
 	if not protocol_offers(owner).has(pid):
 		return L.t("Teklif artık geçerli değil.")
-	if protocol_owner_of(pid) != -1:
-		return L.t("Önce bulunduğun protokolden çekil.")
+	if protocol_owner_of(pid) == owner:
+		return L.t("Zaten bu protokoldesin.")
 	if not protocol_members(pid).is_empty():
 		return L.t("Protokolünde ortakların var: onlar çekilmeden başka protokole giremezsin.")
-	if pid == president:
-		return L.t("Başkan başka protokole katılamaz.")
 	if protocol_owner_of(owner) != -1:
 		return L.t("Teklif sahibi başka bir protokole katıldı.")
 	return ""
@@ -456,7 +454,6 @@ func _apply_protocol_action(peer_id: int, kind: String, target: int = -1, posts:
 	_clean_protocols()
 	var pid := party_of(peer_id)
 	var text := ""
-	var cabinet_owner := -1
 	match kind:
 		"offer":
 			if protocol_offer_block_reason(peer_id, target, posts) != "":
@@ -466,7 +463,6 @@ func _apply_protocol_action(peer_id: int, kind: String, target: int = -1, posts:
 			if (entry["members"] as Dictionary).has(target):
 				(entry["members"][target] as Array).append_array(clean)
 				text = L.t("%s, protokol ortağı %s'e %s verdi.") % [_party_name(pid), _party_name(target), _posts_text(clean)]
-				cabinet_owner = pid
 			else:
 				entry["offers"][target] = clean
 				text = L.t("%s, %s'e başkanlık protokolü teklif etti.") % [_party_name(pid), _party_name(target)]
@@ -485,32 +481,34 @@ func _apply_protocol_action(peer_id: int, kind: String, target: int = -1, posts:
 				return false
 			var given: Array = protocols[target]["offers"][pid]
 			(protocols[target]["offers"] as Dictionary).erase(pid)
+			# 0.0.380: başka protokoldeyse oradan çıkar (makamları eski sahibine döner).
+			var previous := protocol_owner_of(pid)
+			if previous != -1:
+				(protocols[previous]["members"] as Dictionary).erase(pid)
+				text = L.t("%s, %s protokolünden ayrıldı.") % [_party_name(pid), _party_name(previous)] + " "
 			(protocols[target]["members"] as Dictionary)[pid] = given
 			# Başka sahiplerin bu partiye teklifleri ve partinin kendi teklifleri düşer.
 			for owner in protocols:
 				(protocols[owner]["offers"] as Dictionary).erase(pid)
 			protocols.erase(pid)
-			text = L.t("%s, %s protokolüne katıldı: başkanlıkta %s adayını destekliyor.") % [_party_name(pid), _party_name(target), _party_name(target)]
-			cabinet_owner = target
+			text += L.t("%s, %s protokolüne katıldı: başkanlıkta %s adayını destekliyor.") % [_party_name(pid), _party_name(target), _party_name(target)]
 		"leave":
 			if not can_leave_protocol(peer_id):
 				return false
 			var owner := protocol_owner_of(pid)
-			var held: Array = protocols[owner]["members"][pid]
 			(protocols[owner]["members"] as Dictionary).erase(pid)
 			text = L.t("%s, %s protokolünden çekildi.") % [_party_name(pid), _party_name(owner)]
-			if owner == president and GovernmentManager.has_government():
-				# Görevdeki kabineden çekilmek koalisyondan çekilmek gibi seçmen kaybettirir.
-				var penalty := PublicOpinion.withdraw_national(held.size() + 1)
-				add_national_points(pid, penalty)
-				text += " " + EffectWords.change(penalty)
-			cabinet_owner = owner
 		_:
 			return false
-	if cabinet_owner != -1 and cabinet_owner == president:
-		GovernmentManager.sync_presidential_cabinet()
 	_push_state({"type": "protocol", "message": text, "peer_id": pid})
 	return true
+
+## Seçim sonrası kabine kuruldu: protokoller sıfırlanır (host).
+func reset_protocols() -> void:
+	if not _is_authority():
+		return
+	protocols.clear()
+	_push_state({"type": "protocol"})
 
 func _posts_text(posts: Array) -> String:
 	var names: Array = []
@@ -2105,9 +2103,14 @@ func _request_early_election() -> void:
 	if MultiplayerManager.is_host:
 		_apply_early_election_move(multiplayer.get_remote_sender_id())
 
-## Popülizm bonusunun kalan turu (kullanıldığı turda POPULISM_ROUNDS, yoksa 0).
+## Popülizm etkin mi (1 / 0)? 0.0.380: SIRA BAŞINA: kartı oynayan partinin
+## sırası bitince söner (bkz. _advance_turn). Ad eski çağrılar için duruyor.
 func populism_rounds_left(peer_id: int) -> int:
-	return maxi(0, int(populism.get(party_of(peer_id), 0)) - round_number)
+	return 1 if populism.has(party_of(peer_id)) else 0
+
+## Popülizmi o sırada etkin partiler (sol paneldeki parlayan kartlar).
+func populism_active(pid: int) -> bool:
+	return populism.has(pid)
 
 ## Miting hamlesi: seçilen ilde güç (provokasyon riskiyle).
 ## state: devlet payı; 0.0.238'den beri miting hep parti kasasından (yalnız
@@ -3139,8 +3142,8 @@ func _apply_card_effect(peer_id: int, card_type: String, target_peer_id: int = -
 			GovernmentManager.submit_early_election(peer_id)
 			_event_message = L.t("%s erken seçim önergesi verdi.") % _party_name(peer_id)
 		CardPresets.POPULISM_CARD_TYPE:
-			populism[party_of(peer_id)] = round_number + GameRules.POPULISM_ROUNDS
-			_event_message = L.t("%s popülizme başladı: bu dönem hamleleri daha etkili.") % _party_name(peer_id)
+			populism[party_of(peer_id)] = peer_id
+			_event_message = L.t("%s popülizme başladı: bu sıra hamleleri daha etkili.") % _party_name(peer_id)
 		CardPresets.FUNDS_BONUS_CARD_TYPE:
 			var donation := GameRules.FUNDS_BONUS_AMOUNT
 			funds[peer_id] = funds_of(peer_id) + donation
@@ -3461,11 +3464,12 @@ func apply_law_result(proposer: int, law_type: String, votes: Dictionary, passed
 ## başına iktidar sayılır) hemen yaşar. EVET diyenler aynı etkiyi
 ## TAX_VOTER_TURNS sıra, HAYIR diyenler ters kademenin (yüksek <-> düşük)
 ## etkisini TAX_VOTER_TURNS sıra yaşar. Çekimser etkilenmez. Ulusal puandır;
-## seçime yaklaştıkça büyür (tax_cycle_mult).
+## seçime yaklaştıkça büyür (tax_cycle_mult). 0.0.380: oy verenin etkisi
+## 1 sıradan 2 sıraya çıktı (evet / hayır demek daha çok hissedilir).
 const TAX_PROPOSER_TURNS := 3
-const TAX_VOTER_TURNS := 1
+const TAX_VOTER_TURNS := 2
 
-func tax_stance_effect(_peer_id: int, level: int, turns: int) -> float:
+func tax_stance_effect(_peer_id: int, level: int, turns: float) -> float:
 	return tax_turn_effect(level) * float(turns)
 
 func _apply_tax_stance(proposer: int, level: int, votes: Dictionary) -> void:
@@ -4391,6 +4395,8 @@ func steal_range(peer_id: int, target_peer_id: int, card_type: String) -> Dictio
 ## Sırayı bir sonrakine devreder; index başa sardıysa (tur bitti) true döner.
 func _advance_turn() -> bool:
 	record_turn_snapshot(current_turn_peer_id())
+	# Popülizm sıra başınadır: sırası biten partinin bonusu söner.
+	populism.erase(party_of(current_turn_peer_id()))
 	var size: int = maxi(1, turn_order.size())
 	var wrapped: bool = (current_turn_index + 1) >= size
 	current_turn_index = (current_turn_index + 1) % size
@@ -4483,7 +4489,7 @@ func org_cost_for(peer_id: int, province_id: String = "") -> float:
 	var level := organization_level(province_id, peer_id) if province_id != "" else 0
 	return GameRules.org_cost(level, org_count(peer_id))
 
-## Partinin teşkilatlarının sıra başı geliri (il başına 1. seviye +2,5 / 2. seviye +7,5 / 3. seviye +10 milyon).
+## Partinin teşkilatlarının sıra başı geliri (il başına 1. seviye +3 / 2. seviye +8 / 3. seviye +10,5 milyon).
 func org_income(peer_id: int) -> float:
 	var pid := party_of(peer_id)
 	var total := 0.0

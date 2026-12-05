@@ -28,8 +28,8 @@ const START_TAX := TAX_NORMAL
 ## Oyun başında devlet hazinesi (milyon ¤).
 const START_TREASURY := 200.0
 ## Tur sonu vergi geliri (milyon ¤), kademeye göre (0.0.259: ekonomi
-## göstergesi kalktı, gelir sabit).
-const TAX_REVENUE := [80.0, 140.0, 200.0]
+## göstergesi kalktı, gelir sabit; 0.0.380: her kademeye +10).
+const TAX_REVENUE := [90.0, 150.0, 210.0]
 
 # --- Vergi ve seçmen (0.0.259) ------------------------------------------------------
 ## Her SIRADA (her oyuncunun sırası başında) hükümete yazılan ulusal puan:

@@ -35,6 +35,11 @@ func _initialize() -> void:
 			"bg_color": colors[i], "groups": VoterGroups.start_affinities([["isci", "ilerici"], ["isveren", "milliyetci"], ["isci", "ozerkci"], ["dindar", "milliyetci"], ["emekli", "dindar"]][i]), "ready": true,
 		}
 	cm.init_game()
+	# Önizleme: tabanlar daha geniş (yalnız çekirdek gruplar değil).
+	var extra := [{"genc": 9.0, "ozerkci": 4.0}, {"emekli": 6.0, "dindar": 5.0}, {"genc": 6.0, "ilerici": 8.0}, {"emekli": 7.0}, {"milliyetci": 6.0, "isci": 5.0}]
+	for i in ids.size():
+		for g in extra[i].keys():
+			pm.parties[ids[i]]["groups"][g] = extra[i][g]
 	cm.last_seats = {me: 112, 2: 68, 3: 41, 4: 25, 5: 54}
 	cm.last_vote_shares = {me: 37.0, 2: 23.0, 3: 14.0, 4: 8.0, 5: 18.0}
 	gm.start_formation()

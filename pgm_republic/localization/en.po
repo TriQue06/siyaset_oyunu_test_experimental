@@ -7151,3 +7151,12 @@ msgstr "1 ministry"
 
 msgid " Düşen hükümet: %s puan."
 msgstr " Fallen government: %s points."
+
+msgid "Sizin tabanınız"
+msgstr "Your base"
+
+msgid "ortak güçlü grup"
+msgstr "shared strong group"
+
+msgid "Sizin tabanınızda: %s"
+msgstr "In your base: %s"

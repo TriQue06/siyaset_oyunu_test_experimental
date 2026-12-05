@@ -63,6 +63,7 @@ var _diagram: ParliamentDiagram
 var _majority_mark: MajorityMark
 var _list: VBoxContainer
 var _sort_buttons: Dictionary = {}
+var _own_pawns: GroupPawns
 var _slots: HBoxContainer
 var _shares: VBoxContainer
 var _propose_button: Button
@@ -233,6 +234,21 @@ func _build_parties() -> Control:
 		button.pressed.connect(_on_sort_pressed.bind(mode))
 		head.add_child(button)
 		_sort_buttons[mode] = button
+	# Karşılaştırma için görevli partinin kendi tabanı (aynı pullarla).
+	var own := HBoxContainer.new()
+	own.add_theme_constant_override("separation", 10)
+	box.add_child(own)
+	var own_label := _small(L.t("Sizin tabanınız"), UiTheme.TEXT_MUTED, 12)
+	own_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	own_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	own_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	own.add_child(own_label)
+	_own_pawns = GroupPawns.new()
+	_own_pawns.tooltip_text = " "
+	own.add_child(_own_pawns)
+	var own_gap := Control.new()
+	own_gap.custom_minimum_size.x = 144
+	own.add_child(own_gap)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -258,6 +274,19 @@ func _build_parties() -> Control:
 		item.add_child(dot)
 		item.add_child(_small(VoterGroups.title(String(group)), UiTheme.TEXT_MUTED, 11))
 		legend.add_child(item)
+	var ring_item := HBoxContainer.new()
+	ring_item.add_theme_constant_override("separation", 4)
+	var ring := Panel.new()
+	ring.custom_minimum_size = Vector2(12, 12)
+	ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ring_style := BoardBox.new()
+	ring_style.draw_fill = false
+	ring_style.set_radius(6)
+	ring_style.rings = [[0.0, 2.0, UiTheme.GOLD]]
+	ring.add_theme_stylebox_override("panel", ring_style)
+	ring_item.add_child(ring)
+	ring_item.add_child(_small(L.t("ortak güçlü grup"), UiTheme.GOLD_DIM, 11))
+	legend.add_child(ring_item)
 	return board
 
 func _build_cabinet() -> Control:
@@ -388,6 +417,8 @@ func _refresh_list() -> void:
 	for mode in _sort_buttons.keys():
 		var button: Button = _sort_buttons[mode]
 		UiSkin.skin_color_button(button, UiTheme.TEAL if mode == _sort_mode else UiTheme.PANEL_LIGHT.darkened(0.25))
+	_own_pawns.totals = _groups_of(int(_partners[0]))
+	_own_pawns.queue_redraw()
 	_clear(_list)
 	for peer_id in _list_order():
 		_list.add_child(_party_row(int(peer_id)))
@@ -442,13 +473,10 @@ func _party_row(peer_id: int) -> Control:
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.alignment = BoxContainer.ALIGNMENT_CENTER
-	middle.add_theme_constant_override("separation", 3)
+	middle.add_theme_constant_override("separation", -2)
 	inner.add_child(middle)
-	var name_row := HBoxContainer.new()
-	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_row.add_theme_constant_override("separation", 8)
-	middle.add_child(name_row)
-	var name_label := UiTheme.mono_label(String(party.get("name", "?")), 16, UiTheme.TEXT, true)
+	var name_row := middle
+	var name_label := UiTheme.mono_label(String(party.get("name", "?")), 15, UiTheme.TEXT, true)
 	name_label.clip_text = true
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.custom_minimum_size.x = 1
@@ -457,19 +485,19 @@ func _party_row(peer_id: int) -> Control:
 	name_row.add_child(name_label)
 	if not is_mandate:
 		var closeness := CardManager.group_closeness(mandate, peer_id)
-		var near := _small(L.t("yakınlık %s") % VoterGroups.percent_text(closeness * 100.0), _closeness_color(closeness), 12)
+		var near := _small(L.t("yakınlık %s") % VoterGroups.percent_text(closeness * 100.0), _closeness_color(closeness), 11)
 		near.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_row.add_child(near)
-	var bar := GroupBar.new()
-	bar.totals = _groups_of(peer_id)
-	bar.custom_minimum_size = Vector2(1, 12)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	middle.add_child(bar)
+	var pawns := GroupPawns.new()
+	pawns.totals = _groups_of(peer_id)
+	pawns.mine = _groups_of(mandate)
+	pawns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	inner.add_child(pawns)
 	var seats_box := VBoxContainer.new()
 	seats_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seats_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	seats_box.add_theme_constant_override("separation", -4)
-	seats_box.custom_minimum_size.x = 50
+	seats_box.custom_minimum_size.x = 44
 	inner.add_child(seats_box)
 	var seats_label := UiTheme.mono_label(str(GovernmentManager.seats_of(peer_id)), 22, UiTheme.TEXT, true)
 	var seats_unit := _small(L.t("sandalye"), UiTheme.TEXT_MUTED, 10)
@@ -479,7 +507,7 @@ func _party_row(peer_id: int) -> Control:
 		seats_box.add_child(label)
 	var state_box := CenterContainer.new()
 	state_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	state_box.custom_minimum_size.x = 96
+	state_box.custom_minimum_size.x = 90
 	inner.add_child(state_box)
 	var tag: Label
 	if is_mandate:
@@ -807,41 +835,57 @@ class MajorityMark extends Control:
 		var text_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		draw_string(font, Vector2(origin.x - text_w * 0.5, top - 6.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, color)
 
-## SEÇMEN DAĞILIMI ÇUBUĞU: partinin bağlı seçmeni gruplara göre (sekiz grup
-## rengi, VoterGroups.GROUP_IDS sırasıyla); yüzdeler ipucunda.
-class GroupBar extends Control:
+## ORTAK TABAN PULLARI (0.0.376): sekiz seçmen grubu pulu yan yana
+## (VoterGroups.GROUP_IDS sırasıyla). Pulun büyüklüğü grubun partinin
+## seçmeni içindeki payı; grup hem bu partinin hem görevli partinin
+## tabanında güçlüyse (STRONG ve üstü) pulun çevresinde altın halka.
+## İpucunda grup adı ve iki partinin payı.
+class GroupPawns extends Control:
+	const SLOT := 20.0
+	const HEIGHT := 28.0
+	const STRONG := 0.15
+	const R_MIN := 3.0
+	const R_MAX := 8.5
 	var totals: Dictionary = {}
+	var mine: Dictionary = {}
 
-	func _total() -> float:
+	func _init() -> void:
+		custom_minimum_size = Vector2(SLOT * VoterGroups.GROUP_IDS.size(), HEIGHT)
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		tooltip_text = " "
+
+	static func shares(values: Dictionary) -> Dictionary:
 		var sum := 0.0
 		for group in VoterGroups.GROUP_IDS:
-			sum += maxf(0.0, float(totals.get(group, 0.0)))
-		return sum
+			sum += maxf(0.0, float(values.get(group, 0.0)))
+		var out := {}
+		for group in VoterGroups.GROUP_IDS:
+			out[group] = maxf(0.0, float(values.get(group, 0.0))) / sum if sum > 0.0 else 0.0
+		return out
 
 	func _draw() -> void:
-		var rect := Rect2(Vector2.ZERO, size)
-		var back := BoardBox.new()
-		back.fill = UiTheme.SLOT
-		back.set_radius(int(size.y * 0.5))
-		draw_style_box(back, rect)
-		var sum := _total()
-		if sum <= 0.0:
-			return
-		var x := 0.0
-		var segments: Array = []
-		for group in VoterGroups.GROUP_IDS:
-			var w := size.x * maxf(0.0, float(totals.get(group, 0.0))) / sum
-			if w <= 0.0:
+		var own := shares(totals)
+		var other := shares(mine)
+		var y := size.y * 0.5
+		for i in VoterGroups.GROUP_IDS.size():
+			var group: String = VoterGroups.GROUP_IDS[i]
+			var center := Vector2(SLOT * (i + 0.5), y)
+			var share := float(own[group])
+			if share < 0.01:
+				draw_circle(center, R_MIN, UiTheme.SLOT, true, -1.0, true)
 				continue
-			segments.append([x, w, VoterGroups.color(String(group))])
-			x += w
-		for i in segments.size():
-			var seg: Array = segments[i]
-			var box := BoardBox.new()
-			box.fill = seg[2]
-			var r := int(size.y * 0.5)
-			box.radius_tl = r if i == 0 else 0
-			box.radius_bl = r if i == 0 else 0
-			box.radius_tr = r if i == segments.size() - 1 else 0
-			box.radius_br = r if i == segments.size() - 1 else 0
-			draw_style_box(box, Rect2(float(seg[0]), 0.0, float(seg[1]), size.y))
+			var radius := lerpf(R_MIN + 1.5, R_MAX, clampf(share / 0.5, 0.0, 1.0))
+			if not mine.is_empty() and share >= STRONG and float(other[group]) >= STRONG:
+				draw_circle(center, radius + 1.5, UiTheme.PANEL_DARK, true, -1.0, true)
+				draw_arc(center, radius + 2.8, 0.0, TAU, 32, UiTheme.GOLD, 2.4, true)
+			var color := VoterGroups.color(group)
+			draw_circle(center + Vector2(0, 1.2), radius, color.darkened(0.35), true, -1.0, true)
+			draw_circle(center, radius, color, true, -1.0, true)
+
+	func _get_tooltip(at_position: Vector2) -> String:
+		var index := clampi(int(at_position.x / SLOT), 0, VoterGroups.GROUP_IDS.size() - 1)
+		var group: String = VoterGroups.GROUP_IDS[index]
+		var text := "%s: %s" % [VoterGroups.title(group), VoterGroups.percent_text(float(shares(totals)[group]) * 100.0)]
+		if not mine.is_empty():
+			text += "\n" + L.t("Sizin tabanınızda: %s") % VoterGroups.percent_text(float(shares(mine)[group]) * 100.0)
+		return text

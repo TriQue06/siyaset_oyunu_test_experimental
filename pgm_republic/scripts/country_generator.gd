@@ -49,10 +49,10 @@ const MIN_ISLET_CELLS := 3
 const LAKES := Vector2i(1, 3)
 const LAKE_CELLS := Vector2i(12, 45)
 const METRO_COUNT := 5
-const SMOOTH_ITERATIONS := 2
+const SMOOTH_ITERATIONS := 4
 ## Sınır kıvrımlarının genliği (harita birimi): orta ölçek ve ince kırışıklık.
-const WIGGLE := 2.4
-const FINE_WIGGLE := 0.75
+const WIGGLE := 1.6
+const FINE_WIGGLE := 0.35
 const VOTERS_PER_SEAT := 10000
 
 static var _generation_mutex := Mutex.new()

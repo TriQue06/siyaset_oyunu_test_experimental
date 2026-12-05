@@ -44,6 +44,8 @@ static func _linear(stops: Array) -> GradientTexture2D:
 
 ## Yeşil çuha: radyal geçiş (50%, 40%), ince keçe dokusu, kenar kararması.
 class Felt extends Control:
+	## Doluysa zemin bu renk (oyun ekranı: haritanın denizi bütün ekranı kaplar).
+	var color := Color(0, 0, 0, 0)
 	static var _base: GradientTexture2D
 	static var _vignette: GradientTexture2D
 	static var _grain: NoiseTexture2D
@@ -67,7 +69,7 @@ class Felt extends Control:
 
 	func _draw() -> void:
 		# Konsept A: düz gök mavisi zemin (çuha, doku, kararma yok).
-		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BG)
+		draw_rect(Rect2(Vector2.ZERO, size), color if color.a > 0.0 else UiTheme.BG)
 
 ## Ahşap: dikey geçiş, dikey damar çizgileri, üst parlama, alt koyuluk, gölge.
 class Wood extends Control:
@@ -109,12 +111,11 @@ class Wood extends Control:
 ## Haritanın denizi (konsept: #93d2d7 ve beyazımsı dalga deseni; kenarda
 ## deniz yeşili çizgi). Kendi zemini ve dalgaları; harita bunun üstüne oturur.
 ## Konsept A denizi: düz açık mavi, dalga yok.
-const SEA := Color("9FD3FF")
 
 static func sea() -> Panel:
 	var p := Sea.new()
 	var b := BoardBox.new()
-	b.fill = SEA
+	b.fill = UiTheme.SEA
 	b.set_radius(UiTheme.RADIUS)
 	p.add_theme_stylebox_override("panel", b)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -191,10 +192,11 @@ class Sea extends Panel:
 		_waves.draw_texture_rect(_tile, Rect2(Vector2.ZERO, (_waves.size + Vector2(_period.x * 2.0, 0.0)) * scale), true)
 
 ## Sahnenin düz renkli "Background" zeminini çuhayla değiştirir (en arkaya).
-static func cover(root: Control) -> void:
+static func cover(root: Control) -> Control:
 	var old := root.get_node_or_null("Background") as CanvasItem
 	if old != null:
 		old.visible = false
 	var f := felt()
 	root.add_child(f)
 	root.move_child(f, 0)
+	return f

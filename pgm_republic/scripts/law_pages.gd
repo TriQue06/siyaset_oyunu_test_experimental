@@ -385,7 +385,7 @@ func _stepper(text: String, action: Callable) -> Button:
 	button.icon = UiIcons.texture("chevL" if text == "‹" else "chevR", 36, 3.0)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.add_theme_constant_override("icon_max_width", 18)
-	ParliamentFlow._flat_button(button, Color.WHITE, UiTheme.INK, 10)
+	ParliamentFlow._flat_button(button, UiTheme.PANEL, UiTheme.INK, 10)
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		(button.get_theme_stylebox(state) as StyleBoxFlat).set_content_margin_all(0)
 	button.pressed.connect(action)

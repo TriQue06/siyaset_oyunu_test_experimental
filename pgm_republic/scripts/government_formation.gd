@@ -125,10 +125,7 @@ func _build_top() -> Control:
 	var row := HBoxContainer.new()
 	row.custom_minimum_size.y = 52
 	row.add_theme_constant_override("separation", 14)
-	var title := UiTheme.mono_label(L.t("Hükümeti Kur"), 34, CREAM, true)
-	title.add_theme_color_override("font_shadow_color", FELT_INK)
-	title.add_theme_constant_override("shadow_offset_x", 0)
-	title.add_theme_constant_override("shadow_offset_y", 3)
+	var title := UiTheme.mono_label(L.t("Hükümeti Kur"), 34, UiTheme.TEXT, true)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(title)
 	var spacer := Control.new()
@@ -511,7 +508,7 @@ func _party_row(peer_id: int) -> Control:
 	inner.add_child(state_box)
 	var tag: Label
 	if is_mandate:
-		tag = _tag(L.t("Görevli"), UiTheme.TEAL, Color.WHITE)
+		tag = _tag(L.t("Görevli"), UiTheme.TEAL, UiTheme.INK_TEXT)
 	elif is_in:
 		tag = _tag(_deputy_title(), UiTheme.GREEN_DARK, Color.WHITE)
 	else:
@@ -550,8 +547,7 @@ func _refresh_slots() -> void:
 		var face := BoardBox.new()
 		face.set_radius(12)
 		if is_pm:
-			face.fill = Color("FFF4D6")
-			face.fill_bottom = Color("FDEEC4")
+			face.fill = UiTheme.SOFT_GOLD
 			face.rings = [[0.0, 3.0, UiTheme.GOLD]]
 			face.lips = [[4.0, UiTheme.GOLD_DIM]]
 		else:

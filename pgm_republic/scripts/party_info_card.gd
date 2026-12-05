@@ -5,7 +5,6 @@ extends RefCounted
 ## grubundaki ULUSAL desteği (grup renginde çubuklar, son seçimden beri değişim).
 
 const WIDTH := 320.0
-const DIM := UiTheme.TEXT_MUTED
 ## Son build()'in genişliği (notların satır kırma genişliği için).
 static var _width := WIDTH
 
@@ -138,7 +137,7 @@ static func _actions(peer_id: int, my_id: int, on_action: Callable) -> Control:
 			button.pressed.connect(func(): on_action.call(kind, peer_id))
 		box.add_child(button)
 	if any_disabled:
-		box.add_child(PopupKit.note(L.t("Sıran gelince ve kasan yetince yapabilirsin."), DIM))
+		box.add_child(PopupKit.note(L.t("Sıran gelince ve kasan yetince yapabilirsin."), UiTheme.TEXT_MUTED))
 	return box
 
 ## "Hükümet: Başbakanlık, 3 bakanlık" / "Muhalefet" / "Hükümet yok".
@@ -252,7 +251,7 @@ static func _stat(value: String, caption: String, color: Color) -> Control:
 	value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(value_label)
-	var caption_label := _label(caption, PopupKit.FS_SECTION, DIM)
+	var caption_label := _label(caption, PopupKit.FS_SECTION, UiTheme.TEXT_MUTED)
 	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(caption_label)
 	return tile

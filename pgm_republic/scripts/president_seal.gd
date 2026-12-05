@@ -30,34 +30,15 @@ func _draw() -> void:
 static func draw_seal(ci: CanvasItem, c: Vector2, r: float, accent: Color = GOLD, icon: Texture2D = null, glow: float = 0.0) -> void:
 	if glow > 0.0:
 		ci.draw_circle(c, r * (1.0 + 0.25 * glow), Color(GOLD, 0.35 * glow))
-	# Gölge ve tırtıklı dış halka.
-	ci.draw_circle(c + Vector2(0, r * 0.07), r, Color(0, 0, 0, 0.22))
-	var teeth := 36
-	var points := PackedVector2Array()
-	for i in teeth * 2:
-		var a := TAU * float(i) / float(teeth * 2) - PI * 0.5
-		var rr := r if i % 2 == 0 else r * 0.92
-		points.append(c + Vector2(cos(a), sin(a)) * rr)
-	ci.draw_colored_polygon(points, GOLD_DARK)
-	ci.draw_circle(c, r * 0.88, GOLD)
-	ci.draw_circle(c, r * 0.8, accent if accent != GOLD else GOLD_DARK)
-	ci.draw_circle(c, r * 0.74, NAVY)
-	ci.draw_arc(c, r * 0.7, 0.0, TAU, 64, Color(GOLD, 0.55), maxf(1.0, r * 0.025), true)
-	# Defne dalları: iki yanda yukarı kıvrılan yaprak dizileri.
-	for side: float in [-1.0, 1.0]:
-		for k in 7:
-			var t := float(k) / 6.0
-			var a := PI * 0.5 + side * lerpf(0.35, 1.9, t)
-			var p := c + Vector2(cos(a), sin(a)) * r * 0.56
-			var dir := Vector2(cos(a + side * PI * 0.5), sin(a + side * PI * 0.5))
-			_leaf(ci, p, dir, r * 0.13, r * 0.055)
-	# Orta: logo ya da beş köşeli yıldız.
+	# Konsept A: düz mühür. Altın daire, beyaz halka, içte partinin renginde
+	# daire ve logo (logo yoksa altın yıldız). Gölge, tırtık, parlama yok.
+	ci.draw_circle(c, r, GOLD, true, -1.0, true)
+	ci.draw_circle(c, r * 0.84, Color.WHITE, true, -1.0, true)
+	ci.draw_circle(c, r * 0.74, accent if accent != GOLD else NAVY, true, -1.0, true)
 	if icon != null:
-		ci.draw_circle(c, r * 0.36, accent)
-		ci.draw_texture_rect(icon, Rect2(c - Vector2.ONE * r * 0.26, Vector2.ONE * r * 0.52), false)
+		ci.draw_texture_rect(icon, Rect2(c - Vector2.ONE * r * 0.42, Vector2.ONE * r * 0.84), false)
 	else:
-		ci.draw_colored_polygon(star(c, r * 0.32, r * 0.13), GOLD)
-	ci.draw_arc(c, r * 0.88, 0.0, TAU, 64, Color(1, 1, 1, 0.35), maxf(1.0, r * 0.02), true)
+		ci.draw_colored_polygon(star(c, r * 0.4, r * 0.17), GOLD)
 
 static func _leaf(ci: CanvasItem, p: Vector2, dir: Vector2, length: float, width: float) -> void:
 	var n := Vector2(-dir.y, dir.x)
@@ -156,17 +137,11 @@ class Chip extends Control:
 				var r := h * 0.5
 				draw_circle(c, r * (1.08 + 0.06 * sin(_t * 2.4)), Color(GOLD, 0.25))
 				PresidentSeal.draw_seal(self, c, r, party_color, logo)
-				# Mühürde dönen parıltı
-				var a := fmod(_t * 1.4, TAU)
-				draw_arc(c, r * 0.9, a, a + 0.6, 8, Color(1, 1, 1, 0.55), maxf(1.0, r * 0.12), true)
 			"candidate":
 				var rect := Rect2(Vector2.ZERO, size)
 				draw_style_box(UiSkin.flat(NAVY, int(h * 0.5)), rect)
 				draw_colored_polygon(PresidentSeal.star(Vector2(h * 0.55, h * 0.5), h * 0.36, h * 0.15), GOLD)
 				draw_string(font, Vector2(h, h * 0.5 + fs * 0.36), L.t("ADAY"), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
-				# Üstünden geçen altın ışık
-				var x := fmod(_t * 60.0, size.x + 40.0) - 20.0
-				draw_line(Vector2(x, h), Vector2(x + h * 0.5, 0), Color(GOLD, 0.45), maxf(2.0, h * 0.18))
 			"finalist":
 				draw_style_box(UiSkin.flat(RIBBON, int(h * 0.3)), Rect2(Vector2.ZERO, size))
 				draw_string(font, Vector2(0, h * 0.5 + fs * 0.36), L.t("2. TUR"), HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color.WHITE)
@@ -180,8 +155,7 @@ class Chip extends Control:
 				draw_line(Vector2(1, y), Vector2(ax - 4 + shift, y), party_color.darkened(0.15), maxf(2.0, h * 0.16), true)
 				draw_colored_polygon(PackedVector2Array([Vector2(ax + shift, y), Vector2(ax - 6 + shift, y - 5), Vector2(ax - 6 + shift, y + 5)]), party_color.darkened(0.15))
 				var c := Vector2(size.x - r, y)
-				draw_circle(c + Vector2(0, r * 0.12), r, target_color.darkened(0.35))
-				draw_circle(c, r, target_color)
+				draw_circle(c, r, target_color, true, -1.0, true)
 				if target_icon != null:
 					draw_texture_rect(target_icon, Rect2(c - Vector2.ONE * r * 0.62, Vector2.ONE * r * 1.24), false)
 			"neutral":

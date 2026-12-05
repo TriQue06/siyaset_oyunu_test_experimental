@@ -11,12 +11,7 @@ extends Control
 
 ## Konsept A: dosyalar düz açık mavi kart, sekmeler yumuşak altın; mühürler
 ## yeşil / kırmızı. Gölge, kâğıt dokusu, kahverengi yok.
-const MANILA := Color("FFE7A6")
 const MANILA_LIP := Color("FFC53D")
-const MANILA_TEXT := Color("5A3D00")
-const PAPER := Color("F1F7FF")
-const PAPER_INK := Color("1D2B4F")
-const PAPER_MUTED := Color("6F7FA3")
 const STAMP_GREEN := Color("21B36B")
 const STAMP_RED := Color("FF5D5D")
 
@@ -298,7 +293,7 @@ func _approved_row(file: Dictionary) -> PanelContainer:
 	var data := CabinetFiles.file_data(ministry, int(file["file"]))
 	var panel := PanelContainer.new()
 	var paper := StyleBoxFlat.new()
-	paper.bg_color = PAPER
+	paper.bg_color = UiTheme.ROW
 	paper.set_corner_radius_all(14)
 	paper.anti_aliasing = true
 	paper.content_margin_left = 14
@@ -313,8 +308,8 @@ func _approved_row(file: Dictionary) -> PanelContainer:
 	var mid := VBoxContainer.new()
 	mid.add_theme_constant_override("separation", 3)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.add_child(UiTheme.mono_label("%s · %s" % [GovernmentPresets.post_title(ministry).to_upper(), _party_name(int(file["party"]))], 10, PAPER_MUTED, true))
-	var head := UiTheme.mono_label(L.t(String(data.get("title", ""))), 16, PAPER_INK, true)
+	mid.add_child(UiTheme.mono_label("%s · %s" % [GovernmentPresets.post_title(ministry).to_upper(), _party_name(int(file["party"]))], 10, UiTheme.TEXT_MUTED, true))
+	var head := UiTheme.mono_label(L.t(String(data.get("title", ""))), 16, UiTheme.INK, true)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mid.add_child(head)
 	var tags := HFlowContainer.new()
@@ -325,7 +320,7 @@ func _approved_row(file: Dictionary) -> PanelContainer:
 		tags.add_child(_effect_tag(String(group), int(fx[group])))
 	mid.add_child(tags)
 	row.add_child(mid)
-	var cost := UiTheme.mono_label(GameRules.money(float(data.get("cost", 0))), 16, PAPER_INK, true)
+	var cost := UiTheme.mono_label(GameRules.money(float(data.get("cost", 0))), 16, UiTheme.INK, true)
 	cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(cost)
 	return panel
@@ -343,7 +338,7 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	folder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	folder.custom_minimum_size.x = 1
 	var style := BoardBox.new()
-	style.fill = MANILA
+	style.fill = UiTheme.SOFT_GOLD
 	style.set_radius(16)
 	style.content_margin_left = 10
 	style.content_margin_right = 10
@@ -356,13 +351,13 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	var tab := HBoxContainer.new()
 	tab.add_theme_constant_override("separation", 6)
 	tab.add_child(_pawn(owner, 16))
-	tab.add_child(UiTheme.mono_label(CabinetTable.short_name(ministry).to_upper(), 12, MANILA_TEXT, true))
+	tab.add_child(UiTheme.mono_label(CabinetTable.short_name(ministry).to_upper(), 12, UiTheme.SOFT_GOLD_TEXT, true))
 	col.add_child(tab)
 
 	var sheet := PanelContainer.new()
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var paper := StyleBoxFlat.new()
-	paper.bg_color = Color.WHITE
+	paper.bg_color = UiTheme.PANEL
 	paper.set_corner_radius_all(12)
 	paper.anti_aliasing = true
 	paper.content_margin_left = 12
@@ -374,19 +369,19 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 7)
 	sheet.add_child(inner)
-	inner.add_child(UiTheme.mono_label(GovernmentPresets.post_title(ministry).to_upper(), 10, PAPER_MUTED, true))
-	var head := UiTheme.mono_label(L.t(String(data.get("title", ""))), 18, PAPER_INK, true)
+	inner.add_child(UiTheme.mono_label(GovernmentPresets.post_title(ministry).to_upper(), 10, UiTheme.TEXT_MUTED, true))
+	var head := UiTheme.mono_label(L.t(String(data.get("title", ""))), 18, UiTheme.INK, true)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inner.add_child(head)
 	var who := HBoxContainer.new()
 	who.add_theme_constant_override("separation", 5)
 	who.add_child(_pawn(owner, 14))
-	var who_label := UiTheme.body_label(L.t("%s bakanı sunuyor") % _party_name(owner), 12, PAPER_MUTED)
+	var who_label := UiTheme.body_label(L.t("%s bakanı sunuyor") % _party_name(owner), 12, UiTheme.TEXT_MUTED)
 	who_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	who_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(who_label)
 	inner.add_child(who)
-	var desc := UiTheme.body_label(L.t(String(data.get("text", ""))), 12, PAPER_MUTED)
+	var desc := UiTheme.body_label(L.t(String(data.get("text", ""))), 12, UiTheme.TEXT_MUTED)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inner.add_child(desc)
 	var tags := HFlowContainer.new()
@@ -401,8 +396,8 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	inner.add_child(spacer)
 	var cost := HBoxContainer.new()
 	cost.add_theme_constant_override("separation", 6)
-	cost.add_child(UiTheme.mono_label(GameRules.money(float(data.get("cost", 0))), 18, PAPER_INK, true))
-	var from := UiTheme.body_label(L.t("hazineden"), 12, PAPER_MUTED)
+	cost.add_child(UiTheme.mono_label(GameRules.money(float(data.get("cost", 0))), 18, UiTheme.INK, true))
+	var from := UiTheme.body_label(L.t("hazineden"), 12, UiTheme.TEXT_MUTED)
 	from.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cost.add_child(from)
 	inner.add_child(cost)
@@ -478,7 +473,7 @@ func _actions(index: int, file: Dictionary, owner: int, me: int) -> Control:
 				text = L.t("Karar verilmedi")
 			_:
 				text = L.t("%s reddetti") % _party_name(head)
-	var label := UiTheme.mono_label(text, 12, MANILA_TEXT, true)
+	var label := UiTheme.mono_label(text, 12, UiTheme.SOFT_GOLD_TEXT, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.custom_minimum_size.y = 40
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -497,7 +492,7 @@ func _button(text: String, color: Color) -> Button:
 ## Grup etkisi etiketi: simge + ad + basamak kadar "+" / "−".
 func _effect_tag(group: String, level: int) -> PanelContainer:
 	var chip := PanelContainer.new()
-	UiSkin.apply_style(chip, "panel", UiSkin.flat(Color("E3F7EC") if level > 0 else Color("FFE6E6"), 8))
+	UiSkin.apply_style(chip, "panel", UiSkin.flat(UiTheme.ROW.lerp(STAMP_GREEN if level > 0 else STAMP_RED, 0.16), 8))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	var icon := VoterGroupIcon.make(group, 18)
@@ -515,7 +510,7 @@ func _effect_tag(group: String, level: int) -> PanelContainer:
 func _timer_chip() -> Control:
 	var chip := PanelContainer.new()
 	UiSkin.apply_style(chip, "panel", UiSkin.flat(UiTheme.INK, 10))
-	_timer_label = UiTheme.mono_label("0:00", 17, Color.WHITE, true)
+	_timer_label = UiTheme.mono_label("0:00", 17, UiTheme.INK_TEXT, true)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_timer_label.custom_minimum_size = Vector2(62, 0)
 	chip.add_child(_timer_label)
@@ -540,7 +535,7 @@ func _pawn(pid: int, px: int) -> Control:
 ## Parti çipi: pul + ad; toplantıyı yöneten partide makam adı.
 func _party_chip(pid: int, head: bool) -> PanelContainer:
 	var chip := PanelContainer.new()
-	UiSkin.apply_style(chip, "panel", UiSkin.flat(Color("FFE7A6") if head else UiTheme.ROW, 99))
+	UiSkin.apply_style(chip, "panel", UiSkin.flat(UiTheme.SOFT_GOLD if head else UiTheme.ROW, 99))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.add_child(_pawn(pid, 22))
@@ -582,13 +577,13 @@ class TreasuryBar extends Control:
 		var box := StyleBoxFlat.new()
 		box.set_corner_radius_all(int(size.y * 0.5))
 		box.anti_aliasing = true
-		box.bg_color = Color("E2EBF8")
+		box.bg_color = UiTheme.SLOT
 		draw_style_box(box, rect)
 		var total := maxf(1.0, left + spent)
 		var wl := size.x * left / total
 		var ws := size.x * spent / total
 		if wl + ws > 1.0:
-			box.bg_color = Color("FFE7A6")
+			box.bg_color = UiTheme.SOFT_GOLD
 			draw_style_box(box, Rect2(0, 0, maxf(size.y, wl + ws), size.y))
 		if wl > 1.0:
 			box.bg_color = UiTheme.GOLD
@@ -635,12 +630,12 @@ class CabinetTable extends Control:
 		var c := size * 0.5 + Vector2(0, -4)
 		var rx := size.x * 0.31
 		var ry := size.y * 0.27
-		_ellipse(c, rx, ry, Color("E2EBF8"))
-		_ellipse(c, rx * 0.8, ry * 0.72, Color("F1F7FF"))
+		_ellipse(c, rx, ry, UiTheme.SLOT)
+		_ellipse(c, rx * 0.8, ry * 0.72, UiTheme.ROW)
 		var font := UiTheme.mono(true)
 		var text := L.t("KABİNE")
 		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		draw_string(font, c + Vector2(-tw * 0.5, 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("C9D3E6"))
+		draw_string(font, c + Vector2(-tw * 0.5, 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiTheme.ABSTAIN)
 		var posts := GovernmentPresets.post_ids()
 		var n := posts.size()
 		for i in n:
@@ -655,7 +650,7 @@ class CabinetTable extends Control:
 			var on := active.has(post_id)
 			if on:
 				draw_arc(seat, r + 8.0, 0, TAU, 32, UiTheme.GOLD, 3.0, true)
-			draw_circle(seat, r + 3.0, UiTheme.INK if pid == me else Color.WHITE, true, -1.0, true)
+			draw_circle(seat, r + 3.0, UiTheme.INK if pid == me else UiTheme.PANEL, true, -1.0, true)
 			draw_circle(seat, r, col, true, -1.0, true)
 			var label := short_name(post_id)
 			var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x

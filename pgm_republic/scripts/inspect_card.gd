@@ -315,16 +315,11 @@ static func _banner(color: Color, pawn: Control, title: String, subtitle: String
 	band.set_anchors_preset(Control.PRESET_FULL_RECT)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := BoardBox.new()
-	style.fill = color.lerp(Color.WHITE, 0.25)
-	style.fill_bottom = color
+	style.fill = color
 	style.radius_tl = d(14)
 	style.radius_tr = d(14)
 	style.radius_bl = 0
 	style.radius_br = 0
-	style.shade_size = d(6)
-	style.shade_color = Color(0, 0, 0, 0.3)
-	style.highlight_size = d(2)
-	style.highlight_color = Color(1, 1, 1, 0.3)
 	band.add_theme_stylebox_override("panel", style)
 	holder.add_child(band)
 	# Pul: şeridin sol altında, krem halkayla şeritten ayrılır.
@@ -569,7 +564,6 @@ class NumberPawn extends Control:
 		var side := minf(size.x, size.y)
 		var rect := Rect2((size - Vector2(side, side)) * 0.5, Vector2(side, side))
 		if flat:
-			draw_circle(rect.get_center() + Vector2(0, side * 0.15), side * 0.5, color.darkened(0.35), true, -1.0, true)
 			draw_circle(rect.get_center(), side * 0.5, color, true, -1.0, true)
 			return
 		draw_style_box(VoterGroupIcon.pawn_style(color, side), rect)
@@ -579,7 +573,6 @@ class NumberPawn extends Control:
 		var font_size := int(side * 0.42)
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		var pos := rect.position + Vector2((side - w) * 0.5, (side + font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5 - side * 0.04)
-		draw_string(font, pos + Vector2(0, side * 0.03), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0, 0, 0, 0.25))
 		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 ## Son seçim (çizgili, soluk) ve anket (dolu) üst üste çubuk.

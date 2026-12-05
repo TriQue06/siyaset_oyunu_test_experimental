@@ -5,16 +5,16 @@ extends Node2D
 signal province_clicked(province_id: String)
 signal province_hovered(province_id: String)  # "" = hiçbir il
 
-const LAND_COLOR := Color("C9D9EE")
+var LAND_COLOR := UiTheme.LAND
 ## 0.0.265 masa oyunu: açık deniz yeşili deniz, krem il sınırları, koyu
 ## kahve kıyı; ülkenin altında karton kalınlığı (EXTRUDE).
-const SEA_COLOR := Color("9FD3FF")
+var SEA_COLOR := UiTheme.SEA
 const REGION_BORDER_DARK := Color(0.114, 0.169, 0.31, 0.55)
 const HOVER_COLOR := Color(1, 1, 1, 0.85)
 ## Ortak il sınırları ve kıyı çizgileri.
-const COUNTRY_BORDER_COLOR := Color("FFFFFF")
+var COUNTRY_BORDER_COLOR := UiTheme.MAP_LINE
 const COUNTRY_BORDER_WIDTH := 2.3
-const COUNTRY_COAST_COLOR := Color("FFFFFF")
+var COUNTRY_COAST_COLOR := UiTheme.MAP_LINE
 const COUNTRY_COAST_WIDTH := 2.3
 ## Kıyının denize taşan açık halesi (konsept: #d9f1f2, 9 birim, %80).
 const COAST_HALO_COLOR := Color("CBEBED")  # #d9f1f2 %80, denizle önceden karışık (üst üste binme koyulaşmasın)
@@ -22,7 +22,7 @@ const COAST_HALO_WIDTH := 9.0
 ## Karton kalınlığı: kara, bu kadar aşağı kaydırılmış koyu bir kopyanın üstünde
 ## durur (harita birimi); altında da yumuşak bir masa gölgesi.
 const EXTRUDE_DEPTH := 6.5
-const EXTRUDE_COLOR := Color("6FA9DA")
+var EXTRUDE_COLOR := UiTheme.LAND_SIDE
 const TABLE_SHADOW_DEPTH := 0.0
 const TABLE_SHADOW_COLOR := Color(0, 0, 0, 0)
 

@@ -14,13 +14,9 @@ const NAME_LABEL_WIDTH := 78.0
 const SEAT_BADGE_WIDTH := 30.0
 const NAME_FONT_SIZE := 12
 const PERCENT_FONT_SIZE := 11
-const NAME_COLOR := UiTheme.TEXT_MUTED
 ## Parti liderinin (oyuncunun) adı — parti adının hemen altında, daha küçük
 ## ve daha soluk.
 const LEADER_FONT_SIZE := 9
-const LEADER_COLOR := UiTheme.TEXT_DIM
-const SEAT_BADGE_BG := UiTheme.SLOT
-const BAR_BG_COLOR := UiTheme.SLOT
 
 ## Satırlar kaydırma kutusundan kısaysa dikey olarak ortalansın mı?
 @export var center_vertically: bool = false
@@ -197,7 +193,7 @@ func _build_row(party_name: String, color: Color, percent: float, seats: int, ma
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	name_label.clip_text = true
 	name_label.add_theme_font_size_override("font_size", NAME_FONT_SIZE)
-	name_label.add_theme_color_override("font_color", NAME_COLOR)
+	name_label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	name_box.add_child(name_label)
 
 	if leader_name != "":
@@ -206,7 +202,7 @@ func _build_row(party_name: String, color: Color, percent: float, seats: int, ma
 		leader_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		leader_label.clip_text = true
 		leader_label.add_theme_font_size_override("font_size", LEADER_FONT_SIZE)
-		leader_label.add_theme_color_override("font_color", LEADER_COLOR)
+		leader_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 		name_box.add_child(leader_label)
 
 	row.add_child(name_box)

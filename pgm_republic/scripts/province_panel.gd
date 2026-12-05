@@ -9,7 +9,6 @@ signal closed
 const PANEL_WIDTH := 330.0
 ## Sol panelde açılınca panelin genişliğine uyar.
 static var panel_width := PANEL_WIDTH
-const DIM := UiTheme.TEXT_MUTED
 const INTEL_COLOR := Color("8CC4FF")
 ## Son olaylar bölümünde en fazla bu kadar kayıt.
 const MAX_EVENTS := 5

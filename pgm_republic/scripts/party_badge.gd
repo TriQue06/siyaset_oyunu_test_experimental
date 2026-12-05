@@ -22,20 +22,37 @@ static func build(party: Dictionary, size: Vector2, icon_pixel_size: int, is_sel
 	wrap.custom_minimum_size = size
 	wrap.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	# KONSEPT A .emb: parti renginde düz daire, 3 px beyaz kenar (40 px'de);
-	# kendi partinde dışta lacivert halka. Gölge / geçiş yok.
+	# KONSEPT A .emb: parti renginde düz daire, beyaz kenar; kendi partinde
+	# dışta lacivert halka. StyleBoxFlat kenarı dolgunun DIŞINA çizer: eskiden
+	# (BoardBox halkası dolgunun üstüne) yumuşatılmış dolgu kenarı halkanın
+	# dışına taşıyor, logonun çevresinde birkaç piksellik renkli çember kalıyordu.
 	var color: Color = party.get("bg_color", UiTheme.PANEL_LIGHT)
+	var inset := 0.0
+	if is_self:
+		inset = maxf(1.5, size.y * 0.06)
+		var outer := Panel.new()
+		outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ring := StyleBoxFlat.new()
+		ring.bg_color = UiTheme.INK
+		ring.set_corner_radius_all(int(ceil(size.y)))
+		ring.anti_aliasing = true
+		outer.add_theme_stylebox_override("panel", ring)
+		outer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		wrap.add_child(outer)
 	var disc := Panel.new()
 	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := BoardBox.new()
-	style.fill = color
-	style.set_radius(size.y * 0.5)
-	style.rings = [[0.0, maxf(1.5, size.y * 0.075), Color.WHITE]]
-	if is_self:
-		style.rings.push_front([0.0, maxf(1.5, size.y * 0.06), UiTheme.INK])
-		style.rings[1][0] = maxf(1.5, size.y * 0.06)
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(int(ceil(size.y)))
+	style.set_border_width_all(int(roundf(maxf(1.5, size.y * 0.075))))
+	style.border_color = UiTheme.PANEL
+	style.anti_aliasing = true
 	disc.add_theme_stylebox_override("panel", style)
 	disc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	disc.offset_left = inset
+	disc.offset_top = inset
+	disc.offset_right = -inset
+	disc.offset_bottom = -inset
 	wrap.add_child(disc)
 
 	if party.has("icon_index"):

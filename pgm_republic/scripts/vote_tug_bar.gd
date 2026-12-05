@@ -14,8 +14,6 @@ var diagram: Control
 ## sağdan kırmızı HAYIR; ortada lacivert çizgi. Altta simge + sayı satırı.
 const COLOR_YES := Color("21B36B")
 const COLOR_NO := Color("FF5D5D")
-const COLOR_ABSTAIN := Color("C9D3E6")
-const COLOR_PENDING := Color("E2EBF8")
 
 var _bar: Control
 var _status: HBoxContainer
@@ -40,7 +38,7 @@ func _init() -> void:
 	_status.add_theme_constant_override("separation", 18)
 	_status.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_status)
-	for key in [["yes", "check", COLOR_YES], ["abstain", "dash", Color("6F7FA3")], ["no", "x", COLOR_NO], ["pending", "clock", UiTheme.INK], ["need", "target", UiTheme.GOLD.darkened(0.25)]]:
+	for key in [["yes", "check", COLOR_YES], ["abstain", "dash", UiTheme.TEXT_MUTED], ["no", "x", COLOR_NO], ["pending", "clock", UiTheme.INK], ["need", "target", UiTheme.GOLD.darkened(0.25)]]:
 		var item := HBoxContainer.new()
 		item.add_theme_constant_override("separation", 4)
 		item.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -116,7 +114,7 @@ func _draw_bar() -> void:
 	var box := StyleBoxFlat.new()
 	box.set_corner_radius_all(int(r.size.y * 0.5))
 	box.anti_aliasing = true
-	box.bg_color = COLOR_PENDING
+	box.bg_color = UiTheme.SLOT
 	_bar.draw_style_box(box, r)
 	var w := r.size.x
 	var yes_w := w * float(_yes) / float(_total)
@@ -141,7 +139,7 @@ func _draw_bar() -> void:
 		# Çekimserler boşluğun ortasında.
 		var gap_start := r.position.x + yes_w
 		var gap := w - yes_w - no_w
-		_bar.draw_rect(Rect2(Vector2(gap_start + (gap - ab_w) * 0.5, r.position.y), Vector2(ab_w, r.size.y)), COLOR_ABSTAIN)
+		_bar.draw_rect(Rect2(Vector2(gap_start + (gap - ab_w) * 0.5, r.position.y), Vector2(ab_w, r.size.y)), UiTheme.ABSTAIN)
 	# Orta çizgi (yasada EVET ile HAYIR'ın karşılaştığı yer) ya da anayasa 2/3 eşiği.
 	var mark_x := r.position.x + (w * float(_threshold) / float(_total) if _threshold > 0 else w * 0.5)
 	_bar.draw_rect(Rect2(mark_x - 1.5, r.position.y - 3.0, 3.0, r.size.y + 6.0), UiTheme.INK)

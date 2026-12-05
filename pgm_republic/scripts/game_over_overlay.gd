@@ -10,7 +10,6 @@ const FADE_SECONDS := 0.9
 const ROW_DELAY := 0.12
 const ROW_FADE_SECONDS := 0.35
 const GOLD := UiTheme.GOLD
-const DIM := UiTheme.TEXT_MUTED
 
 var _reveal: Array = []  # sırayla beliren düğümler
 ## Sıralama bittikten bu kadar sonra siyasi yolculuk kendiliğinden açılır.
@@ -136,10 +135,10 @@ func _ranking_row(index: int, entry: Dictionary, is_me: bool) -> Control:
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var party_name := _label(String(entry.get("name", "?")), 17, UiTheme.HEAD if is_me else UiTheme.TEXT)
 	names.add_child(party_name)
-	var leader := _label(String(entry.get("leader", "?")) + (L.t("  (sen)") if is_me else ""), 12, DIM)
+	var leader := _label(String(entry.get("leader", "?")) + (L.t("  (sen)") if is_me else ""), 12, UiTheme.TEXT_MUTED)
 	names.add_child(leader)
 	row.add_child(names)
-	var seats := _label(L.t("%d mv") % int(entry.get("seats", 0)), 13, DIM)
+	var seats := _label(L.t("%d mv") % int(entry.get("seats", 0)), 13, UiTheme.TEXT_MUTED)
 	seats.custom_minimum_size = Vector2(56, 0)
 	seats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(seats)
@@ -147,7 +146,7 @@ func _ranking_row(index: int, entry: Dictionary, is_me: bool) -> Control:
 	score.custom_minimum_size = Vector2(56, 0)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(score)
-	row.add_child(_label("puan", 11, DIM))
+	row.add_child(_label("puan", 11, UiTheme.TEXT_MUTED))
 	return panel
 
 ## Rozet için parti verisi: oyuncu ayrıldıysa sıralamadaki renkle yedek.

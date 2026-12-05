@@ -67,7 +67,7 @@ func _ready() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	# Konsept A pencere: beyaz, köşe 26, altında 10 px düz gölge.
 	var style := BoardBox.new()
-	style.fill = Color.WHITE
+	style.fill = UiTheme.PANEL
 	style.set_radius(26.0)
 	style.lips = [[10.0, UiTheme.DROP]]
 	style.set_content_margin_all(24)
@@ -379,7 +379,7 @@ func _header(title: String, back: bool) -> Control:
 			tab.add_theme_font_override("font", UiTheme.mono(true))
 			tab.add_theme_font_size_override("font_size", 12)
 			var on: bool = index == _law_index
-			_flat_button(tab, UiTheme.INK if on else UiTheme.PANEL_LIGHT, Color.WHITE if on else UiTheme.TEXT_MUTED, 99)
+			_flat_button(tab, UiTheme.INK if on else UiTheme.PANEL_LIGHT, UiTheme.INK_TEXT if on else UiTheme.TEXT_MUTED, 99)
 			tab.pressed.connect(func(): open_law_page(index))
 			tabs.add_child(tab)
 	var label := Label.new()

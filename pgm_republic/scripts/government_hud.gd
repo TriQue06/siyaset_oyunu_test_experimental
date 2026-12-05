@@ -7,8 +7,6 @@ extends RefCounted
 ## Konsept .gov .chipico: 32 px pul.
 const BADGE_SIZE := Vector2(32.0 / 1.5, 32.0 / 1.5)
 const BADGE_ICON_PIXEL_SIZE := 48
-const TITLE_COLOR := UiTheme.TEXT_MUTED
-const DIM_COLOR := UiTheme.TEXT_MUTED
 
 ## Hükümet panelinde açık onay satırı ("" / "withdraw" / "dissolve").
 static var _confirming := ""
@@ -30,7 +28,7 @@ static func _label(text: String, font_size: int, color: Color = UiTheme.TEXT) ->
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	if color == DIM_COLOR:
+	if color == UiTheme.TEXT_MUTED:
 		label.add_theme_font_override("font", UiTheme.mono_regular())
 	else:
 		label.add_theme_font_override("font", UiTheme.mono(true))
@@ -102,7 +100,7 @@ static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
-	var key := _label(title.to_upper(), 9, DIM_COLOR)
+	var key := _label(title.to_upper(), 9, UiTheme.TEXT_MUTED)
 	key.add_theme_font_override("font", UiTheme.body_black())
 	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	key.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -139,13 +137,13 @@ static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 static func _leadership_row_compact(pm: int, deputy: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var pm_label := _label(GovernmentPresets.post_title(GovernmentPresets.POST_PM), UiTheme.fs(16), DIM_COLOR)
+	var pm_label := _label(GovernmentPresets.post_title(GovernmentPresets.POST_PM), UiTheme.fs(16), UiTheme.TEXT_MUTED)
 	row.add_child(pm_label)
 	var chip := _party_chip(pm, true)
 	row.add_child(chip)
 	var used := pm_label.get_combined_minimum_size().x + 28.0 + 16.0
 	if deputy != -1:
-		var dep_label := _label(L.t("Yrd."), UiTheme.fs(16), DIM_COLOR)
+		var dep_label := _label(L.t("Yrd."), UiTheme.fs(16), UiTheme.TEXT_MUTED)
 		row.add_child(dep_label)
 		row.add_child(_party_chip(deputy, false))
 		used += dep_label.get_combined_minimum_size().x + 28.0 + 12.0
@@ -184,7 +182,7 @@ static func _party_chip(peer_id: int, show_name: bool) -> Control:
 static func _post_row(title: String, peer_id: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var title_label := _label(title, 12, DIM_COLOR)
+	var title_label := _label(title, 12, UiTheme.TEXT_MUTED)
 	title_label.custom_minimum_size = Vector2(92, 0)
 	row.add_child(title_label)
 	if peer_id == -1:
@@ -214,7 +212,7 @@ static func fill_government_panel(box: VBoxContainer) -> void:
 
 	box.add_child(section_title(L.t("HÜKÜMET")))
 	if not GovernmentManager.has_government():
-		box.add_child(_label(L.t("Hükümet yok"), 13, DIM_COLOR))
+		box.add_child(_label(L.t("Hükümet yok"), 13, UiTheme.TEXT_MUTED))
 		return
 	_fill_cabinet(box, GovernmentManager.government)
 
@@ -258,7 +256,7 @@ static func fill_government_panel(box: VBoxContainer) -> void:
 		box.add_child(leave)
 		return
 	box.add_child(_label(L.t("%s: emin misin?") % title, 12))
-	var hint := _label(warning, 11, DIM_COLOR)
+	var hint := _label(warning, 11, UiTheme.TEXT_MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(150, 0)
 	box.add_child(hint)
@@ -311,7 +309,7 @@ static func _fill_cabinet(box: VBoxContainer, government: Dictionary) -> void:
 	var ministry_row := HBoxContainer.new()
 	ministry_row.add_theme_constant_override("separation", 6)
 	# Konsept A: yazı yerine bina simgesi (ad ipucunda).
-	var ministry_icon := UiIcons.rect("bank", 16.0, DIM_COLOR)
+	var ministry_icon := UiIcons.rect("bank", 16.0, UiTheme.TEXT_MUTED)
 	ministry_icon.mouse_filter = Control.MOUSE_FILTER_PASS
 	ministry_icon.tooltip_text = L.t("Bakanlıklar")
 	ministry_row.add_child(ministry_icon)
@@ -341,7 +339,7 @@ static func _fill_cabinet(box: VBoxContainer, government: Dictionary) -> void:
 	summary.add_theme_constant_override("separation", 6)
 	summary.tooltip_text = L.t("%d/%d sandalye — %s") % [seats, total, L.t("çoğunluk var") if majority else L.t("AZINLIK")]
 	summary.mouse_filter = Control.MOUSE_FILTER_PASS
-	summary.add_child(UiIcons.rect("parl", 16.0, DIM_COLOR))
+	summary.add_child(UiIcons.rect("parl", 16.0, UiTheme.TEXT_MUTED))
 	summary.add_child(_label("%d/%d" % [seats, total], 13))
 	if majority:
 		summary.add_child(UiIcons.rect("check", 15.0, UiTheme.GREEN, 3.0))

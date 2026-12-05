@@ -16,11 +16,9 @@ extends VBoxContainer
 ## Ayrıca VERGİ panelinin içeriğini kurar (fill_policy): üç kademe kartı
 ## (gelir + seçmene etkisi) ve meclise sunma düğmesi.
 
-const TILE_BG := UiTheme.PANEL_DARK
-const TILE_BORDER := UiTheme.PANEL_LIGHT
 const TAX_COLORS := [UiTheme.GREEN, UiTheme.GOLD, UiTheme.RED]
 ## 0.0.364 (konsept AB1): yürürlükteki kademenin şerit rengi.
-const TAX_STRIP_COLORS := [UiTheme.GREEN, UiTheme.TEAL, UiTheme.RED]
+static var TAX_STRIP_COLORS := [UiTheme.GREEN, UiTheme.TEAL, UiTheme.RED]
 
 var _tax_buttons: Array = []
 var _styled_tax_level := -1
@@ -476,14 +474,14 @@ func _flash(key: String, color: Color) -> void:
 		var tween := create_tween()
 		tween.tween_method(func(c: Color):
 			box.border_color = c
-			box.emit_changed(), color, TILE_BORDER, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			box.emit_changed(), color, UiTheme.PANEL_LIGHT, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		return
 	var flat := style as StyleBoxFlat
 	if flat == null:
 		return
 	flat.border_color = color
 	var tween := create_tween()
-	tween.tween_property(flat, "border_color", TILE_BORDER, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(flat, "border_color", UiTheme.PANEL_LIGHT, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 ## Kutunun üstünden yükselip sönen tutar ("−100", "+140").
 func _float_text(key: String, text: String, color: Color) -> void:

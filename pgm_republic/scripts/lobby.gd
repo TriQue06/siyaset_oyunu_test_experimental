@@ -10,8 +10,6 @@ extends Control
 const S := 1.5
 const CARD_WIDTH := 320.0 * S
 const ACCENT := UiTheme.GOLD
-const BG_TOP := UiTheme.FELT_LIGHT
-const BG_BOTTOM := UiTheme.FELT_DARK
 
 var name_edit: LineEdit
 var create_button: Button
@@ -265,7 +263,7 @@ func _build_footer() -> void:
 	var version := Label.new()
 	version.text = L.t("sürüm %s") % MultiplayerManager.game_version()
 	version.add_theme_font_size_override("font_size", int(13 * S))
-	version.add_theme_color_override("font_color", Color(UiTheme.PANEL, 0.6))
+	version.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	version.position += Vector2(16, -40)
 	version.mouse_filter = Control.MOUSE_FILTER_IGNORE

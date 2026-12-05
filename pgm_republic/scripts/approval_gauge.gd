@@ -17,10 +17,6 @@ const BAND := 10.0
 const NEEDLE := 30.0
 
 ## Konsept A: düz açık mavi satır, gri iz üstünde renkli yay, lacivert ibre.
-const CARD := Color("F1F7FF")
-const TRACK := Color("E2EBF8")
-const INK := Color("1D2B4F")
-const MUTED := Color("6F7FA3")
 const TONE_LOW := Color("FF5D5D")
 const TONE_MID := Color("FF5D8F")
 const TONE_HIGH := Color("21B36B")
@@ -67,7 +63,7 @@ static func tone(v: float) -> Color:
 
 func _draw() -> void:
 	var card := StyleBoxFlat.new()
-	card.bg_color = CARD
+	card.bg_color = UiTheme.ROW
 	card.set_corner_radius_all(14)
 	card.anti_aliasing = true
 	draw_style_box(card, Rect2(0, 0, size.x, H))
@@ -76,17 +72,17 @@ func _draw() -> void:
 	var r := 34.0
 	var v := clampf(shown, 0.0, 100.0)
 	var t := tone(v)
-	draw_arc(c, r, PI, TAU, 48, TRACK, 11.0, true)
-	draw_circle(c + Vector2(-r, 0), 5.5, TRACK, true, -1.0, true)
-	draw_circle(c + Vector2(r, 0), 5.5, TRACK, true, -1.0, true)
+	draw_arc(c, r, PI, TAU, 48, UiTheme.SLOT, 11.0, true)
+	draw_circle(c + Vector2(-r, 0), 5.5, UiTheme.SLOT, true, -1.0, true)
+	draw_circle(c + Vector2(r, 0), 5.5, UiTheme.SLOT, true, -1.0, true)
 	var a := PI + v / 100.0 * PI
 	if v > 0.5:
 		draw_arc(c, r, PI, a, 48, t, 11.0, true)
 		draw_circle(c + Vector2(-r, 0), 5.5, t, true, -1.0, true)
 		draw_circle(c + Vector2(cos(a), sin(a)) * r, 5.5, t, true, -1.0, true)
 	var tip := c + Vector2(cos(a), sin(a)) * NEEDLE
-	_needle(c, tip, 4.0, INK)
-	draw_circle(c, 5.0, INK, true, -1.0, true)
+	_needle(c, tip, 4.0, UiTheme.INK)
+	draw_circle(c, 5.0, UiTheme.INK, true, -1.0, true)
 	# Yazılar: kalp + ONAY, altında büyük yüzde ve değişim etiketi.
 	var x := PAD_X + 84.0 + 12.0
 	var label_font := UiTheme.body_black()
@@ -94,11 +90,11 @@ func _draw() -> void:
 	var label_size := 12
 	var value_size := 28
 	var y0 := (H - 12.0 - 30.0) * 0.5
-	UiIcons.draw(self, "heart", Rect2(x, y0, 14, 14), MUTED)
-	draw_string(label_font, Vector2(x + 19.0, y0 + label_font.get_ascent(label_size) - 1.0), L.t("ONAY"), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, MUTED)
+	UiIcons.draw(self, "heart", Rect2(x, y0, 14, 14), UiTheme.TEXT_MUTED)
+	draw_string(label_font, Vector2(x + 19.0, y0 + label_font.get_ascent(label_size) - 1.0), L.t("ONAY"), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, UiTheme.TEXT_MUTED)
 	var text := L.t("%%%s") % str(int(roundf(clampf(_target if _target >= 0.0 else shown, 0.0, 100.0))))
 	var vy := y0 + 14.0 + value_font.get_ascent(value_size) * 0.86
-	draw_string(value_font, Vector2(x, vy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, value_size, INK)
+	draw_string(value_font, Vector2(x, vy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, value_size, UiTheme.INK)
 	var step := int(roundf(absf(_delta)))
 	if step > 0:
 		var w := value_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, value_size).x

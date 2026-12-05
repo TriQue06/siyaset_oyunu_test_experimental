@@ -38,15 +38,19 @@ const GAP := 16.0
 const GAP_SCREEN := 12.0
 ## 0.0.265: paneller karton kalınlığı kadar (≈6) kısa; görünen boşluk bandın
 ## altında ve masanın üstünde eşit kalır.
-const R_BOARD := Rect2(16, 80, 272, 434)
-const R_MAP := Rect2(304, 80, 672, 434)
+## 0.0.382 (konsept A + D "Sade Harita" sentezi): deniz bütün ekranı kaplar,
+## harita ortada çerçevesiz; solda yalnız parti pulları (pul + vekil sayısı),
+## sağda yüzen beyaz sütun, sağ altta yuvarlak simge düğmeleri ve büyük
+## Turu Bitir dairesi, kasanın hapı sütunun altında.
+const R_BOARD := Rect2(16, 80, 84, 440)
+## PUAN sekmesinde sol pano genişler (siyasetçi puan tablosu).
+const R_BOARD_WIDE := Rect2(16, 80, 272, 440)
+const R_MAP := Rect2(112, 74, 868, 486)
 const R_SIDE := Rect2(992, 80, 272, 434)
 const R_DESK := Rect2(0, 536, 1280, 184)
-const R_HAND := Rect2(16, 568, 504, 136)
-## 0.0.232: kart bozdurma yok; Turu Bitir hamleler alanında, para sağda.
-const R_ACTIONS := Rect2(536, 536, 560, 168)
-## Alt kenar hamle düğmelerinin alt kenarıyla aynı (568 + 64 + 6 + 64).
-const R_FUNDS := Rect2(1112, 536, 152, 168)
+const R_HAND := Rect2(16, 568, 520, 136)
+const R_ACTIONS := Rect2(560, 572, 704, 140)
+const R_FUNDS := Rect2(1064, 524, 200, 48)
 ## Stüdyo masasındaki meclis yuvasının yüksekliği (oylamada büyür).
 const PARL_SLOT_HEIGHT := 150.0
 ## Sağ üstte Menü düğmesi: şerit oraya kadar uzanmaz.
@@ -126,7 +130,7 @@ const STRENGTH_STOPS := [Color(0.42, 0.04, 0.05), Color(0.88, 0.2, 0.14), Color(
 const MAP_BLANK_COLOR := Color(0.97, 0.97, 0.95)
 ## Teşkilat hamlesinden sonra haritanın teşkilat katmanında kaldığı süre.
 const SHADOW_OFFSET := Vector2(4, 5)
-const SHADOW_COLOR := Color(UiTheme.INK.r, UiTheme.INK.g, UiTheme.INK.b, 0.6)
+static var SHADOW_COLOR := Color(UiTheme.INK.r, UiTheme.INK.g, UiTheme.INK.b, 0.6)
 
 const DRAW_FLY_DURATION := 0.16   # deste -> ekran ortası (hızlı)
 const DRAW_SETTLE_DURATION := 0.16  # ekran ortası -> el'deki yeni yeri
@@ -326,7 +330,8 @@ var _aid_panel: AidPanel
 var _party_picker: PanelContainer
 
 func _ready() -> void:
-	TableSurface.cover(self)
+	var felt := TableSurface.cover(self)
+	felt.set("color", UiTheme.SEA)
 	AudioManager.play_game_music()
 	map_holder.province_clicked.connect(_on_province_clicked)
 	# Parti kurulurken seçilen iki çekirdek grup hedefli başlar. Ekran seçimden /
@@ -538,8 +543,6 @@ func _place_card_bar() -> void:
 	_fit_hand_width(CardManager.my_inventory().size())
 	_place_desk_labels()
 
-const DESK_COLOR := UiTheme.WOOD
-const STRIP_BG := UiTheme.WOOD
 var _desk_labels: Dictionary = {}
 var _hand_counts: HBoxContainer
 var _date_chip: PanelContainer
@@ -630,16 +633,20 @@ static func _panel_inner(rect: Rect2) -> Rect2:
 	return Rect2(rect.position + Vector2(UiTheme.d(22), UiTheme.d(20)),
 		rect.size - Vector2(UiTheme.d(44), UiTheme.d(42)))
 
+func _board_rect() -> Rect2:
+	return _r(R_BOARD_WIDE if _player_tab == 1 else R_BOARD)
+
 func _board_inner() -> Rect2:
-	return _panel_inner(_r(R_BOARD))
+	var rect := _board_rect()
+	if _player_tab == 1:
+		return _panel_inner(rect)
+	# Pul sütunu: zemin yok, kenar payı yok.
+	return rect
 
 ## HARİTA ALANI: orta panonun içinde, sekmelerin altında (konsept .mapwrap).
 ## 0.0.357: klasör sekmeleri haritanın üst kenarına oturur, harita altında.
 func _map_area() -> Rect2:
-	var panel := _r(R_MAP)
-	var pad := UiTheme.d(16)
-	var top := UiTheme.d(12) + UiTheme.d(MAP_TAB_HEIGHT - MAP_TAB_OVERLAP)
-	return Rect2(panel.position + Vector2(pad, top), panel.size - Vector2(pad * 2.0, top + pad))
+	return _r(Rect2(R_MAP.position + Vector2(0, MAP_PILL_H + 10.0), R_MAP.size - Vector2(0, MAP_PILL_H + 10.0)))
 
 func _set_rect(control: Control, rect: Rect2) -> void:
 	control.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -812,10 +819,13 @@ func _apply_layout() -> void:
 
 	# SKOR TABLOSU (sol): VEKİL ve PUAN sekmeleri.
 	_ensure_board()
-	_set_rect(_board_bg, _r(R_BOARD))
+	_set_rect(_board_bg, _board_rect())
+	# Konsept D: VEKİL görünümünde pullar denizin üstünde yüzer (pano yok).
+	_board_bg.visible = _player_tab == 1
 	var strip := get_node_or_null("PlayerPanel") as Control
 	if strip != null:
 		_set_rect(strip, _board_inner())
+		strip.grow_horizontal = Control.GROW_DIRECTION_END
 
 	_detach_actions_panel()
 
@@ -899,6 +909,9 @@ func _ensure_map_bg(rect: Rect2) -> void:
 		move_child(_map_bg, _center_bg.get_index() + 1 if _center_bg != null else 1)
 		map_holder.set("draw_sea", false)
 	_set_rect(_map_bg, rect)
+	# Deniz zaten bütün ekranda: harita kendi yerindeyken zemini görünmez;
+	# oylamada sağ sütundaki küçük haritanın denizi olur.
+	_map_bg.self_modulate.a = 1.0 if _swap_engaged else 0.0
 
 ## ORTA PANO: harita sekmeleri ve haritanın oturduğu karton pano.
 var _center_bg: Panel
@@ -911,6 +924,8 @@ func _ensure_center_board() -> void:
 		add_child(_center_bg)
 		move_child(_center_bg, 1)
 	_set_rect(_center_bg, _r(R_MAP))
+	# Yalnız oylamada (meclis ortaya gelince) beyaz pano görünür.
+	_center_bg.visible = _swap_engaged
 
 ## YAYIN BANDI: kırmızı CANLI rozeti, "SİYASET GÜNDEMİ" ve altında tarih /
 ## baraj / sonraki seçim; ortada sıranın kimde olduğu ve kalan süre.
@@ -1406,6 +1421,8 @@ func _update_vote_swap(delta: float) -> void:
 	if not engaged and not _swap_engaged:
 		return
 	_swap_engaged = engaged
+	if _center_bg != null:
+		_center_bg.visible = engaged
 	_place_map(_swap_map_rect if engaged else home_map)
 	# Küçük harita sağ sütunun üstünde çizilsin; katman düğmeleri geçişte gizli.
 	var z := 5 if engaged else 0
@@ -1988,7 +2005,7 @@ func _refresh_parliament_diagram_now() -> void:
 			entries.append({"seats": int(part[1]), "color": part_color})
 	if entries.is_empty():
 		# İlk seçimden önce: bembeyaz, boş bir meclis (yasa dairesi buraya sürüklenir).
-		entries.append({"seats": CardManager.TOTAL_SEATS, "color": EMPTY_SEAT_COLOR})
+		entries.append({"seats": CardManager.TOTAL_SEATS, "color": UiTheme.TEXT})
 	parliament_diagram.set_results(entries)
 
 ## Oylar değişti: diyagram renkleri, profillerdeki oy etiketleri ve (oylanan
@@ -2140,7 +2157,13 @@ func _build_player_tabs() -> void:
 		child.queue_free()
 	for i in PLAYER_TAB_TITLES.size():
 		var button := Button.new()
-		button.text = PLAYER_TAB_TITLES[i]
+		# Konsept D: dar pul sütununda yazı yok; VEKİL meclis, PUAN grafik simgesi.
+		button.text = ""
+		button.tooltip_text = PLAYER_TAB_TITLES[i]
+		button.icon = UiIcons.texture("parl" if i == 0 else "chart", 40)
+		button.expand_icon = true
+		button.add_theme_constant_override("icon_max_width", 20)
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.focus_mode = Control.FOCUS_NONE
 		button.clip_text = true
 		button.custom_minimum_size = Vector2(0, PLAYER_TAB_HEIGHT)
@@ -2156,12 +2179,21 @@ func _on_player_tab_pressed(index: int) -> void:
 		return
 	_player_tab = index
 	_refresh_player_tabs()
+	_apply_layout()
 	_rebuild_player_panel()
 
 func _refresh_player_tabs() -> void:
 	for i in _player_tab_buttons.size():
 		var button := _player_tab_buttons[i] as Button
 		_style_tab_button(button, i == _player_tab, true)
+		button.custom_minimum_size.x = 0
+		for side in ["left", "right"]:
+			for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+				var box := button.get_theme_stylebox(state)
+				if box != null:
+					box.set("content_margin_" + side, 4.0)
+		for key in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+			button.add_theme_color_override(key, UiTheme.INK_TEXT if i == _player_tab else UiTheme.TEXT_MUTED)
 
 ## Tablonun sütun başlıkları: parti adının sağında, satırlarla aynı hizada.
 func _build_player_header() -> Control:
@@ -2218,7 +2250,7 @@ func _player_row_values(peer_id: int, is_self: bool) -> Array:
 		_:
 			# PARA GİZLİ: kimse rakibinin kasasını göremez.
 			if is_self:
-				return [_table_value(GameRules.money(CardManager.funds_of(peer_id)), 58.0, FUNDS_COLOR)]
+				return [_table_value(GameRules.money(CardManager.funds_of(peer_id)), 58.0, UiTheme.MONEY)]
 			return [_table_value("·", 58.0, UiTheme.TEXT_DIM)]
 
 ## Bir durum güncellemesinde birkaç sinyal aynı paneli yeniden kuruyordu
@@ -2243,7 +2275,7 @@ func _rebuild_player_panel_now() -> void:
 		panel.clip_contents = true
 	var inner := _board_inner()
 	var list_height: float = inner.size.y - PLAYER_TAB_HEIGHT - PLAQUE_GAP * 2.0
-	var plaque_height: float = clampf(list_height / maxf(1.0, party_ids.size()) - PLAQUE_GAP, 44.0, PLAQUE_HEIGHT)
+	var plaque_height: float = clampf(list_height / maxf(1.0, party_ids.size()) - PLAQUE_GAP, 44.0, PARTY_PIN + 12.0)
 	var existing := {}
 	for child in player_panel_list.get_children():
 		existing[child.get_meta("peer_id", -1)] = child
@@ -2353,6 +2385,148 @@ func _ordered_party_ids() -> Array:
 const PRESIDENT_CHIP_H := 44.0
 
 func _build_plaque(pid: int, width: float) -> Control:
+	return _build_party_pin(pid, width)
+
+const PARTY_PIN := 54.0
+
+## KONSEPT D PARTİ PULU: yalnız logo ve sağ altında vekil sayısı. Sol üstte
+## görev işareti (BB taç, hükümet ortağı bina, başkan mühür), sağ üstte oy
+## durumu; sıra kimdeyse pulun çevresinde nabız halkası, popülizmde alev
+## halkası. Ad, lider ve oy oranı ipucunda.
+func _build_party_pin(pid: int, width: float) -> Control:
+	var me := multiplayer.get_unique_id()
+	var party: Dictionary = PartyManager.data_of(pid)
+	var color: Color = party.get("bg_color", Color(0.5, 0.5, 0.5))
+	var members: Array = PartyManager.members_of(pid)
+	if members.is_empty():
+		members = [pid]
+	var current := CardManager.current_turn_peer_id()
+	var is_turn := not CardManager.turn_order.is_empty() and members.has(current)
+	var mine := members.has(me)
+	var side := PARTY_PIN
+	var card := Control.new()
+	card.custom_minimum_size = Vector2(width, side + 6.0)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.position = Vector2((width - side) * 0.5, 3.0)
+	holder.size = Vector2(side, side)
+	card.add_child(holder)
+	if is_turn:
+		var pulse := Control.new()
+		pulse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pulse.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pulse.draw.connect(func():
+			var c := pulse.size * 0.5
+			pulse.draw_arc(c, side * 0.5 + 5.0, 0.0, TAU, 48, color, 3.0, true))
+		holder.add_child(pulse)
+		var tw := pulse.create_tween().set_loops()
+		tw.tween_property(pulse, "modulate:a", 0.25, 0.7)
+		tw.tween_property(pulse, "modulate:a", 1.0, 0.7)
+	if CardManager.populism_active(pid):
+		var glow := PopulismGlow.new()
+		glow.party_color = color
+		glow.radius = side * 0.5
+		glow.outset = Vector4.ZERO
+		holder.add_child(glow)
+	var badge := PartyBadge.build(party, Vector2(side, side), 128, mine)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(badge)
+	# Vekil sayısı: sağ altta beyaz hap.
+	var has_seats: bool = CardManager.last_seats.has(pid)
+	var seats := PanelContainer.new()
+	seats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var seats_box := UiSkin.flat(UiTheme.PANEL, 99)
+	seats_box.content_margin_left = 6
+	seats_box.content_margin_right = 6
+	seats_box.content_margin_top = 0
+	seats_box.content_margin_bottom = 0
+	seats.add_theme_stylebox_override("panel", seats_box)
+	var seats_label := Label.new()
+	seats_label.text = str(int(CardManager.last_seats.get(pid, 0))) if has_seats else "–"
+	seats_label.add_theme_font_override("font", UiTheme.body_black())
+	seats_label.add_theme_font_size_override("font_size", 13)
+	seats_label.add_theme_color_override("font_color", UiTheme.INK)
+	seats.add_child(seats_label)
+	seats.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	seats.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	seats.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	seats.offset_right = 10.0
+	seats.offset_bottom = 4.0
+	holder.add_child(seats)
+	# Görev işareti (sol üst).
+	var role_tip := ""
+	var is_president := CardManager.president != -1 and CardManager.president == pid
+	var mark: Control = null
+	if is_president:
+		var seal := PresidentSeal.Chip.new()
+		seal.party_color = color
+		seal.logo = PartyPresets.get_icon_texture(int(party.get("icon_index", 0)), 64) if party.has("icon_index") else null
+		seal.setup("president", 22.0)
+		mark = seal
+		role_tip = L.t("BAŞKAN")
+	elif GovernmentManager.has_government() and CardManager.is_government_party(pid):
+		var is_pm := GovernmentManager.main_gov_peer_id == pid and CardManager.president == -1
+		mark = _vote_chip(UiTheme.GOLD if is_pm else UiTheme.SOFT_GOLD, "crown" if is_pm else "bank", L.t("Başbakan") if is_pm else L.t("Hükümet ortağı"))
+		role_tip = L.t("BB") if is_pm else L.t("HÜK")
+	if mark != null:
+		mark.position = Vector2(-6, -6)
+		mark.size = Vector2(22, 22)
+		mark.custom_minimum_size = Vector2(22, 22)
+		holder.add_child(mark)
+	# Oy durumu ya da uzakta (sağ üst).
+	var corner: Control = null
+	for member in members:
+		if GovernmentManager.is_voting() and GovernmentManager.eligible_voter_ids().has(int(member)):
+			var voted: bool = GovernmentManager.votes.has(int(member))
+			var vote := int(GovernmentManager.votes.get(int(member), 0))
+			corner = _vote_chip(VOTE_COLORS[vote] if voted else UiTheme.SLOT,
+				({1: "check", 0: "dash", -1: "x"}[vote] if voted else "dots"),
+				GovernmentManager.vote_text(vote) if voted else L.t("Oy bekleniyor"))
+	if corner == null:
+		for member in members:
+			if MultiplayerManager.is_away(int(member)):
+				corner = _vote_chip(UiTheme.RED, "clock", L.t("BOT") if MultiplayerManager.away_mode == MultiplayerManager.AWAY_BOT else L.t("PASİF"))
+	if corner != null:
+		corner.position = Vector2(side - 16, -6)
+		corner.size = Vector2(22, 22)
+		corner.custom_minimum_size = Vector2(22, 22)
+		holder.add_child(corner)
+	# İpucu: ad, lider, oy oranı, görev.
+	var name_text := L.t("Bağımsız") if PartyManager.is_independent(pid) else String(party.get("name", "?"))
+	var lines := [name_text + ("  (" + L.t("sen") + ")" if mine else ""), PoliticianPresets.display_name(pid)]
+	if CardManager.last_vote_shares.has(pid):
+		lines.append(L.t("%%%.1f oy · %d vekil") % [float(CardManager.last_vote_shares[pid]), int(CardManager.last_seats.get(pid, 0))])
+	if role_tip != "":
+		lines.append(role_tip)
+	if is_turn:
+		lines.append(L.t("Sıra bu partide"))
+	card.tooltip_text = "\n".join(lines)
+	card.set_meta("peer_id", pid)
+	var halo := Panel.new()
+	halo.name = "TargetHalo"
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ring := StyleBoxFlat.new()
+	ring.draw_center = false
+	ring.set_border_width_all(3)
+	ring.border_color = UiTheme.GOLD
+	ring.set_corner_radius_all(99)
+	ring.anti_aliasing = true
+	halo.add_theme_stylebox_override("panel", ring)
+	halo.position = holder.position - Vector2(5, 5)
+	halo.size = Vector2(side + 10, side + 10)
+	halo.visible = false
+	card.add_child(halo)
+	card.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_on_target_party_clicked(pid)
+	)
+	return card
+
+func _build_plaque_wide(pid: int, width: float) -> Control:
 	var me := multiplayer.get_unique_id()
 	var party: Dictionary = PartyManager.data_of(pid)
 	var color: Color = party.get("bg_color", Color(0.5, 0.5, 0.5))
@@ -2407,9 +2581,9 @@ func _build_plaque(pid: int, width: float) -> Control:
 		# Başkanlık sisteminde başbakan yok: kabinedeki partiler HÜK. 0.0.380:
 		# başbakan Türkçede BB (İngilizcede PM), ortaklar HÜK (GOV).
 		var is_pm := GovernmentManager.main_gov_peer_id == pid and CardManager.president == -1
-		tags.append([L.t("BB") if is_pm else L.t("HÜK"), UiTheme.GOLD if is_pm else Color("FFE7A6"), Color("3B2A00") if is_pm else Color("5A3D00")])
+		tags.append([L.t("BB") if is_pm else L.t("HÜK"), UiTheme.GOLD if is_pm else UiTheme.SOFT_GOLD, Color("3B2A00") if is_pm else UiTheme.SOFT_GOLD_TEXT])
 	if mine:
-		tags.append([L.t("SEN"), UiTheme.INK, UiTheme.ON_COLOR])
+		tags.append([L.t("SEN"), UiTheme.INK, UiTheme.INK_TEXT])
 	for member in members:
 		if MultiplayerManager.is_away(int(member)):
 			tags.append([L.t("BOT") if MultiplayerManager.away_mode == MultiplayerManager.AWAY_BOT else L.t("PASİF"), UiTheme.RED, UiTheme.ON_COLOR])
@@ -2588,7 +2762,7 @@ func _refresh_pres_button() -> void:
 		return
 	var show := CardManager.presidential_system() and not CardManager.game_finished
 	_pres_button.visible = show
-	_action_grid.columns = 3 if show else 2
+	_action_grid.columns = 3 if show else 2  # (ızgara gizli; düğmeler kümede)
 	if not show:
 		if _pres_panel != null and _pres_panel.visible:
 			_close_pres_panel()
@@ -3820,9 +3994,9 @@ func _build_avatar(peer_id: int, party: Dictionary) -> Control:
 	info.add_child(first)
 	var tags: Array = []
 	if is_turn:
-		tags.append([L.t("SIRA"), UiTheme.TEXT, UiTheme.INK])
+		tags.append([L.t("SIRA"), UiTheme.TEXT, UiTheme.INK_TEXT])
 	if is_self:
-		tags.append([L.t("SEN"), UiTheme.GOLD, UiTheme.INK])
+		tags.append([L.t("SEN"), UiTheme.GOLD, UiTheme.TEXT_ON_GOLD])
 	if PartyManager.is_deputy(peer_id):
 		tags.append([L.t("YRD"), color, UiTheme.TEXT])
 	elif PartyManager.deputy_of(peer_id) != -1:
@@ -4554,8 +4728,6 @@ func _refresh_score_panel() -> void:
 ## Konsept .act: 32 px.
 const ACTION_FONT_SIZE := 20
 ## Kasa rengi: dolar banknotunun koyu yeşili (0.0.242).
-const FUNDS_COLOR := UiTheme.MONEY
-const EMPTY_SEAT_COLOR := UiTheme.TEXT
 
 ## Sağ sütunun alt kısmı (aşağıdan yukarı): sıra göstergesi, pas, deste ve
 ## yanında YASA TASARLA / İL BAŞKANLIĞI butonları, para. Parti kartları üstte
@@ -4579,8 +4751,12 @@ func _build_action_buttons() -> void:
 	_funds_plate.offset_bottom = FUNDS_PLATE_TOP + FUNDS_PLATE_HEIGHT
 	_funds_plate.mouse_filter = Control.MOUSE_FILTER_STOP
 	# Konsept A .kasa: beyaz pano (r26), büyük yeşil tutar, altında cüzdan + KASA.
+	# Konsept D: kasa beyaz hap (cüzdan simgesi + tutar).
 	var funds_style := UiSkin.board()
-	funds_style.set_content_margin_all(8)
+	funds_style.set_radius(99)
+	funds_style.set_content_margin_all(4)
+	funds_style.content_margin_left = 16
+	funds_style.content_margin_right = 16
 	_funds_plate.add_theme_stylebox_override("panel", funds_style)
 	add_child(_funds_plate)
 	var funds_column := VBoxContainer.new()
@@ -4595,8 +4771,10 @@ func _build_action_buttons() -> void:
 	_funds_label = Label.new()
 	_funds_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_funds_label.add_theme_font_override("font", UiTheme.mono(true))
-	_funds_label.add_theme_font_size_override("font_size", 32)
-	_funds_label.add_theme_color_override("font_color", FUNDS_COLOR)
+	_funds_label.add_theme_font_size_override("font_size", 24)
+	_funds_box.add_theme_constant_override("separation", 8)
+	_funds_box.add_child(UiIcons.rect("wallet", 20.0, UiTheme.MONEY))
+	_funds_label.add_theme_color_override("font_color", UiTheme.MONEY)
 	_funds_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_funds_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_funds_box.add_child(_funds_label)
@@ -4613,6 +4791,8 @@ func _build_action_buttons() -> void:
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caption_row.add_child(caption)
 	funds_column.add_child(caption_row)
+	caption_row.hide()
+	_funds_plate.tooltip_text = L.t("KASA")
 	_funds_plate.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			_show_toast(_funds_rules))
@@ -4663,10 +4843,39 @@ func _build_action_buttons() -> void:
 	_pres_button.visible = false
 	_action_grid.add_child(pass_button)
 	_action_tab_of[pass_button] = 0
-	var filler := Control.new()
-	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	filler.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	actions_vbox.add_child(filler)
+	# KONSEPT D "başparmak kümesi": hamleler sağ altta yuvarlak simge
+	# düğmeleri (adları ipucunda), en sağda büyük Turu Bitir dairesi.
+	var cluster := HBoxContainer.new()
+	cluster.name = "ActionCluster"
+	cluster.alignment = BoxContainer.ALIGNMENT_END
+	cluster.add_theme_constant_override("separation", 14)
+	cluster.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actions_vbox.add_child(cluster)
+	for button in [_pres_button, _aid_button, _parl_button, _shop_button, pass_button]:
+		button.get_parent().remove_child(button)
+		cluster.add_child(button)
+		_make_round(button, ROUND_BIG if button == pass_button else ROUND_SMALL)
+	top_row.hide()
+	_action_grid.hide()
+
+const ROUND_SMALL := 72.0
+const ROUND_BIG := 124.0
+
+## Hamle düğmesini daireye çevirir: yalnız simge (büyük), ad ipucunda.
+func _make_round(button: Button, d: float) -> void:
+	button.set_meta("round", d)
+	button.custom_minimum_size = Vector2(d, d)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	button.size_flags_vertical = Control.SIZE_SHRINK_END
+	var box := button.get_node_or_null("ActionText")
+	if box != null:
+		button.remove_child(box)
+		box.free()
+	button.set_meta("action_text_key", [])
+	button.set_meta("action_skin_key", [])
+	UiSkin.skin_action_button(button, button.get_meta("action_color", UiTheme.PANEL_LIGHT), not button.disabled)
+	_set_action_text(button, String(button.get_meta("action_title", "")), String(button.get_meta("action_cost", "")))
 
 ## Kongre bedeli oyuncunun yerine göre: genel başkan 10, üye 20.
 ## Hamle butonu: ızgaraya eklenir, sabit kutu boyutunda kalır ve yazı taşarsa
@@ -4708,8 +4917,12 @@ func _set_action_text(button: Button, title: String, cost_text: String) -> void:
 		_sync_action_text(button)
 		return
 	button.set_meta("action_text_key", text_key)
+	button.set_meta("action_title", title)
+	button.set_meta("action_cost", cost_text)
+	var round_d := float(button.get_meta("round", 0.0))
 	button.text = ""
-	button.tooltip_text = cost_text
+	button.tooltip_text = cost_text if round_d <= 0.0 else (title if cost_text == "" else "%s
+%s" % [title, cost_text])
 	var box := button.get_node_or_null("ActionText") as BoxContainer
 	var stack := bool(button.get_meta("action_stack", false))
 	if box == null:
@@ -4723,7 +4936,10 @@ func _set_action_text(button: Button, title: String, cost_text: String) -> void:
 		box.offset_bottom = -UiSkin.BUTTON_DROP
 		button.add_child(box)
 		var icon_name := String(button.get_meta("action_icon", ""))
-		var icon := UiIcons.rect(icon_name, 26.0 if stack else 24.0, Color.WHITE, 2.8 if stack else 2.6) if icon_name != "" else TextureRect.new()
+		var icon_px := 26.0 if stack else 24.0
+		if round_d > 0.0:
+			icon_px = round_d * 0.42
+		var icon := UiIcons.rect(icon_name, icon_px, Color.WHITE, 2.8 if stack or round_d > 0.0 else 2.6) if icon_name != "" else TextureRect.new()
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		icon.name = "Icon"
 		icon.visible = icon_name != ""
@@ -4745,6 +4961,10 @@ func _set_action_text(button: Button, title: String, cost_text: String) -> void:
 	head.text = title
 	sub.text = cost_text
 	sub.visible = false
+	if round_d > 0.0:
+		head.visible = false
+		_sync_action_text(button)
+		return
 	var cell := (_r(R_ACTIONS).size.x - ACTION_BUTTON_GAP * (_action_grid.columns - 1 if _action_grid != null else 1)) / float(_action_grid.columns if _action_grid != null else 2)
 	var width := maxf(button.size.x, cell) - 24.0 - (34.0 if (box.get_node("Icon") as Control).visible else 0.0)
 	if stack:
@@ -4764,7 +4984,7 @@ func _set_action_badge(button: Button, text: String, icon_name: String = "") -> 
 		badge = PanelContainer.new()
 		badge.name = "Badge"
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var box := UiSkin.flat(Color.WHITE, 99)
+		var box := UiSkin.flat(UiTheme.PANEL, 99)
 		box.content_margin_left = 7
 		box.content_margin_right = 7
 		box.content_margin_top = 0
@@ -5421,7 +5641,6 @@ var _org_markers: Node2D
 ## altta kâğıt etiket. Sekmeler meclis oylamasında da yerinde kalır.
 const MAP_TAB_HEIGHT := 46.0
 const MAP_TAB_OVERLAP := 3.0
-const MAP_SEA := Color("9FD3FF")
 var _map_overlay: Control
 var _map_pills: HBoxContainer
 var _map_legend_card: PanelContainer
@@ -5495,7 +5714,7 @@ func _build_layer_bar() -> void:
 	_map_legend_card = PanelContainer.new()
 	_map_legend_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Konsept A .legend: beyaz hap.
-	var paper := UiSkin.flat(Color.WHITE, 99)
+	var paper := UiSkin.flat(UiTheme.PANEL, 99)
 	paper.content_margin_left = 10
 	paper.content_margin_right = 10
 	paper.content_margin_top = 4
@@ -5591,22 +5810,22 @@ func _view_button(text: String) -> Button:
 
 ## Klasör sekmesi: üst köşeleri yuvarlak; seçili olan deniz renginde, deniz
 ## yeşili çerçeveli ve alttan haritanın çerçevesine taşar (birleşik görünür).
+const MAP_PILL_H := 40.0
+var _view_pill_bg: Panel
+
 func _folder_tab_style(active: bool, state: String) -> StyleBoxFlat:
 	# Konsept A .lt: üst köşeleri 14 px; seçili deniz mavisi (haritaya karışır),
 	# diğerleri açık mavi-gri. Kenar / gölge yok.
+	# Konsept D .lt: hap biçimli; seçili lacivert, diğerleri saydam.
 	var style := StyleBoxFlat.new()
-	style.corner_radius_top_left = 14
-	style.corner_radius_top_right = 14
+	style.set_corner_radius_all(99)
 	style.content_margin_left = 2
 	style.content_margin_right = 2
-	style.content_margin_top = 4
-	style.content_margin_bottom = 4
 	style.anti_aliasing = true
 	if active:
-		style.bg_color = MAP_SEA
-		style.expand_margin_bottom = UiTheme.d(MAP_TAB_OVERLAP + 2.0)
+		style.bg_color = UiTheme.INK
 	else:
-		style.bg_color = UiTheme.PANEL_LIGHT.darkened(0.04) if state == "hover" else UiTheme.PANEL_LIGHT
+		style.bg_color = UiTheme.ROW if state == "hover" else Color(UiTheme.PANEL, 0.0)
 	return style
 
 ## İşaret hapı: krem, seçiliyken koyu.
@@ -5614,7 +5833,7 @@ static func _pill_style(active: bool, state: String) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	# Konsept A .mtog: beyaz hap, seçili lacivert.
 	style.set_corner_radius_all(99)
-	style.bg_color = UiTheme.INK if active else (UiTheme.ROW if state == "hover" else Color.WHITE)
+	style.bg_color = UiTheme.INK if active else (UiTheme.ROW if state == "hover" else UiTheme.PANEL)
 	style.content_margin_left = 10
 	style.content_margin_right = 10
 	style.anti_aliasing = true
@@ -5650,10 +5869,20 @@ func _fade_map() -> void:
 func _place_layer_bar() -> void:
 	if _view_box == null:
 		return
-	var area := _map_area()
-	var inset := UiTheme.d(14)
-	_view_box.position = Vector2(area.position.x + inset, area.position.y - UiTheme.d(MAP_TAB_HEIGHT - MAP_TAB_OVERLAP))
-	_view_box.size = Vector2(area.size.x - inset * 2.0, UiTheme.d(MAP_TAB_HEIGHT))
+	# Konsept D: sekmeler haritanın üstünde ortalı, beyaz bir hapın içinde.
+	var pill := _r(Rect2(R_MAP.position.x + 40.0, R_MAP.position.y, R_MAP.size.x - 80.0, MAP_PILL_H))
+	if _view_pill_bg == null:
+		_view_pill_bg = Panel.new()
+		_view_pill_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bg := UiSkin.flat(UiTheme.PANEL, 99)
+		_view_pill_bg.add_theme_stylebox_override("panel", bg)
+		_view_pill_bg.z_index = _view_box.z_index
+		add_child(_view_pill_bg)
+		move_child(_view_pill_bg, _view_box.get_index())
+	_set_rect(_view_pill_bg, pill)
+	_view_pill_bg.visible = _view_box.visible
+	_view_box.position = pill.position + Vector2(5, 4)
+	_view_box.size = pill.size - Vector2(10, 8)
 	_place_target_panel()
 
 func _place_map_overlay(map_rect: Rect2) -> void:
@@ -5664,7 +5893,8 @@ func _place_map_overlay(map_rect: Rect2) -> void:
 	_map_pills.reset_size()
 	_map_pills.position = Vector2(map_rect.size.x - pad - _map_pills.size.x, pad)
 	_map_legend_card.reset_size()
-	_map_legend_card.position = Vector2(pad, map_rect.size.y - pad - _map_legend_card.size.y)
+	# Konsept D: renk anahtarı haritanın sağ altında (sol altta el sayaçları).
+	_map_legend_card.position = Vector2(map_rect.size.x - pad - _map_legend_card.size.x, map_rect.size.y - pad - _map_legend_card.size.y)
 
 func _refresh_layer_bar() -> void:
 	if _view_box == null:
@@ -5675,21 +5905,21 @@ func _refresh_layer_bar() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			button.add_theme_stylebox_override(state, _folder_tab_style(active, state))
 		for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-			button.add_theme_color_override(prop, UiTheme.INK if active else UiTheme.TEXT_MUTED)
-		_tint_icon_text(button, UiTheme.INK if active else UiTheme.TEXT_MUTED, not VoterGroups.PAIRS.has(key))
-		button.custom_minimum_size.y = UiTheme.d(MAP_TAB_HEIGHT)
+			button.add_theme_color_override(prop, UiTheme.INK_TEXT if active else UiTheme.TEXT_MUTED)
+		_tint_icon_text(button, UiTheme.INK_TEXT if active else UiTheme.TEXT_MUTED, not VoterGroups.PAIRS.has(key))
+		button.custom_minimum_size.y = MAP_PILL_H - 8.0
 	for key in _view_mark_buttons.keys():
 		var pill: Button = _view_mark_buttons[key]
 		var on: bool = key == _map_marks
 		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			pill.add_theme_stylebox_override(state, _pill_style(on, state))
 		for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-			pill.add_theme_color_override(prop, Color.WHITE if on else UiTheme.INK)
+			pill.add_theme_color_override(prop, UiTheme.INK_TEXT if on else UiTheme.INK)
 		for prop in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
-			pill.add_theme_color_override(prop, Color.WHITE if on else UiTheme.INK)
+			pill.add_theme_color_override(prop, UiTheme.INK_TEXT if on else UiTheme.INK)
 	_rebuild_layer_legend()
 	if _map_overlay != null and _map_bg != null:
-		_place_map_overlay.call_deferred(Rect2(_map_bg.position, _map_bg.size))
+		_place_map_overlay.call_deferred(_map_area())
 
 ## Renk anahtarı: seçili renklendirmenin ölçeği ve açık işaretin şekilleri.
 func _rebuild_layer_legend() -> void:
@@ -5948,7 +6178,7 @@ func _refresh_target_button() -> void:
 			box.content_margin_right = 10
 			_target_button.add_theme_stylebox_override(state, box)
 		_target_button.add_theme_font_size_override("font_size", 13)
-		var ink := Color.WHITE if open else Color("3B2A00")
+		var ink := UiTheme.INK_TEXT if open else Color("3B2A00")
 		for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color",
 				"icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
 			_target_button.add_theme_color_override(prop, ink)
@@ -6260,7 +6490,7 @@ func _show_party_picker(title: String, targets: Array, selected: Callable) -> vo
 ## kaydırılmış) karton kalınlığı katmanı illerin içinden görünüyor, renk
 ## birkaç piksel kaymış gibi duruyordu.
 func _map_tint(color: Color, strength: float) -> Color:
-	return MAP_BLANK_COLOR.lerp(Color(color, 1.0), clampf(strength, 0.0, 1.0))
+	return UiTheme.MAP_BLANK.lerp(Color(color, 1.0), clampf(strength, 0.0, 1.0))
 
 func _set_action_available(button: Button, available: bool) -> void:
 	button.modulate = Color.WHITE

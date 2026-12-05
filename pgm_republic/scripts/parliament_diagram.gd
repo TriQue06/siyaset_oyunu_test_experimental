@@ -158,7 +158,7 @@ func _build_count_plate() -> void:
 	_count_label = Label.new()
 	_count_label.add_theme_font_override("font", UiTheme.mono(true))
 	_count_label.add_theme_font_size_override("font_size", COUNT_FONT_SIZE)
-	_count_label.add_theme_color_override("font_color", UiTheme.ON_COLOR)
+	_count_label.add_theme_color_override("font_color", UiTheme.INK_TEXT)
 	_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE

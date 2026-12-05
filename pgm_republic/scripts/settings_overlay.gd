@@ -8,7 +8,6 @@ const FPS_OPTIONS := [30, 48, 60, 120, 144, 165, 240, 0]
 const CATEGORIES := [["game", "Oyun menüsü"], ["display", "Görüntü"], ["sound", "Ses"], ["play", "Oynanış"], ["language", "Dil"]]
 const PAUSE_BUTTON_SIZE := Vector2(380, 72)
 const ART := "res://assets/ui/settings/"
-const MUTED := UiTheme.TEXT_MUTED
 const FONT := preload("res://assets/fonts/body.tres")
 const BOLD := preload("res://assets/fonts/display_bold.tres")
 
@@ -290,13 +289,13 @@ func _range(value: float, minimum: float, maximum: float, step: float, formatter
 	var outputs := HBoxContainer.new()
 	outputs.add_theme_constant_override("separation", 0)
 	control.add_child(outputs)
-	var left := _label(formatter.call(minimum), 10, MUTED)
+	var left := _label(formatter.call(minimum), 10, UiTheme.TEXT_MUTED)
 	outputs.add_child(left)
 	var current := _label(formatter.call(value), 10, UiTheme.HEAD)
 	current.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	current.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outputs.add_child(current)
-	outputs.add_child(_label(formatter.call(maximum), 10, MUTED))
+	outputs.add_child(_label(formatter.call(maximum), 10, UiTheme.TEXT_MUTED))
 	var slider := VectorSlider.new()
 	slider.min_value = minimum
 	slider.max_value = maximum
@@ -330,6 +329,11 @@ func _build_category(key: String, box: VBoxContainer) -> void:
 			var index := FPS_OPTIONS.find(GameSettings.fps_limit)
 			_row(box, "FPS sınırı", _range(maxi(index, 0), 0, 7, 1, func(v): return L.t("Sınırsız") if FPS_OPTIONS[int(v)] == 0 else str(FPS_OPTIONS[int(v)]) + " FPS", func(v): GameSettings.set_fps_limit(FPS_OPTIONS[int(v)])))
 			_row(box, "Dikey eşitleme", _toggle(GameSettings.vsync_enabled, GameSettings.set_vsync_enabled))
+			_row(box, "Koyu mod", _toggle(GameSettings.dark_mode, func(on: bool):
+				if GameSettings.dark_mode != on:
+					GameSettings.set_dark_mode(on)
+					get_tree().reload_current_scene()
+					_restyle.call_deferred()))
 		"sound":
 			for entry in [["master", "Ana ses"], ["music", "Müzik"], ["sfx", "Efektler"]]:
 				var kind: String = entry[0]
@@ -508,6 +512,15 @@ func _on_leave_pressed() -> void:
 		return
 	close_menu()
 	MultiplayerManager.leave_game()
+
+## Koyu / açık mod değişince kalıcı parçalar (menü düğmesi, duraklatma menüsü,
+## ayar penceresi) yeni renklerle yeniden kurulur.
+func _restyle() -> void:
+	UiSkin.skin_menu_button(open_settings_button)
+	if _pause != null:
+		_pause.queue_free()
+	_build_pause_menu()
+	_rebuild("display")
 
 func _rebuild(category: String) -> void:
 	for child in panel.get_children():

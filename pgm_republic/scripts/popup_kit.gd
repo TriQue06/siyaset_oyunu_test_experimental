@@ -14,7 +14,6 @@ const FS_TEXT := 13
 const FS_SMALL := 12
 const PAD := 12
 const GAP := 6
-const KEY := UiTheme.TEXT_MUTED
 
 ## Çerçeve: [panel, gövde]. accent: üst şeridin rengi.
 ## PANEL İÇİ (sol panel): çerçeve, gölge ve şerit yok; içerik panelin
@@ -79,7 +78,7 @@ static func header(title: String, subtitle: String, badge: Control = null, on_cl
 	t.clip_text = true
 	names.add_child(t)
 	if subtitle != "":
-		names.add_child(label(subtitle, FS_SUB, KEY))
+		names.add_child(label(subtitle, FS_SUB, UiTheme.TEXT_MUTED))
 	if on_close.is_valid():
 		var close := Button.new()
 		close.text = "X"
@@ -120,7 +119,7 @@ static func kv(key: String, value: String, value_color: Color = UiTheme.TEXT) ->
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var k := label(key, FS_TEXT, KEY)
+	var k := label(key, FS_TEXT, UiTheme.TEXT_MUTED)
 	k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if embedded:
 		k.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -132,7 +131,7 @@ static func kv(key: String, value: String, value_color: Color = UiTheme.TEXT) ->
 	return row
 
 ## Açıklama metni (sarmalı). width: sarma genişliği (0 = kapsayıcıya uy).
-static func note(text: String, color: Color = KEY, width: float = 0.0) -> Label:
+static func note(text: String, color: Color = UiTheme.TEXT_MUTED, width: float = 0.0) -> Label:
 	var l := label(text, FS_SMALL, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if width > 0.0:
@@ -168,7 +167,7 @@ static func meter(key: String, value: float, maximum: float, color: Color, value
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var k := label(key, FS_SMALL, KEY)
+	var k := label(key, FS_SMALL, UiTheme.TEXT_MUTED)
 	k.custom_minimum_size = Vector2(92, 0)
 	row.add_child(k)
 	var track := Panel.new()

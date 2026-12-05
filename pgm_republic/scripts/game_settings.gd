@@ -4,6 +4,7 @@ extends Node
 
 signal streamer_mode_changed(enabled: bool)
 signal display_mode_changed(mode: int)
+signal dark_mode_changed(enabled: bool)
 
 ## Sadece iki ekran modu var: pencereli veya tam ekran. Çerçevesiz tam ekran
 ## kaldırıldı (kasıtlı — karmaşayı azaltmak için).
@@ -35,16 +36,20 @@ var music_volume: float = DEFAULT_MUSIC_VOLUME
 var sfx_volume: float = DEFAULT_SFX_VOLUME
 ## Arayüz dili ("tr" / "en"). Varsayılan İngilizce (0.0.372); seçim ayarlara kaydedilir.
 var language: String = "en"
+## Koyu mod (konsept C "Gece" tonları; UiTheme.set_dark). Arayüz kurulmadan uygulanır.
+var dark_mode: bool = false
 
 func _ready() -> void:
 	# Para simgesi bütün yazı tiplerine yedek olarak eklenir (yazı içi simge).
 	# Ortak tema masa oyunu yüzeyleriyle dolar (bkz. UiSkin.install_theme).
-	UiSkin.install_theme()
 	_load()
 	# Test/önizleme betikleri (-s) oyuncunun dil seçimine bakmaz: Türkçe başlar
-	# (İngilizce isteyen betik dili kendisi ayarlar).
+	# (İngilizce isteyen betik dili kendisi ayarlar). Açık modda başlar.
 	if get_tree() != null and get_tree().get_script() != null:
 		language = "tr"
+		dark_mode = false
+	UiTheme.set_dark(dark_mode)
+	UiSkin.install_theme()
 	_apply()
 
 func set_language(code: String) -> void:
@@ -83,6 +88,15 @@ func set_volume(kind: String, value: float) -> void:
 	AudioManager.apply_volumes()
 	_save()
 
+## Renkleri değiştirir ve ortak temayı yeniden kurar. Ekranlar kendi
+## renklerini kurulurken okuduğu için çağıran sahneyi yeniden yükler.
+func set_dark_mode(value: bool) -> void:
+	dark_mode = value
+	UiTheme.set_dark(value)
+	UiSkin.install_theme(true)
+	_save()
+	dark_mode_changed.emit(value)
+
 func set_event_fx(value: bool) -> void:
 	event_fx = value
 	_save()
@@ -120,6 +134,7 @@ func _load() -> void:
 		music_volume = float(config.get_value("settings", "music_volume", DEFAULT_MUSIC_VOLUME))
 		sfx_volume = float(config.get_value("settings", "sfx_volume", DEFAULT_SFX_VOLUME))
 		language = String(config.get_value("settings", "language", language))
+		dark_mode = bool(config.get_value("settings", "dark_mode", false))
 
 func _save() -> void:
 	# Test/önizleme betikleri (-s) oyuncunun ayar dosyasına yazmaz.
@@ -135,4 +150,5 @@ func _save() -> void:
 	config.set_value("settings", "music_volume", music_volume)
 	config.set_value("settings", "sfx_volume", sfx_volume)
 	config.set_value("settings", "language", language)
+	config.set_value("settings", "dark_mode", dark_mode)
 	config.save(CONFIG_PATH)

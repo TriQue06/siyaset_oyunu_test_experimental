@@ -115,8 +115,8 @@ static var _knob: ImageTexture
 
 static func knob_texture() -> Texture2D:
 	if _knob == null:
-		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="11" fill="#%s" stroke="#ffffff" stroke-width="3"/></svg>' % [
-			UiTheme.INK.to_html(false)]
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="11" fill="#%s" stroke="#%s" stroke-width="3"/></svg>' % [
+			UiTheme.INK.to_html(false), UiTheme.PANEL.to_html(false)]
 		var image := Image.new()
 		image.load_svg_from_string(svg, 1.0)
 		_knob = ImageTexture.create_from_image(image)
@@ -190,7 +190,10 @@ static func _tint_icon(button: Button) -> void:
 static func text_on(color: Color) -> Color:
 	# Konsept A: turuncu (#ffaa22) üstünde beyaz, altın (#ffc53d) üstünde koyu yazı.
 	if color.get_luminance() > 0.74:
-		return UiTheme.TEXT_ON_GOLD if color.s > 0.45 else UiTheme.TEXT
+		if color.s > 0.45:
+			return UiTheme.TEXT_ON_GOLD
+		# Koyu modda lacivert mürekkep açık renktir: üstündeki yazı koyu.
+		return UiTheme.INK_TEXT if UiTheme.DARK else UiTheme.TEXT
 	return UiTheme.ON_COLOR
 
 ## İSTENEN RENKTE tombul düğme (katıl, oy ver, hamle düğmeleri). Krem / açık
@@ -240,7 +243,7 @@ static func skin_tab(button: Button, active: bool, dim: bool = false) -> void:
 		button.add_theme_stylebox_override(state, tab_box(active, state))
 	button.add_theme_stylebox_override("hover_pressed", tab_box(active, "pressed"))
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var ink := UiTheme.ON_COLOR if active else UiTheme.TAB_TEXT
+	var ink := UiTheme.INK_TEXT if active else UiTheme.TAB_TEXT
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		button.add_theme_color_override(key, ink)
 	button.add_theme_color_override("font_disabled_color", Color(UiTheme.TAB_TEXT, 0.45))
@@ -255,7 +258,7 @@ static func skin_menu_button(button: Button) -> void:
 	button.add_theme_stylebox_override("hover_pressed", menu_box("pressed"))
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(key, UiTheme.ON_COLOR)
+		button.add_theme_color_override(key, UiTheme.INK_TEXT)
 	button.add_theme_font_override("font", UiTheme.mono(true))
 	_text_shadow(button, true, 0.25, 2.0)
 
@@ -351,7 +354,8 @@ static func skin_action_button(button: Button, color: Color, available: bool) ->
 	for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
 		var box := button.get_theme_stylebox(state) as BoardBox
 		if box != null:
-			box.set_radius(22.0)
+			# Yuvarlak hamle düğmesi (konsept D): tam daire.
+			box.set_radius(float(button.get_meta("round", 44.0)) * 0.5)
 	if not available:
 		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			button.add_theme_color_override(key, UiTheme.OFF_TEXT)
@@ -361,10 +365,11 @@ static func skin_action_button(button: Button, color: Color, available: bool) ->
 ## sahnelerin hepsi aynı tema kaynağını kullandığı için tek yerden değişir.
 static var _theme_installed := false
 
-static func install_theme() -> void:
-	if _theme_installed:
+static func install_theme(force: bool = false) -> void:
+	if _theme_installed and not force:
 		return
 	_theme_installed = true
+	_knob = null
 	var theme := load("res://assets/ui/main_theme.tres") as Theme
 	if theme == null:
 		return
@@ -391,7 +396,7 @@ static func install_theme() -> void:
 	tip.content_margin_top = 6
 	tip.content_margin_bottom = 6
 	theme.set_stylebox("panel", "TooltipPanel", tip)
-	theme.set_color("font_color", "TooltipLabel", Color.WHITE)
+	theme.set_color("font_color", "TooltipLabel", UiTheme.INK_TEXT)
 	var rule := flat(UiTheme.SLOT, 2)
 	rule.content_margin_top = 1
 	rule.content_margin_bottom = 1

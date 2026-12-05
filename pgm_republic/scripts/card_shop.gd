@@ -81,7 +81,7 @@ func _build() -> void:
 	# KONSEPT A PENCERE: beyaz (r26), altında 10 px düz lacivert gölge.
 	var window := Panel.new()
 	var box := BoardBox.new()
-	box.fill = Color.WHITE
+	box.fill = UiTheme.PANEL
 	box.set_radius(_px(26))
 	box.lips = [[_px(10), UiTheme.DROP]]
 	window.add_theme_stylebox_override("panel", box)
@@ -287,7 +287,7 @@ func _ware(card_type: String, pos: Vector2, size_px: Vector2, tilt: float, sold:
 	var tag := PanelContainer.new()
 	# Konsept A .pr: beyaz etiket (r7), lacivert kalın yazı.
 	var tag_style := StyleBoxFlat.new()
-	tag_style.bg_color = Color.WHITE
+	tag_style.bg_color = UiTheme.PANEL
 	tag_style.set_corner_radius_all(int(_px(7)))
 	tag_style.anti_aliasing = true
 	tag_style.content_margin_left = _px(7)
@@ -394,7 +394,7 @@ func _refresh() -> void:
 		if used:
 			style.bg_color = UiTheme.INK if is_pack_slot else UiTheme.GOLD
 		else:
-			style.bg_color = Color.WHITE
+			style.bg_color = UiTheme.PANEL
 			style.border_color = UiTheme.EDGE
 			style.set_border_width_all(int(maxf(1.0, _px(2))))
 		slot.add_theme_stylebox_override("panel", style)

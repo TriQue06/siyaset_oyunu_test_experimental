@@ -14,63 +14,138 @@ extends RefCounted
 
 # --- RENKLER ---------------------------------------------------------------
 ## Ekran zemini: yeşil çuha masa.
-const BG := Color("CFE9FF")
-const FELT_LIGHT := Color("CFE9FF")
-const FELT_DARK := Color("CFE9FF")
+static var BG := Color("CFE9FF")
+static var FELT_LIGHT := Color("CFE9FF")
+static var FELT_DARK := Color("CFE9FF")
 ## Mürekkep: koyu yazı, dış çizgi, koyu yazı zemini.
-const INK := Color("1D2B4F")
+static var INK := Color("1D2B4F")
 ## Karton: panel dolgusu ve tonları.
-const PANEL := Color("FFFFFF")
+static var PANEL := Color("FFFFFF")
 ## Pasif sekme / ikincil düğme / çip zemini.
-const PANEL_LIGHT := Color("E8F0FB")
+static var PANEL_LIGHT := Color("E8F0FB")
 ## Panel içindeki kart/satır zemini.
-const PANEL_DARK := Color("F1F7FF")
+static var PANEL_DARK := Color("F1F7FF")
 ## Oyuk (ilerleme çubuğu zemini, yazı kutusu).
-const SLOT := Color("E2EBF8")
+static var SLOT := Color("E2EBF8")
 ## Karton kalınlığı (panellerin altındaki kenar).
-const EDGE := Color("C9D6EA")
-const EDGE_DARK := Color("9FB0CC")
+static var EDGE := Color("C9D6EA")
+static var EDGE_DARK := Color("9FB0CC")
 ## Panel çerçevesi (çift ince çizgi).
-const TEAL := Color("1D2B4F")
-const TEAL_DARK := Color("16223F")
-const TEAL_DEEP := Color("0F1830")
+static var TEAL := Color("1D2B4F")
+static var TEAL_DARK := Color("16223F")
+static var TEAL_DEEP := Color("0F1830")
 ## İç kartların kalınlığı.
-const CARD_LIP := Color("D8E3F3")
+static var CARD_LIP := Color("D8E3F3")
 ## Ahşap üstündeki yazının gölgesi.
-const WOOD_SHADOW := Color("00000000")
+static var WOOD_SHADOW := Color("00000000")
 ## Kasa yeşili.
-const MONEY := Color("1FAE64")
+static var MONEY := Color("1FAE64")
 ## Kriz kırmızısı.
 const CRISIS := Color("F04B55")
 const CRISIS_DARK := Color("B3262F")
 ## Ahşap (üst bant, alt masa).
-const WOOD := Color("CFE9FF")
-const WOOD_LIGHT := Color("CFE9FF")
-const WOOD_DARK := Color("CFE9FF")
-const WOOD_TEXT := Color("1D2B4F")
-const WOOD_TEXT_MUTED := Color("6F7FA3")
+static var WOOD := Color("CFE9FF")
+static var WOOD_LIGHT := Color("CFE9FF")
+static var WOOD_DARK := Color("CFE9FF")
+static var WOOD_TEXT := Color("1D2B4F")
+static var WOOD_TEXT_MUTED := Color("6F7FA3")
 
 ## Yazı (karton üstünde).
-const TEXT := Color("1D2B4F")
-const TEXT_MUTED := Color("6F7FA3")
-const TEXT_MUTED2 := Color("5D6D92")
+static var TEXT := Color("1D2B4F")
+static var TEXT_MUTED := Color("6F7FA3")
+static var TEXT_MUTED2 := Color("5D6D92")
 ## Pasif sekme yazısı.
-const TAB_TEXT := Color("6F7FA3")
-const TEXT_DIM := Color("A3B0C9")
+static var TAB_TEXT := Color("6F7FA3")
+static var TEXT_DIM := Color("A3B0C9")
 const TEXT_ON_GOLD := Color("5A3D00")
 ## Renkli düğme / koyu zemin üstündeki yazı.
 const ON_COLOR := Color("FFFFFF")
 ## Başlık ve vurgu yazısı (karton üstünde okunur).
-const HEAD := Color("1D2B4F")
+static var HEAD := Color("1D2B4F")
 ## Panel bölüm başlığı (konsept .sh: küçük, soluk, büyük harf).
-const MUTED_HEAD := Color("6F7FA3")
+static var MUTED_HEAD := Color("6F7FA3")
 ## Düğme altı düz gölge (konsept: 0 5px 0 rgba(29,43,79,.25)).
-const DROP := Color(0.114, 0.169, 0.31, 0.25)
+static var DROP := Color(0.114, 0.169, 0.31, 0.25)
 ## Açık mavi satır / ikincil yüzey.
-const ROW := Color("F1F7FF")
+static var ROW := Color("F1F7FF")
 ## Pasif düğme gövdesi ve yazısı.
-const OFF := Color("D6DEEA")
-const OFF_TEXT := Color("8A97B5")
+static var OFF := Color("D6DEEA")
+static var OFF_TEXT := Color("8A97B5")
+
+
+## Harita ve özel tonlar (koyu modda değişir).
+static var SEA := Color("9FD3FF")
+static var LAND := Color("C9D9EE")
+static var LAND_SIDE := Color("6FA9DA")
+## İller arası sınır / kıyı çizgisi.
+static var MAP_LINE := Color("FFFFFF")
+## Lacivert (INK) dolgunun üstündeki yazı (koyu modda INK açık renk olur).
+static var INK_TEXT := Color("FFFFFF")
+## Çekimser / pasif gri-mavi.
+static var ABSTAIN := Color("C9D3E6")
+## Yumuşak altın (HÜK etiketi, kabine sekmesi).
+static var SOFT_GOLD := Color("FFE7A6")
+static var SOFT_GOLD_TEXT := Color("5A3D00")
+## Isı haritasında boş (renksiz) il tonu.
+static var MAP_BLANK := Color("F7F7F2")
+
+# --- KOYU MOD ---------------------------------------------------------------
+## Konsept C "Gece" tonları, A'nın her nötr rengine birebir karşılık. Vurgu
+## renkleri (parti, altın, yeşil, kırmızı...) iki modda aynıdır.
+static var DARK := false
+const _LIGHT := {"BG": "CFE9FF", "FELT_LIGHT": "CFE9FF", "FELT_DARK": "CFE9FF", "INK": "1D2B4F", "PANEL": "FFFFFF", "PANEL_LIGHT": "E8F0FB", "PANEL_DARK": "F1F7FF", "SLOT": "E2EBF8", "EDGE": "C9D6EA", "EDGE_DARK": "9FB0CC", "TEAL": "1D2B4F", "TEAL_DARK": "16223F", "TEAL_DEEP": "0F1830", "CARD_LIP": "D8E3F3", "MONEY": "1FAE64", "WOOD": "CFE9FF", "WOOD_LIGHT": "CFE9FF", "WOOD_DARK": "CFE9FF", "WOOD_TEXT": "1D2B4F", "WOOD_TEXT_MUTED": "6F7FA3", "TEXT": "1D2B4F", "TEXT_MUTED": "6F7FA3", "TEXT_MUTED2": "5D6D92", "TAB_TEXT": "6F7FA3", "TEXT_DIM": "A3B0C9", "HEAD": "1D2B4F", "MUTED_HEAD": "6F7FA3", "ROW": "F1F7FF", "OFF": "D6DEEA", "OFF_TEXT": "8A97B5", "NEUTRAL": "6F7FA3", "SEA": "9FD3FF", "LAND": "C9D9EE", "LAND_SIDE": "6FA9DA", "MAP_LINE": "FFFFFF", "INK_TEXT": "FFFFFF", "ABSTAIN": "C9D3E6", "SOFT_GOLD": "FFE7A6", "SOFT_GOLD_TEXT": "5A3D00", "MAP_BLANK": "F7F7F2"}
+const _DARK := {"BG": "10142E", "FELT_LIGHT": "10142E", "FELT_DARK": "10142E", "INK": "E8ECFF", "PANEL": "1B2148", "PANEL_LIGHT": "232A57", "PANEL_DARK": "232A57", "SLOT": "2D3567", "EDGE": "3A4380", "EDGE_DARK": "4A5394", "TEAL": "E8ECFF", "TEAL_DARK": "C9D0F5", "TEAL_DEEP": "FFFFFF", "CARD_LIP": "2D3567", "MONEY": "3EE08F", "WOOD": "10142E", "WOOD_LIGHT": "10142E", "WOOD_DARK": "10142E", "WOOD_TEXT": "E8ECFF", "WOOD_TEXT_MUTED": "8D96C9", "TEXT": "E8ECFF", "TEXT_MUTED": "8D96C9", "TEXT_MUTED2": "A3ABD6", "TAB_TEXT": "8D96C9", "TEXT_DIM": "5A6399", "HEAD": "E8ECFF", "MUTED_HEAD": "8D96C9", "ROW": "232A57", "OFF": "2D3567", "OFF_TEXT": "5A6399", "NEUTRAL": "8D96C9", "SEA": "141A3D", "LAND": "2D3567", "LAND_SIDE": "0B0E24", "MAP_LINE": "10142E", "INK_TEXT": "10142E", "ABSTAIN": "4A5394", "SOFT_GOLD": "5A4A1E", "SOFT_GOLD_TEXT": "FFE7A6", "MAP_BLANK": "2D3567"}
+
+static func set_dark(on: bool) -> void:
+	DARK = on
+	var palette: Dictionary = _DARK if on else _LIGHT
+	for key in palette:
+		set_color(String(key), Color(String(palette[key])))
+	DROP = Color(0, 0, 0, 0.35) if on else Color(0.114, 0.169, 0.31, 0.25)
+
+## Statik değişkene adla yazar (GDScript'te sınıf değişkenine dinamik erişim).
+static func set_color(key: String, value: Color) -> void:
+	match key:
+		"BG": BG = value
+		"FELT_LIGHT": FELT_LIGHT = value
+		"FELT_DARK": FELT_DARK = value
+		"INK": INK = value
+		"PANEL": PANEL = value
+		"PANEL_LIGHT": PANEL_LIGHT = value
+		"PANEL_DARK": PANEL_DARK = value
+		"SLOT": SLOT = value
+		"EDGE": EDGE = value
+		"EDGE_DARK": EDGE_DARK = value
+		"TEAL": TEAL = value
+		"TEAL_DARK": TEAL_DARK = value
+		"TEAL_DEEP": TEAL_DEEP = value
+		"CARD_LIP": CARD_LIP = value
+		"MONEY": MONEY = value
+		"WOOD": WOOD = value
+		"WOOD_LIGHT": WOOD_LIGHT = value
+		"WOOD_DARK": WOOD_DARK = value
+		"WOOD_TEXT": WOOD_TEXT = value
+		"WOOD_TEXT_MUTED": WOOD_TEXT_MUTED = value
+		"TEXT": TEXT = value
+		"TEXT_MUTED": TEXT_MUTED = value
+		"TEXT_MUTED2": TEXT_MUTED2 = value
+		"TAB_TEXT": TAB_TEXT = value
+		"TEXT_DIM": TEXT_DIM = value
+		"HEAD": HEAD = value
+		"MUTED_HEAD": MUTED_HEAD = value
+		"ROW": ROW = value
+		"OFF": OFF = value
+		"OFF_TEXT": OFF_TEXT = value
+		"NEUTRAL": NEUTRAL = value
+		"SEA": SEA = value
+		"LAND": LAND = value
+		"LAND_SIDE": LAND_SIDE = value
+		"MAP_LINE": MAP_LINE = value
+		"INK_TEXT": INK_TEXT = value
+		"ABSTAIN": ABSTAIN = value
+		"SOFT_GOLD": SOFT_GOLD = value
+		"SOFT_GOLD_TEXT": SOFT_GOLD_TEXT = value
+		"MAP_BLANK": MAP_BLANK = value
 
 ## Vurgular (dolgular).
 const GOLD := Color("FFC53D")
@@ -85,7 +160,7 @@ const PURPLE := Color("A46BFF")
 ## Anlam renkleri (puan, oy, uyarı).
 const POSITIVE := GREEN_DARK
 const NEGATIVE := RED
-const NEUTRAL := TEXT_MUTED
+static var NEUTRAL := TEXT_MUTED
 
 # --- ÖLÇÜLER ---------------------------------------------------------------
 ## Çerçeve çizgisi kalınlığı.

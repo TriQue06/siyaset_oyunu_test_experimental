@@ -18,7 +18,6 @@ const MAP_REFRESH_INTERVAL := 0.2
 const BREAK_SECONDS := 2.4
 const TICKER_SPEED := 120.0
 const RANK_HYSTERESIS := 0.1
-const UNCOUNTED := UiTheme.PANEL_LIGHT
 const CANVAS := Vector2(1440, 810)
 const WOOD_DEEP := Color("5D3C1D")
 ## Bir ekranın (sayfanın) tasarım boyu; üst bandın altından başlar.
@@ -293,7 +292,7 @@ func _refresh_parliament() -> void:
 		var n := int(seats.get(peer_id, 0))
 		assigned += n
 		entries.append({"seats": n, "color": _party_color(peer_id)})
-	entries.append({"seats": maxi(0, _sim.total_seats - assigned), "color": UNCOUNTED})
+	entries.append({"seats": maxi(0, _sim.total_seats - assigned), "color": UiTheme.PANEL_LIGHT})
 	_parliament.set_results(entries)
 	var rows: Array = []
 	for peer_id in _sim.peer_ids:
@@ -333,9 +332,9 @@ func _refresh_map() -> void:
 		var list: Array = []
 		var total := int(_sim.province_seats.get(id, 0))
 		if c <= 0.0 or order.is_empty():
-			colors[id] = UNCOUNTED
+			colors[id] = UiTheme.PANEL_LIGHT
 		else:
-			colors[id] = _party_color(order[0]).lerp(Color.WHITE, 0.18).lerp(UNCOUNTED, (1.0 - c) * 0.6)
+			colors[id] = _party_color(order[0]).lerp(Color.WHITE, 0.18).lerp(UiTheme.PANEL_LIGHT, (1.0 - c) * 0.6)
 			for peer_id in order:
 				for i in int(seats[peer_id]):
 					list.append(_party_color(peer_id))
@@ -1087,7 +1086,7 @@ func _refresh_pres_map() -> void:
 		var p: Dictionary = _sample["provinces"][id]
 		var c := float(p["c"])
 		if c <= 0.0 or _pres_cands.is_empty():
-			colors[id] = UNCOUNTED
+			colors[id] = UiTheme.PANEL_LIGHT
 			continue
 		var cs := _cand_shares(p["shares"])
 		var best := -1
@@ -1102,7 +1101,7 @@ func _refresh_pres_map() -> void:
 		var margin := float(cs[best]) - second
 		# Fark açıldıkça renk koyulaşır; kıl payı iller açık kalır.
 		var color := _party_color(best).lerp(Color.WHITE, 0.1 + 0.38 * (1.0 - clampf(margin / 25.0, 0.0, 1.0)))
-		colors[id] = color.lerp(UNCOUNTED, (1.0 - c) * 0.6)
+		colors[id] = color.lerp(UiTheme.PANEL_LIGHT, (1.0 - c) * 0.6)
 	_map_pres.replace_province_colors(colors)
 
 func _refresh_pres_cities() -> void:
@@ -1365,8 +1364,7 @@ class CityCard extends Control:
 			draw_string(font, box.position + Vector2(8, 16), status, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color.WHITE if closed else UiTheme.TEAL)
 
 	static func draw_pawn_static(ci: CanvasItem, center: Vector2, radius: float, color: Color, icon: Texture2D) -> void:
-		ci.draw_circle(center + Vector2(0, radius * 0.14), radius, color.darkened(0.35))
-		ci.draw_circle(center, radius, color)
+		ci.draw_circle(center, radius, color, true, -1.0, true)
 		if icon != null:
 			ci.draw_texture_rect(icon, Rect2(center - Vector2.ONE * radius * 0.62, Vector2.ONE * radius * 1.24), false)
 
@@ -1446,8 +1444,7 @@ class RaceColumns extends Control:
 			draw_string(font, Vector2(0, ty + 12), L.pct(threshold, 0), HORIZONTAL_ALIGNMENT_LEFT, left - 4, 13, UiTheme.RED)
 
 	static func draw_pawn_static(ci: CanvasItem, center: Vector2, radius: float, color: Color, icon: Texture2D, alpha: float) -> void:
-		ci.draw_circle(center + Vector2(0, radius * 0.14), radius, Color(color.darkened(0.35), alpha))
-		ci.draw_circle(center, radius, Color(color, alpha))
+		ci.draw_circle(center, radius, Color(color, alpha), true, -1.0, true)
 		if icon != null:
 			ci.draw_texture_rect(icon, Rect2(center - Vector2.ONE * radius * 0.62, Vector2.ONE * radius * 1.24), false, Color(1, 1, 1, alpha))
 

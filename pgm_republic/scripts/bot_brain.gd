@@ -1264,6 +1264,9 @@ static func _early_election_vote(bot: int) -> int:
 ## ORTAK OLARAK ÇAĞRILAN BOT (koalisyon görüşmesi): teklif edilen makamların
 ## puanı, koalisyondaki sandalye payına göre hakkının altındaysa reddeder.
 ## İki partilik bir koalisyonda tek bakanlık (1 puan) hiçbir zaman yetmez.
+static func _is_ministry(post_id: String) -> bool:
+	return post_id != GovernmentPresets.POST_PM and not GovernmentPresets.is_deputy(post_id)
+
 static func _coalition_offer_vote(bot: int) -> int:
 	if is_ally(bot, GovernmentManager.proposal_peer_id):
 		return GovernmentManager.VOTE_YES  # kardeş partinin hükümetine katılır
@@ -1280,6 +1283,19 @@ static func _coalition_offer_vote(bot: int) -> int:
 	# sembolik bir bakanlıkla yetinmez (en az COALITION_MIN_POINTS puan).
 	var required: float = maxf(float(COALITION_MIN_POINTS), float(total_points) * share * COALITION_FAIR_SHARE)
 	required *= 1.0 + minf(0.35, _distance(bot, GovernmentManager.proposal_peer_id) * 0.2)
+	# 0.0.378: KURANDAN KÜÇÜK ORTAK kurandan fazla bakanlık istemez: bakanlık
+	# isteği, kuranın elinde kalan bakanlıkların sandalye oranıyla sınırlı
+	# (aşağı yuvarlanır; başbakanlık ve yardımcılık ayrıca sayılır).
+	var founder := GovernmentManager.proposal_peer_id
+	var founder_seats := float(GovernmentManager.seats_of(founder))
+	var bot_seats := float(GovernmentManager.seats_of(bot))
+	if bot_seats < founder_seats:
+		var founder_ministries := 0
+		for post in GovernmentManager.proposal_assignments.keys():
+			if int(GovernmentManager.proposal_assignments[post]) == founder and _is_ministry(String(post)):
+				founder_ministries += 1
+		var cap := float(GovernmentPresets.DEPUTY_PM_POINTS) + floorf(float(founder_ministries) * bot_seats / maxf(1.0, founder_seats) + 0.0001)
+		required = maxf(float(COALITION_MIN_POINTS), minf(required, cap))
 	if float(offered) + 0.01 < required:
 		return GovernmentManager.VOTE_NO
 	return GovernmentManager.VOTE_YES
@@ -1388,8 +1404,14 @@ static func build_government(bot: int) -> Dictionary:
 	var given := {}
 	for peer_id in partners:
 		var share := float(GovernmentManager.seats_of(peer_id)) / maxf(1.0, float(seats))
-		required[peer_id] = maxf(float(COALITION_MIN_POINTS), float(total_points) * share * COALITION_FAIR_SHARE) * (1.0 + minf(0.35, _distance(bot, peer_id) * 0.2)) \
-			+ COALITION_REFUSAL_POINTS * _refusals(bot, int(peer_id))
+		required[peer_id] = maxf(float(COALITION_MIN_POINTS), float(total_points) * share * COALITION_FAIR_SHARE) * (1.0 + minf(0.35, _distance(bot, peer_id) * 0.2))
+		# Kurandan küçük ortak kurandan fazla bakanlık almaz (bkz. _coalition_offer_vote).
+		var ratio := float(GovernmentManager.seats_of(peer_id)) / maxf(1.0, float(GovernmentManager.seats_of(bot)))
+		if ratio < 1.0:
+			var ministries := float(GovernmentPresets.POSTS.size() - 1)
+			required[peer_id] = maxf(float(COALITION_MIN_POINTS), minf(float(required[peer_id]),
+				float(GovernmentPresets.DEPUTY_PM_POINTS) + floorf(ministries * ratio / (1.0 + ratio))))
+		required[peer_id] = float(required[peer_id]) + COALITION_REFUSAL_POINTS * _refusals(bot, int(peer_id))
 		# Reddettiği tekliften en az bir puan fazlası (aynı teklif tekrar gitmez).
 		var refused := GovernmentManager.coalition_refused_offer(CardManager.party_of(bot), int(peer_id))
 		if refused > 0:

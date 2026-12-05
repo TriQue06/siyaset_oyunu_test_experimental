@@ -335,6 +335,9 @@ func _ready() -> void:
 		my_party.get("core", []))
 	_refresh_game_settings_label()
 	MultiplayerManager.settings_updated.connect(_refresh_game_settings_label)
+	# Anayasa il vekil sayısını değiştirince harita yeniden kurulur ve vekil
+	# noktaları silinir (bkz. ProvinceMap._rebuild): yeniden çizilsin.
+	GameMap.map_changed.connect(func(): _refresh_map_seat_markers.call_deferred())
 
 	_place_right_column_controls()
 	pass_button.pressed.connect(_on_pass_pressed)

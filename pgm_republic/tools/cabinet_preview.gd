@@ -1,11 +1,19 @@
 extends SceneTree
-## KABİNE: BAKAN DOSYALARI ekran görüntüleri (0.0.373): açık masa, imza / ret
-## mühürleri, veto, sonuç; muhalefet görünümü.
-##   PREVIEW_SIZE=1600x900 godot --path . --script res://tools/cabinet_preview.gd
-## CABINET_VIEW=opposition: oyuncu muhalefette.
+## KABİNE: BAKAN DOSYALARI ekran görüntüleri (akış 0.0.379): hazırlık (ortak
+## gönderir, başbakan çıkarır), başbakanın kararı, sonuç; muhalefetin bekleme
+## ekranı; başkanlıkta hükümet paneli (başkan + yardımcılar).
+##   PREVIEW_SIZE=1280x720 godot --path . --script res://tools/cabinet_preview.gd
+## CABINET_VIEW=head (varsayılan) / member / opposition / president.
+
+func _shot(name: String) -> void:
+	root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_user_data_dir(), name])
+	print("screenshot: " + name)
 
 func _initialize() -> void:
 	await process_frame
+	if OS.get_environment("PREVIEW_LANG") != "":
+		root.get_node("GameSettings").language = OS.get_environment("PREVIEW_LANG")
+		TranslationServer.set_locale(OS.get_environment("PREVIEW_LANG"))
 	var forced := OS.get_environment("PREVIEW_SIZE")
 	if forced != "":
 		var parts := forced.split("x")
@@ -13,7 +21,9 @@ func _initialize() -> void:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			DisplayServer.window_set_size(Vector2i(int(parts[0]), int(parts[1])))
 			await process_frame
-	var opposition := OS.get_environment("CABINET_VIEW") == "opposition"
+	var view := OS.get_environment("CABINET_VIEW")
+	if view == "":
+		view = "head"
 	var mm = root.get_node("MultiplayerManager")
 	var pm = root.get_node("PartyManager")
 	var cm = root.get_node("CardManager")
@@ -27,18 +37,34 @@ func _initialize() -> void:
 	await process_frame
 	var me: int = 1
 	var bots: Array = cm.turn_order.filter(func(x): return int(x) != me)
-	var partner := int(bots[0])
-	var main := partner if opposition else me
-	var second := int(bots[1]) if opposition else partner
+	var a := int(bots[0])
+	var b := int(bots[1])
+	var main := me
+	var second := a
+	var third := b
+	if view == "member":
+		main = a
+		second = me
+	elif view == "opposition":
+		main = a
+		second = b
+		third = -1
 	cm.last_seats = {}
 	for pid in cm.turn_order:
-		cm.last_seats[int(pid)] = 120
-	cm.last_seats[main] = 230
+		cm.last_seats[int(pid)] = 100
+	cm.last_seats[main] = 200
 	cm.last_seats[second] = 90
-	gm.government = {"pm": main, "deputy_pm": second, "ministry_interior": main, "ministry_foreign": second,
+	var gov := {"pm": main, "ministry_interior": main, "ministry_foreign": second,
 		"ministry_finance": main, "ministry_justice": second, "ministry_education": second, "ministry_health": main,
-		"ministry_defense": second, "ministry_agriculture": main, "ministry_labor": second}
+		"ministry_defense": second, "ministry_agriculture": main, "ministry_labor": main}
+	gov[root.get_node("GovernmentPresets").deputy_key(second)] = second
+	if third != -1:
+		gov[root.get_node("GovernmentPresets").deputy_key(third)] = third
+		gov["ministry_labor"] = third
+	gm.government = gov
 	gm.main_gov_peer_id = main
+	if view == "president":
+		cm.president = main
 	gm._set_phase(gm.Phase.GOVERNING)
 	cm.start_approval()
 	var scene: Node = (load("res://scenes/GameScreen.tscn") as PackedScene).instantiate()
@@ -47,30 +73,75 @@ func _initialize() -> void:
 		await process_frame
 	if scene.get("_event_fx") != null:
 		scene._event_fx.hide()
-	cm.last_cabinet = {}
+	if view == "president":
+		scene._on_side_tab(0)
+		await create_timer(0.6).timeout
+		_shot("gov_panel_president")
+		var vbox: VBoxContainer = scene.government_vbox
+		var parent := vbox.get_parent()
+		while parent != null and not parent is ScrollContainer:
+			parent = parent.get_parent()
+		if parent is ScrollContainer:
+			(parent as ScrollContainer).scroll_vertical = 100000
+		print("vbox ", vbox.get_global_rect(), " visible ", vbox.is_visible_in_tree())
+		for row in vbox.get_children():
+			if row is HBoxContainer:
+				for c in row.get_children():
+					print("  ", c.get_class(), " ", c.get_global_rect())
+				break
+		await create_timer(0.4).timeout
+		_shot("gov_panel_president_scrolled")
+		quit(0)
+		return
+	cm.economy["treasury"] = 300.0
+	# Önceki toplantının tutanağı (muhalefet bunu görür).
+	cm.last_cabinet = {"round": cm.round_number - 1, "files": [
+		{"ministry": "ministry_health", "file": 0, "party": main, "step": "sent", "decision": "approve"},
+		{"ministry": "ministry_education", "file": 3, "party": second, "step": "sent", "decision": "approve"},
+		{"ministry": "ministry_finance", "file": 1, "party": main, "step": "sent", "decision": "reject"}]}
 	cm.cabinet_deck = {}
-	cm.economy["treasury"] = 240.0
+	# Ortak(lar) elle karar versin diye bot değil say.
+	for pid in [main, second, third]:
+		if pid != -1 and pid != me:
+			mm.players[pid]["bot"] = false
 	cm._open_cabinet()
 	await create_timer(0.8).timeout
-	var dir := OS.get_user_data_dir()
-	if not opposition:
-		root.get_texture().get_image().save_png("%s/cabinet_open.png" % dir)
-		cm.decide_cabinet_file(0, true)
-		await create_timer(0.6).timeout
-		root.get_texture().get_image().save_png("%s/cabinet_signed.png" % dir)
-		cm.decide_cabinet_file(1, false)
-		await create_timer(0.6).timeout
-		root.get_texture().get_image().save_png("%s/cabinet_veto_choice.png" % dir)
-		if cm.cabinet_stage() == "open":
-			if cm.can_veto_cabinet_file(me, 2):
-				cm.veto_cabinet_file(2)
-			else:
-				cm.finish_cabinet()
-	else:
-		root.get_texture().get_image().save_png("%s/cabinet_watch.png" % dir)
-		if cm.cabinet_stage() == "open":
-			cm.tick(cm.CABINET_TIMEOUT + 0.1)
+	var files: Array = cm.cabinet_files()
+	match view:
+		"head":
+			_shot("cabinet_draft_head")
+			for i in files.size():
+				if int(files[i]["party"]) == me:
+					cm._apply_cabinet_decision(me, i, "send" if i == 0 else "drop")
+				else:
+					cm._apply_cabinet_decision(int(files[i]["party"]), i, "send")
+			await create_timer(0.6).timeout
+			_shot("cabinet_decide_head")
+			var first := true
+			for i in files.size():
+				if cm.can_judge_cabinet_file(me, i):
+					cm.judge_cabinet_file(i, first)
+					first = false
+		"member":
+			_shot("cabinet_draft_member")
+			for i in files.size():
+				if int(files[i]["party"]) == me:
+					cm.draft_cabinet_file(i, true)
+				elif int(files[i]["party"]) != me:
+					cm._apply_cabinet_decision(int(files[i]["party"]), i, "send" if int(files[i]["party"]) != main or i == 0 else "drop")
+			await create_timer(0.6).timeout
+			_shot("cabinet_decide_member")
+			for i in files.size():
+				if cm.can_judge_cabinet_file(main, i):
+					cm._apply_cabinet_decision(main, i, "approve" if i % 2 == 0 else "reject")
+		"opposition":
+			_shot("cabinet_wait_opposition")
+			for i in files.size():
+				cm._apply_cabinet_decision(int(files[i]["party"]), i, "send")
+			for i in files.size():
+				if cm.can_judge_cabinet_file(main, i):
+					cm._apply_cabinet_decision(main, i, "approve")
 	await create_timer(1.0).timeout
-	root.get_texture().get_image().save_png("%s/cabinet_reveal%s.png" % [dir, "_opp" if opposition else ""])
-	print("=== CABINET PREVIEW: %s ===" % dir)
+	_shot("cabinet_reveal_" + view)
+	print("=== CABINET PREVIEW: %s ===" % OS.get_user_data_dir())
 	quit(0)

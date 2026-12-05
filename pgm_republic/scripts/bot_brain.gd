@@ -1061,19 +1061,24 @@ static func cabinet_order(pid: int, files: Array, own: Array) -> Array:
 			> cabinet_gain(pid, String(fb["ministry"]), int(fb["file"])) / maxf(10.0, CabinetFiles.cost_of(String(fb["ministry"]), int(fb["file"]))))
 	return ordered
 
-## İmzalar mı? Kazançlıysa ve hazinede yedek kalıyorsa.
-static func cabinet_sign(pid: int, ministry: String, index: int, treasury: float) -> bool:
+## Bot dosyayı gönderir mi? Başbakan kendi dosyasını çıkarırken hazineyi
+## de düşünür (doğrudan onaylanır); ortak, kendisine kazançlıysa gönderir
+## (başbakan reddederse kaybın büyüğü göndereni bulur).
+static func cabinet_send(pid: int, ministry: String, index: int, is_head: bool, treasury: float) -> bool:
+	if is_head:
+		return cabinet_approve(pid, ministry, index, treasury, CabinetFiles.SENDER_SHARE)
+	var gain := CabinetFiles.value_for(pid, CabinetFiles.sign_effects(ministry, index))
+	var risk := CabinetFiles.value_for(pid, CabinetFiles.reject_effects(ministry, index))
+	return gain > 0.0 and gain * 0.7 + risk * 0.3 > 0.0
+
+## Bot başbakan gelen dosyayı onaylar mı? Hazinede yedek kalıyorsa ve onay
+## payı, ret payından iyiyse.
+static func cabinet_approve(head: int, ministry: String, index: int, treasury: float, share: float = CabinetFiles.HEAD_SHARE) -> bool:
 	var cost := CabinetFiles.cost_of(ministry, index)
 	if cost > treasury or treasury - cost < CABINET_TREASURY_RESERVE:
 		return false
-	return cabinet_gain(pid, ministry, index) > cost * 0.05
-
-## Bot başbakan ortağın dosyasını veto eder mi? Kendi grupları için açıkça
-## zararlıysa (veto onay ve oy kaybettirir, bu yüzden nadir).
-static func cabinet_veto(head: int, ministry: String, index: int) -> bool:
-	var share := CabinetFiles.value_for(head, CabinetFiles.sign_effects(ministry, index, CabinetFiles.FILE_PARTNER_SHARE))
-	var loss := CabinetFiles.value_for(head, CabinetFiles.reject_effects(ministry, index))
-	return share < -1.0 and share < loss
+	var gain := CabinetFiles.value_for(head, CabinetFiles.sign_effects(ministry, index, share)) 		- CabinetFiles.value_for(head, CabinetFiles.reject_effects(ministry, index)) * share
+	return gain > cost * 0.05 * share
 
 # --- Oylama --------------------------------------------------------------------
 

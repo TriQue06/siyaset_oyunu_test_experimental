@@ -1,13 +1,13 @@
 class_name CabinetMeeting
 extends Control
-## KABİNE TOPLANTISI EKRANI: BAKAN DOSYALARI (0.0.373; konseptler/
-## kabine_bakan_dosyalari.html). Durum CardManager.cabinet'te; GameScreen her
-## değişimde sync() çağırır. Herkes aynı masayı görür:
-##   open   : sıradaki üç bakanlığın dosyaları masada. Bakanlığı tutan partinin
-##            genel başkanı İMZALA / REDDET der; başbakan (başkan) koalisyonda
-##            ortağın imzaladığı bir dosyayı VETO edebilir.
+## KABİNE TOPLANTISI EKRANI: BAKAN DOSYALARI (0.0.373, akış 0.0.379). Durum
+## CardManager.cabinet'te; GameScreen her değişimde sync() çağırır.
+##   draft  : hükümet partileri bakanlıklarının dosyalarını görür; ortaklar
+##            GÖNDER / MASADA BIRAK, başbakan (başkan) kendi dosyalarını ÇIKAR.
+##   decide : başbakan gelen dosyaları ONAYLA / REDDET; ortaklar bekler.
 ##   reveal : kararlar mühürlü kalır, tıklayınca (tek insanlı oyunda) kapanır.
 ##   ""     : ekran kapanır.
+## Muhalefet masayı görmez: bekleme ekranında son onaylanan dosyaları görür.
 
 const MANILA := Color("E9D3A2")
 const MANILA_LIP := Color("B99860")
@@ -77,12 +77,29 @@ func close() -> void:
 # MASA
 # ==============================================================================
 
+func _member(me: int) -> bool:
+	return CardManager.cabinet_parties().has(me)
+
+## Ekranda gösterilen dosyalar (dizin): hazırlıkta kendi dosyaların ve
+## gönderilenler, sonra yalnız gönderilenler.
+func _visible_files(me: int) -> Array:
+	var out: Array = []
+	var files := CardManager.cabinet_files()
+	for i in files.size():
+		var file: Dictionary = files[i]
+		var step := String(file.get("step", ""))
+		if step == "sent" or (_stage == "draft" and int(file["party"]) == me):
+			out.append(i)
+	return out
+
 func _build() -> void:
 	if _body != null and is_instance_valid(_body):
 		_body.queue_free()
 	_timer_label = null
 	var me := CardManager.party_of(multiplayer.get_unique_id())
+	var member := _member(me)
 	var files := CardManager.cabinet_files()
+	var shown := _visible_files(me) if member else []
 	var view := get_viewport_rect().size
 	var board := PanelContainer.new()
 	UiSkin.apply_style(board, "panel", UiSkin.board())
@@ -98,7 +115,7 @@ func _build() -> void:
 	var title := HBoxContainer.new()
 	title.add_theme_constant_override("separation", 12)
 	title.add_child(UiTheme.mono_label(L.t("KABİNE TOPLANTISI"), 28, UiTheme.TEAL_DEEP, true))
-	var sub := UiTheme.mono_label(L.t("%d. TUR · %d DOSYA") % [CardManager.round_number, files.size()], 13, UiTheme.TEXT_MUTED, true)
+	var sub := UiTheme.mono_label(_stage_text(), 13, UiTheme.TEXT_MUTED, true)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title.add_child(sub)
 	var gap := Control.new()
@@ -106,7 +123,7 @@ func _build() -> void:
 	title.add_child(gap)
 	for pid in CardManager.cabinet_parties():
 		title.add_child(_party_chip(int(pid), int(pid) == CardManager.cabinet_head()))
-	if _stage == "open":
+	if _stage in ["draft", "decide"]:
 		title.add_child(_timer_chip())
 	box.add_child(title)
 
@@ -121,8 +138,9 @@ func _build() -> void:
 	var table := CabinetTable.new()
 	table.custom_minimum_size = Vector2(350, 280)
 	table.me = me
-	for file in files:
-		table.active.append(String(file["ministry"]))
+	if member:
+		for i in shown:
+			table.active.append(String(files[i]["ministry"]))
 	left.add_child(table)
 	left.add_child(_treasury_box(files))
 	var role := UiTheme.body_label(_role_text(me), 13, UiTheme.TEXT_MUTED)
@@ -134,12 +152,10 @@ func _build() -> void:
 	right.add_theme_constant_override("separation", 12)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(right)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(row)
-	for i in files.size():
-		row.add_child(_file_card(i, files[i], me))
+	if member:
+		right.add_child(_file_grid(shown, files, me))
+	else:
+		right.add_child(_opposition_view())
 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 12)
@@ -147,39 +163,68 @@ func _build() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(note)
-	if _stage == "open" and me == CardManager.cabinet_head() and multiplayer.get_unique_id() == me and CardManager.cabinet_veto_pending():
-		var finish := Button.new()
-		finish.text = L.t("VETO ETMEDEN BİTİR")
-		finish.focus_mode = Control.FOCUS_NONE
-		finish.custom_minimum_size = Vector2(210, 40)
-		UiSkin.skin_color_button(finish, UiTheme.GOLD)
-		finish.pressed.connect(func():
-			AudioManager.play("click")
-			CardManager.finish_cabinet())
-		foot.add_child(finish)
 	right.add_child(foot)
+
+func _stage_text() -> String:
+	match _stage:
+		"draft":
+			return L.t("%d. TUR · DOSYA HAZIRLIĞI") % CardManager.round_number
+		"decide":
+			return L.t("%d. TUR · KARAR") % CardManager.round_number
+	return L.t("%d. TUR · SONUÇ") % CardManager.round_number
+
+## Dosya kartları: üç sütun; sığmazsa kaydırılır.
+func _file_grid(shown: Array, files: Array, me: int) -> Control:
+	if shown.is_empty():
+		var empty := UiTheme.body_label(L.t("Masada gösterilecek dosya yok."), 15, UiTheme.TEXT_MUTED)
+		empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		return empty
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var grid := GridContainer.new()
+	grid.columns = clampi(shown.size(), 1, 3)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(grid)
+	var tall := shown.size() <= 3
+	for i in shown:
+		var card := _file_card(int(i), files[i], me)
+		card.custom_minimum_size.y = 400 if tall else 330
+		grid.add_child(card)
+	return scroll
 
 func _role_text(me: int) -> String:
 	var head := CardManager.cabinet_head()
 	var head_name := head_title()
-	if not CardManager.cabinet_parties().has(me):
-		return L.t("Hükümet bakanlarının dosyalarını izliyorsun. Onaylanan projeler hükümet partilerine, reddedilenler kayıp olarak yine onlara yazılır.")
-	var text := L.t("Bakanlıklarının dosyalarını sen imzalarsın. Bedel devlet hazinesinden çıkar; reddedersen dosyanın kazandıracağı grupların yarısını kaybedersin.")
-	if me == head and CardManager.cabinet_parties().size() > 1:
-		text += " " + L.t("%s olarak ortağın imzaladığı bir dosyayı veto edebilirsin (toplantı başına bir kez). Veto hükümet onayını düşürür; dosyanın kaybını sen üstlenirsin.") % head_name
-	elif me != head:
-		text += " " + L.t("%s imzaladığın bir dosyayı veto edebilir.") % head_name
-	return text
+	if not _member(me):
+		return L.t("Muhalefettesin: kabine kapalı kapılar ardında toplanıyor. Bakanların dosyaları ve kararlar açıklanınca onaylananları görürsün.")
+	var share := L.t("Onay da ret de dosyayı gönderen partiye en çok, %s makamına orta düzeyde, koalisyonun geneline az etki eder.") % head_name
+	if me == head:
+		if CardManager.cabinet_parties().size() > 1:
+			return L.t("Önce kendi bakanlıklarının dosyalarını çıkar (bedel hazineden düşer), sonra ortakların gönderdiği dosyaları onayla ya da reddet.") + " " + share
+		return L.t("Bakanlıklarının dosyalarından hangilerini çıkaracağını seç; bedel devlet hazinesinden düşer.")
+	return L.t("Bakanlıklarının dosyalarından hangilerini göndereceğini seç. Gönderdiğin dosyaya %s karar verir; masada bıraktığın dosyanın etkisi yoktur.") % head_name + " " + share
 
 func _foot_text(me: int) -> String:
 	if _stage == "reveal":
-		return L.t("Toplantı bitti. Onaylanan projelerin etkisi seçmene yansıdı. Devam etmek için tıkla.")
-	if me == CardManager.cabinet_head() and CardManager.cabinet_veto_pending():
-		return L.t("Ortağın imzaladığı dosyalardan birini veto edebilir ya da toplantıyı bitirebilirsin.")
-	for file in CardManager.cabinet_files():
-		if String(file.get("decision", "")) == "" and int(file["party"]) == me:
-			return L.t("Dosyalarını imzala ya da reddet. Süre dolunca karar verilmemiş dosyalar reddedilir.")
-	return L.t("Diğer bakanların kararı bekleniyor.")
+		return L.t("Toplantı bitti. Kararların etkisi seçmene yansıdı. Devam etmek için tıkla.")
+	if not _member(me):
+		return L.t("Kabine toplantısı sürüyor; tur bitince devam eder.")
+	var files := CardManager.cabinet_files()
+	if _stage == "draft":
+		for file in files:
+			if String(file.get("step", "")) == "draft" and int(file["party"]) == me:
+				if me == CardManager.cabinet_head():
+					return L.t("Dosyalarını çıkar ya da masada bırak. Süre dolunca kalanlar masada kalır.")
+				return L.t("Dosyalarını gönder ya da masada bırak. Süre dolunca kalanlar masada kalır.")
+		return L.t("Diğer bakanların dosyaları bekleniyor.")
+	if me == CardManager.cabinet_head():
+		return L.t("Gelen dosyaları onayla ya da reddet. Süre dolunca karar verilmemiş dosyalar reddedilir.")
+	return L.t("%s gelen dosyalara karar veriyor.") % head_title()
 
 func _treasury_box(files: Array) -> PanelContainer:
 	var panel := PanelContainer.new()
@@ -197,10 +242,90 @@ func _treasury_box(files: Array) -> PanelContainer:
 	bar.custom_minimum_size = Vector2(0, 16)
 	bar.left = CardManager.state_treasury()
 	for file in files:
-		if String(file.get("decision", "")) == "sign":
+		if String(file.get("decision", "")) == "approve":
 			bar.spent += CabinetFiles.cost_of(String(file["ministry"]), int(file["file"]))
 	col.add_child(bar)
 	panel.add_child(col)
+	return panel
+
+# ==============================================================================
+# MUHALEFET: BEKLEME
+# ==============================================================================
+
+func _opposition_view() -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var wait := PanelContainer.new()
+	UiSkin.apply_style(wait, "panel", UiSkin.groove())
+	var wbox := VBoxContainer.new()
+	wbox.add_theme_constant_override("separation", 4)
+	var heading := L.t("KABİNE TOPLANTIDA") if _stage != "reveal" else L.t("KABİNE KARARLARINI AÇIKLADI")
+	wbox.add_child(UiTheme.mono_label(heading, 20, UiTheme.TEXT, true))
+	var line := L.t("Hükümet bakanları dosyalarını görüşüyor; kapı kapalı.") if _stage != "reveal" \
+		else L.t("Bu toplantıda onaylanan dosyalar aşağıda.")
+	wbox.add_child(UiTheme.body_label(line, 13, UiTheme.TEXT_MUTED))
+	wait.add_child(wbox)
+	col.add_child(wait)
+	var last: Dictionary = CardManager.last_cabinet
+	var approved: Array = CardManager.last_cabinet_approved()
+	var label := L.t("SON ONAYLANAN DOSYALAR")
+	if not last.is_empty():
+		label += " · " + L.t("%d. TUR") % int(last.get("round", 0))
+	col.add_child(UiTheme.mono_label(label, 13, UiTheme.TEXT_MUTED, true))
+	if approved.is_empty():
+		var none := UiTheme.body_label(L.t("Henüz onaylanan dosya yok."), 14, UiTheme.TEXT_MUTED)
+		col.add_child(none)
+		return col
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for file in approved:
+		list.add_child(_approved_row(file))
+	col.add_child(scroll)
+	return col
+
+## Onaylanan dosya satırı: gönderen pul, bakanlık, başlık, grup etkileri, bedel.
+func _approved_row(file: Dictionary) -> PanelContainer:
+	var ministry := String(file["ministry"])
+	var data := CabinetFiles.file_data(ministry, int(file["file"]))
+	var panel := PanelContainer.new()
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = PAPER
+	paper.set_corner_radius_all(8)
+	paper.border_color = MANILA_LIP
+	paper.border_width_left = 6
+	paper.content_margin_left = 14
+	paper.content_margin_right = 14
+	paper.content_margin_top = 8
+	paper.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", paper)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+	row.add_child(_pawn(int(file["party"]), 26))
+	var mid := VBoxContainer.new()
+	mid.add_theme_constant_override("separation", 3)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(UiTheme.mono_label("%s · %s" % [GovernmentPresets.post_title(ministry).to_upper(), _party_name(int(file["party"]))], 10, PAPER_MUTED, true))
+	var head := UiTheme.mono_label(L.t(String(data.get("title", ""))), 16, PAPER_INK, true)
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mid.add_child(head)
+	var tags := HFlowContainer.new()
+	tags.add_theme_constant_override("h_separation", 5)
+	tags.add_theme_constant_override("v_separation", 5)
+	var fx: Dictionary = data.get("fx", {})
+	for group in fx.keys():
+		tags.add_child(_effect_tag(String(group), int(fx[group])))
+	mid.add_child(tags)
+	row.add_child(mid)
+	var cost := UiTheme.mono_label(GameRules.money(float(data.get("cost", 0))), 16, PAPER_INK, true)
+	cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(cost)
 	return panel
 
 # ==============================================================================
@@ -249,13 +374,16 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	inner.add_theme_constant_override("separation", 7)
 	sheet.add_child(inner)
 	inner.add_child(UiTheme.mono_label(GovernmentPresets.post_title(ministry).to_upper(), 10, PAPER_MUTED, true))
-	var head := UiTheme.mono_label(L.t(String(data.get("title", ""))), 19, PAPER_INK, true)
+	var head := UiTheme.mono_label(L.t(String(data.get("title", ""))), 18, PAPER_INK, true)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inner.add_child(head)
 	var who := HBoxContainer.new()
 	who.add_theme_constant_override("separation", 5)
 	who.add_child(_pawn(owner, 14))
-	who.add_child(UiTheme.body_label(L.t("%s bakanı sunuyor") % _party_name(owner), 12, PAPER_MUTED))
+	var who_label := UiTheme.body_label(L.t("%s bakanı sunuyor") % _party_name(owner), 12, PAPER_MUTED)
+	who_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	who_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.add_child(who_label)
 	inner.add_child(who)
 	var desc := UiTheme.body_label(L.t(String(data.get("text", ""))), 12, Color("4A4438"))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -283,60 +411,72 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	if decision != "":
 		var overlay := StampOverlay.new()
 		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		overlay.text = _stamp_text(decision)
-		overlay.color = STAMP_GREEN if decision == "sign" else STAMP_RED
-		overlay.tilt = -0.17 if decision == "sign" else 0.14
+		overlay.text = _stamp_text(decision, owner)
+		overlay.color = STAMP_GREEN if decision == "approve" else STAMP_RED
+		overlay.tilt = -0.17 if decision == "approve" else 0.14
 		folder.add_child(overlay)
 		if String(_seen.get(index, "")) != decision:
 			_seen[index] = decision
 			overlay.stamp()
-			AudioManager.play("vote_yes" if decision == "sign" else "vote_no")
+			AudioManager.play("vote_yes" if decision == "approve" else "vote_no")
 	return folder
 
-func _stamp_text(decision: String) -> String:
+func _stamp_text(decision: String, owner: int) -> String:
 	match decision:
-		"sign":
-			return L.t("ONAYLANDI")
-		"veto":
-			return L.t("VETO")
+		"approve":
+			return L.t("ÇIKARILDI") if owner == CardManager.cabinet_head() else L.t("ONAYLANDI")
 		"timeout":
 			return L.t("SÜRE DOLDU")
 	return L.t("REDDEDİLDİ")
 
 func _actions(index: int, file: Dictionary, owner: int, me: int) -> Control:
 	var peer := multiplayer.get_unique_id()
+	var step := String(file.get("step", ""))
 	var decision := String(file.get("decision", ""))
-	if _stage == "open" and CardManager.can_decide_cabinet_file(peer, index):
+	var head := CardManager.cabinet_head()
+	if CardManager.can_draft_cabinet_file(peer, index):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var sign := _button(L.t("İMZALA"), UiTheme.TEAL)
-		sign.disabled = not CardManager.can_sign_cabinet_file(peer, index)
-		if sign.disabled:
-			sign.tooltip_text = L.t("Devlet hazinesi bu dosyaya yetmiyor.")
-		sign.pressed.connect(func(): CardManager.decide_cabinet_file(index, true))
-		row.add_child(sign)
-		var reject := _button(L.t("REDDET"), UiTheme.SLOT)
-		reject.pressed.connect(func(): CardManager.decide_cabinet_file(index, false))
-		row.add_child(reject)
+		var send := _button(L.t("ÇIKAR") if owner == head else L.t("GÖNDER"), UiTheme.TEAL)
+		send.disabled = not CardManager.can_send_cabinet_file(peer, index)
+		if send.disabled:
+			send.tooltip_text = L.t("Devlet hazinesi bu dosyaya yetmiyor.")
+		elif owner != head:
+			send.tooltip_text = L.t("Dosya %s önüne gider; onay ya da ret kararını o verir.") % head_title()
+		send.pressed.connect(func(): CardManager.draft_cabinet_file(index, true))
+		row.add_child(send)
+		var keep := _button(L.t("MASADA BIRAK"), UiTheme.SLOT)
+		keep.pressed.connect(func(): CardManager.draft_cabinet_file(index, false))
+		row.add_child(keep)
 		return row
-	if _stage == "open" and CardManager.can_veto_cabinet_file(peer, index):
-		var veto := _button(L.t("VETO ET"), UiTheme.CRISIS)
-		veto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		veto.tooltip_text = L.t("Dosya reddedilir, bedeli hazineye döner. Kaybı sen üstlenirsin; hükümet onayı düşer.")
-		veto.pressed.connect(func(): CardManager.veto_cabinet_file(index))
-		return veto
+	if CardManager.can_judge_cabinet_file(peer, index):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var ok := _button(L.t("ONAYLA"), UiTheme.TEAL)
+		ok.disabled = not CardManager.can_approve_cabinet_file(peer, index)
+		if ok.disabled:
+			ok.tooltip_text = L.t("Devlet hazinesi bu dosyaya yetmiyor.")
+		ok.pressed.connect(func(): CardManager.judge_cabinet_file(index, true))
+		row.add_child(ok)
+		var no := _button(L.t("REDDET"), UiTheme.CRISIS)
+		no.pressed.connect(func(): CardManager.judge_cabinet_file(index, false))
+		row.add_child(no)
+		return row
 	var text := ""
-	match decision:
-		"":
-			text = L.t("%s karar veriyor") % _party_name(owner) if owner != me else L.t("Karar bekleniyor")
-		"sign":
-			text = L.t("%s imzaladı") % _party_name(int(file.get("by", owner)))
-		"veto":
-			text = L.t("%s veto etti") % _party_name(int(file.get("by", owner)))
-		"timeout":
-			text = L.t("Karar verilmedi")
-		_:
-			text = L.t("%s reddetti") % _party_name(int(file.get("by", owner)))
+	if step == "draft":
+		text = L.t("%s hazırlıyor") % _party_name(owner) if owner != me else L.t("Karar bekleniyor")
+	elif step == "kept":
+		text = L.t("Masada kaldı")
+	else:
+		match decision:
+			"":
+				text = L.t("%s önünde") % head_title() if _stage == "decide" else L.t("Gönderildi")
+			"approve":
+				text = L.t("%s çıkardı") % _party_name(owner) if owner == head else L.t("%s onayladı") % _party_name(head)
+			"timeout":
+				text = L.t("Karar verilmedi")
+			_:
+				text = L.t("%s reddetti") % _party_name(head)
 	var label := UiTheme.mono_label(text, 12, MANILA_TEXT, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.custom_minimum_size.y = 40
@@ -406,6 +546,12 @@ func _party_chip(pid: int, head: bool) -> PanelContainer:
 	row.add_child(UiTheme.mono_label(_party_name(pid), 13, UiTheme.TEXT, true))
 	if head:
 		row.add_child(UiTheme.body_label(head_title(), 12, UiTheme.TEXT_MUTED))
+	if _stage == "draft":
+		var ready := true
+		for file in CardManager.cabinet_files():
+			if int(file["party"]) == pid and String(file.get("step", "")) == "draft":
+				ready = false
+		row.add_child(UiTheme.mono_label(L.t("HAZIR") if ready else L.t("HAZIRLIYOR"), 11, UiTheme.TEAL_DEEP if ready else UiTheme.TEXT_MUTED, true))
 	chip.add_child(row)
 	return chip
 

@@ -63,7 +63,11 @@ static func _badge(peer_id: int) -> Control:
 static func _leadership_row(pm: int, deputies: Array) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	row.add_child(_post_card(GovernmentPresets.post_title(GovernmentPresets.POST_PM), pm, CardManager.president != -1 and pm == CardManager.president))
+	# 0.0.379: başbakan / başkan kartı yardımcılardan geniş (başlıklar
+	# kaydırılır, uzun "BAŞKAN YARDIMCISI" kartı genişletip başkanı ezmez).
+	var head := _post_card(GovernmentPresets.post_title(GovernmentPresets.POST_PM), pm, CardManager.president != -1 and pm == CardManager.president)
+	head.size_flags_stretch_ratio = 1.35
+	row.add_child(head)
 	var title := L.t("Başkan yardımcısı") if CardManager.president != -1 else L.t("Başbakan Yrd.")
 	if deputies.is_empty():
 		row.add_child(_post_card(title, -1))
@@ -101,6 +105,8 @@ static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 	card.add_child(box)
 	var key := _label(title.to_upper(), 9, DIM_COLOR)
 	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	key.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	key.custom_minimum_size.x = 1
 	box.add_child(key)
 	if pid == -1:
 		var none := _label("—", 16)
@@ -111,7 +117,7 @@ static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 	if seal:
 		# BAŞKAN (0.0.371): madalya yerine ortasında parti logosu olan mühür.
 		var party: Dictionary = PartyManager.data_of(pid)
-		medal = PresidentSeal.make(50.0, "", party.get("bg_color", PresidentSeal.GOLD),
+		medal = PresidentSeal.make(58.0, "", party.get("bg_color", PresidentSeal.GOLD),
 			PartyPresets.get_icon_texture(int(party.get("icon_index", 0)), 64) if party.has("icon_index") else null)
 		medal.mouse_filter = Control.MOUSE_FILTER_PASS
 		medal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

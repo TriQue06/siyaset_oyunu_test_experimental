@@ -1,34 +1,39 @@
 class_name CabinetFiles
 extends RefCounted
-## KABİNE: BAKAN DOSYALARI (0.0.373; konseptler/kabine_bakan_dosyalari.html).
+## KABİNE: BAKAN DOSYALARI (0.0.373, akış 0.0.379).
 ##
-## Her toplantıda dokuz bakanlıktan sıradaki ÜÇÜ (ROTATION, 3 + 3 + 3, sonra
-## başa döner) birer proje dosyası getirir; dosya o bakanlığın dört dosyasından
-## rastgele seçilir. Dosyaları BAKANLIĞI TUTAN PARTİ imzalar ya da reddeder;
-## başbakan (başkan) koalisyonda ortağın imzaladığı bir dosyayı toplantı başına
-## bir kez veto edebilir. Süre dolunca karar verilmemiş dosyalar reddedilir.
-##   - İmza: bedel devlet hazinesinden düşer; etki bakanın partisine tam,
-##     diğer hükümet ortaklarına FILE_PARTNER_SHARE oranında.
-##   - Ret (süre dolması dahil): dosyanın kazandıracağı grupların yarısı
-##     REDDEDEN partiden gider (veto edilirse başbakanın partisinden).
+## Toplantıda her hükümet partisinin bakanlıklarından en uzun süredir dosya
+## getirmeyen DRAFTS_PER_PARTY tanesi birer proje dosyası hazırlar (dosya o
+## bakanlığın dört dosyasından rastgele).
+##   1. Hazırlık: ortaklar dosyalarından hangilerini başbakana (başkana)
+##      GÖNDERECEĞİNİ seçer; başbakan kendi bakanlıklarının dosyalarını ÇIKARIR
+##      (doğrudan onaylanır). Gönderilmeyen dosya masada kalır, etkisi yoktur.
+##   2. Karar: başbakan gelen her dosyayı ONAYLAR ya da REDDEDER. Süre dolunca
+##      karar verilmemiş dosyalar reddedilir.
+##   - Onay: bedel devlet hazinesinden düşer; dosyanın grup etkisi.
+##   - Ret: dosyanın kazandıracağı grupların REJECT_LOSS oranı kayıp.
+##   Etki (artı ya da eksi) dosyayı gönderen partiye SENDER_SHARE, başbakana
+##   HEAD_SHARE, koalisyonun geri kalanına COALITION_SHARE oranında yazılır.
 ## Saf veri ve hesaplar; durum CardManager.cabinet'te.
 
-## Bakanlıkların dosya getirme sırası (her toplantıda sıradaki üçü).
+## Eski bakanlık sırası; toplantıda partinin bakanlıkları bu sırayla seçilir.
 const ROTATION := [
 	"ministry_interior", "ministry_finance", "ministry_education",
 	"ministry_health", "ministry_labor", "ministry_agriculture",
 	"ministry_justice", "ministry_foreign", "ministry_defense",
 ]
 const PER_MEETING := 3
+## Bir partinin bir toplantıda hazırladığı en çok dosya.
+const DRAFTS_PER_PARTY := 2
 
 ## Etki basamağı başına grup etkisi (CardManager._vb_national_group puanı).
 const FILE_LEVEL := 3.0
-## Hükümet ortağının, başka partinin bakanlığından gelen dosyadaki payı.
-const FILE_PARTNER_SHARE := 0.3
+## Kararın etkisi: dosyayı gönderen parti / başbakan / koalisyonun geri kalanı.
+const SENDER_SHARE := 1.0
+const HEAD_SHARE := 0.5
+const COALITION_SHARE := 0.2
 ## Reddedilen dosyanın kazandıracağı etkinin kaybedilen oranı.
 const REJECT_LOSS := 0.5
-## Veto: hükümet onayına yazılan olay puanı.
-const VETO_APPROVAL := -3.0
 
 ## Her bakanlığın dört dosyası. fx: grup -> basamak (+ kazanç, − kayıp).
 ## cost: milyon ¤ (devlet hazinesi).
@@ -98,7 +103,7 @@ static func file_data(ministry: String, index: int) -> Dictionary:
 static func cost_of(ministry: String, index: int) -> float:
 	return float(file_data(ministry, index).get("cost", 0))
 
-## İmza etkisi: grup -> puan (mult: bakanın partisi 1, ortak FILE_PARTNER_SHARE).
+## Onay etkisi: grup -> puan (mult: bkz. share_for).
 static func sign_effects(ministry: String, index: int, mult: float = 1.0) -> Dictionary:
 	var out := {}
 	var fx: Dictionary = file_data(ministry, index).get("fx", {})
@@ -115,7 +120,16 @@ static func reject_effects(ministry: String, index: int) -> Dictionary:
 			out[String(group)] = -float(fx[group]) * FILE_LEVEL * REJECT_LOSS
 	return out
 
-## Bir toplantının bakanlıkları (cursor: ROTATION içindeki başlangıç).
+## Kararın partiye düşen payı: gönderen tam, başbakan orta, diğer ortaklar
+## küçük (başbakanın kendi dosyasında başbakan gönderen sayılır).
+static func share_for(pid: int, sender: int, head: int) -> float:
+	if pid == sender:
+		return SENDER_SHARE
+	if pid == head:
+		return HEAD_SHARE
+	return COALITION_SHARE
+
+## Eski sıra: bir toplantının bakanlıkları (cursor: ROTATION içindeki başlangıç).
 static func ministries_at(cursor: int) -> Array:
 	var out: Array = []
 	for i in PER_MEETING:

@@ -7337,3 +7337,108 @@ msgstr "offered"
 
 msgid "sahibinde"
 msgstr "with owner"
+
+msgid "%d. TUR · DOSYA HAZIRLIĞI"
+msgstr "ROUND %d · DRAFTING FILES"
+
+msgid "%d. TUR · KARAR"
+msgstr "ROUND %d · DECISION"
+
+msgid "%d. TUR · SONUÇ"
+msgstr "ROUND %d · RESULT"
+
+msgid "Masada gösterilecek dosya yok."
+msgstr "No files on the table."
+
+msgid "Muhalefettesin: kabine kapalı kapılar ardında toplanıyor. Bakanların dosyaları ve kararlar açıklanınca onaylananları görürsün."
+msgstr "You are in opposition: the cabinet meets behind closed doors. When the decisions are announced you will see the approved files."
+
+msgid "Onay da ret de dosyayı gönderen partiye en çok, %s makamına orta düzeyde, koalisyonun geneline az etki eder."
+msgstr "Approval or rejection affects the sending party most, the %s's office moderately, and the whole coalition slightly."
+
+msgid "Önce kendi bakanlıklarının dosyalarını çıkar (bedel hazineden düşer), sonra ortakların gönderdiği dosyaları onayla ya da reddet."
+msgstr "First issue your own ministries' files (the cost comes from the treasury), then approve or reject the files your partners send."
+
+msgid "Bakanlıklarının dosyalarından hangilerini çıkaracağını seç; bedel devlet hazinesinden düşer."
+msgstr "Choose which of your ministries' files to issue; the cost comes from the state treasury."
+
+msgid "Bakanlıklarının dosyalarından hangilerini göndereceğini seç. Gönderdiğin dosyaya %s karar verir; masada bıraktığın dosyanın etkisi yoktur."
+msgstr "Choose which of your ministries' files to send. The %s decides on the files you send; files left on the table have no effect."
+
+msgid "Toplantı bitti. Kararların etkisi seçmene yansıdı. Devam etmek için tıkla."
+msgstr "The meeting is over. The decisions have reached the voters. Click to continue."
+
+msgid "Kabine toplantısı sürüyor; tur bitince devam eder."
+msgstr "The cabinet meeting is in session; play resumes when it ends."
+
+msgid "Dosyalarını çıkar ya da masada bırak. Süre dolunca kalanlar masada kalır."
+msgstr "Issue your files or leave them on the table. When time runs out, the rest stay on the table."
+
+msgid "Dosyalarını gönder ya da masada bırak. Süre dolunca kalanlar masada kalır."
+msgstr "Send your files or leave them on the table. When time runs out, the rest stay on the table."
+
+msgid "Diğer bakanların dosyaları bekleniyor."
+msgstr "Waiting for the other ministers' files."
+
+msgid "Gelen dosyaları onayla ya da reddet. Süre dolunca karar verilmemiş dosyalar reddedilir."
+msgstr "Approve or reject the incoming files. When time runs out, undecided files are rejected."
+
+msgid "%s gelen dosyalara karar veriyor."
+msgstr "The %s is deciding on the incoming files."
+
+msgid "KABİNE TOPLANTIDA"
+msgstr "CABINET IN SESSION"
+
+msgid "KABİNE KARARLARINI AÇIKLADI"
+msgstr "CABINET HAS ANNOUNCED ITS DECISIONS"
+
+msgid "Hükümet bakanları dosyalarını görüşüyor; kapı kapalı."
+msgstr "Government ministers are discussing their files behind closed doors."
+
+msgid "Bu toplantıda onaylanan dosyalar aşağıda."
+msgstr "The files approved in this meeting are below."
+
+msgid "SON ONAYLANAN DOSYALAR"
+msgstr "LATEST APPROVED FILES"
+
+msgid "Henüz onaylanan dosya yok."
+msgstr "No files approved yet."
+
+msgid "ÇIKARILDI"
+msgstr "ISSUED"
+
+msgid "ÇIKAR"
+msgstr "ISSUE"
+
+msgid "GÖNDER"
+msgstr "SEND"
+
+msgid "Dosya %s önüne gider; onay ya da ret kararını o verir."
+msgstr "The file goes to the %s, who approves or rejects it."
+
+msgid "MASADA BIRAK"
+msgstr "LEAVE ON TABLE"
+
+msgid "%s hazırlıyor"
+msgstr "%s is drafting"
+
+msgid "Masada kaldı"
+msgstr "Left on the table"
+
+msgid "%s önünde"
+msgstr "Before the %s"
+
+msgid "Gönderildi"
+msgstr "Sent"
+
+msgid "%s çıkardı"
+msgstr "%s issued it"
+
+msgid "%s onayladı"
+msgstr "%s approved"
+
+msgid "HAZIRLIYOR"
+msgstr "DRAFTING"
+
+msgid "Dosya çıkmadı."
+msgstr "No files were issued."

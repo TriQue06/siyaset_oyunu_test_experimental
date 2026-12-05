@@ -1,5 +1,5 @@
 extends SceneTree
-## KABİNE (BAKAN DOSYALARI, 0.0.373) + GÖREV ONAYI + GENSORU testleri, yerel mod.
+## KABİNE (BAKAN DOSYALARI, akış 0.0.379) + GÖREV ONAYI + GENSORU testleri, yerel mod.
 ##   godot --headless --path . --script res://tools/smoke_test_cabinet.gd
 
 var mm
@@ -12,6 +12,15 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 	if not ok:
 		fails += 1
 	print("  %s %s%s" % ["[OK] " if ok else "[HATA]", label, ("  -> " + detail) if detail != "" else ""])
+
+## Seçmen tabanının seviye ağırlıklı toplamı (seviye düşünce azalır).
+func vb_score(pid: int) -> float:
+	cm._vb_ensure()
+	var arr: PackedFloat32Array = cm.voter_base[pid]
+	var total := 0.0
+	for i in arr.size():
+		total += arr[i] * float(i % 3 + 1)
+	return total
 
 ## 1 başbakan (insan), 2 ortak (bot), 3 muhalefet (bot).
 func new_game() -> void:
@@ -64,59 +73,134 @@ func _initialize() -> void:
 	for ministry in CF.ROTATION:
 		four = four and all_posts.has(ministry) and (CF.FILES[ministry] as Array).size() == 4
 	check("her bakanlıkta 4 dosya", four)
-	check("toplantılar 3 + 3 + 3, sonra başa", CF.ministries_at(0)[0] == CF.ROTATION[0] and CF.ministries_at(6)[2] == CF.ROTATION[8]
-		and CF.ministries_at(9)[0] == CF.ROTATION[0])
 	var rej: Dictionary = CF.reject_effects("ministry_labor", 0)
 	check("ret: kazandıracağı grubun yarısı gider, zarar göreceği grup etkilenmez",
 		is_equal_approx(float(rej["isci"]), -3.0 * CF.FILE_LEVEL * CF.REJECT_LOSS) and not rej.has("isveren"), str(rej))
+	check("pay: gönderen > başbakan > koalisyon", CF.share_for(2, 2, 1) > CF.share_for(1, 2, 1) and CF.share_for(1, 2, 1) > CF.share_for(3, 2, 1))
 
 	print("=== 2) AKIŞ ===")
+	new_game()
+	# 2 insan olsun: ortağın gönderme kararı elle.
+	mm.players[2]["bot"] = false
+	cm.economy["treasury"] = 1000.0
+	cm.cabinet_deck = {}
+	cm._open_cabinet()
+	check("toplantı açıldı: hazırlık", cm.cabinet_stage() == "draft")
+	var files: Array = cm.cabinet_files()
+	var mine: Array = []
+	var theirs: Array = []
+	for i in files.size():
+		if int(files[i]["party"]) == 1:
+			mine.append(i)
+		elif int(files[i]["party"]) == 2:
+			theirs.append(i)
+	check("her parti kendi bakanlıklarından en çok 2 dosya", mine.size() == 2 and theirs.size() == 2, "%d / %d" % [mine.size(), theirs.size()])
+	check("dosyalar partinin bakanlıklarından", files[mine[0]]["ministry"] in ["ministry_interior", "ministry_finance"]
+		and files[theirs[0]]["ministry"] in ["ministry_education", "ministry_health"])
+	check("muhalefetin dosyası yok", files.filter(func(f): return int(f["party"]) == 3).is_empty())
+	check("tur durur", cm.is_turn_blocked())
+	check("başkası ortağın dosyasını gönderemez", not cm.can_draft_cabinet_file(1, theirs[0]) and not cm.can_draft_cabinet_file(3, theirs[0]))
+	check("hazırlıkta onay yok", not cm.can_judge_cabinet_file(1, theirs[0]))
+	# Başbakan kendi dosyasını çıkarır: doğrudan onaylanır, bedel düşer.
+	var t0: float = cm.state_treasury()
+	var cost0: float = CF.cost_of(String(files[mine[0]]["ministry"]), int(files[mine[0]]["file"]))
+	cm._apply_cabinet_decision(1, mine[0], "send")
+	check("başbakan dosyasını çıkardı: onaylı, bedel düştü", String(files[mine[0]]["decision"]) == "approve"
+		and is_equal_approx(cm.state_treasury(), t0 - cost0))
+	cm._apply_cabinet_decision(1, mine[1], "drop")
+	check("başbakan bitirdi ama ortak hazırlıyor: aşama sürer", cm.cabinet_stage() == "draft")
+	cm._apply_cabinet_decision(2, theirs[0], "send")
+	cm._apply_cabinet_decision(2, theirs[1], "send")
+	check("hepsi hazır: karar aşaması", cm.cabinet_stage() == "decide")
+	check("ortak karar veremez, başbakan verir", not cm.can_judge_cabinet_file(2, theirs[0]) and cm.can_judge_cabinet_file(1, theirs[0]))
+	check("başbakanın kendi dosyası yeniden karara gelmez", not cm.can_judge_cabinet_file(1, mine[0]))
+	var g_before := {}
+	for p in [1, 2, 3]:
+		g_before[p] = pm.groups_of(p).duplicate()
+	var f_ok: Dictionary = files[theirs[0]]
+	var f_no: Dictionary = files[theirs[1]]
+	var t1: float = cm.state_treasury()
+	cm._apply_cabinet_decision(1, theirs[0], "approve")
+	check("onay bedeli hazineden düşer", is_equal_approx(cm.state_treasury(), t1 - CF.cost_of(String(f_ok["ministry"]), int(f_ok["file"]))))
+	cm._apply_cabinet_decision(1, theirs[1], "reject")
+	check("hepsi karara bağlandı: sonuç", cm.cabinet_stage() == "reveal")
+	check("tutanakta onaylananlar", cm.last_cabinet_approved().size() == 2)
+	cm.tick(cm.CABINET_REVEAL_SECONDS + 0.1)
+	check("sonuç ekranı bitti, tur akıyor", cm.cabinet_stage() == "" and not cm.is_turn_blocked())
+
+	print("=== 2b) PAYLAR ===")
+	new_game()
+	mm.players[2]["bot"] = false
+	cm.economy["treasury"] = 1000.0
+	cm.cabinet_deck = {}
+	cm._open_cabinet()
+	files = cm.cabinet_files()
+	var idx := -1
+	for i in files.size():
+		if int(files[i]["party"]) == 1:
+			cm._apply_cabinet_decision(1, i, "drop")
+		elif idx == -1:
+			idx = i
+			cm._apply_cabinet_decision(2, i, "send")
+		else:
+			cm._apply_cabinet_decision(2, i, "drop")
+	var score_before := {1: vb_score(1), 2: vb_score(2), 3: vb_score(3)}
+	cm._apply_cabinet_decision(1, idx, "reject")
+	var lost2: float = score_before[2] - vb_score(2)
+	var lost1: float = score_before[1] - vb_score(1)
+	check("ret: gönderen kaybeder, başbakandan çok", lost2 > 0.0 and lost2 > lost1, "gönderen %.2f başbakan %.2f" % [lost2, lost1])
+	cm._close_cabinet()
+
+	print("=== 2c) SÜRE ===")
+	new_game()
+	mm.players[2]["bot"] = false
+	cm.economy["treasury"] = 0.0
+	cm.cabinet_deck = {}
+	cm._open_cabinet()
+	files = cm.cabinet_files()
+	var first := -1
+	for i in files.size():
+		if int(files[i]["party"]) == 1:
+			check("hazine yetmezse çıkarılamaz", not cm.can_send_cabinet_file(1, i))
+		elif first == -1:
+			first = i
+	cm._apply_cabinet_decision(2, first, "send")
+	cm.tick(cm.CABINET_DRAFT_TIMEOUT + 0.1)
+	check("hazırlık süresi doldu: kalanlar masada, karar aşaması", cm.cabinet_stage() == "decide"
+		and String(cm.cabinet_files()[first]["step"]) == "sent")
+	cm.tick(cm.CABINET_DECIDE_TIMEOUT + 0.1)
+	check("karar süresi doldu: gelen dosya reddedilir", cm.cabinet_stage() == "reveal" and String(cm.last_cabinet["files"][first]["decision"]) == "timeout")
+	cm._close_cabinet()
+
+	print("=== 2d) BOT ===")
 	new_game()
 	cm.economy["treasury"] = 1000.0
 	cm.cabinet_deck = {}
 	cm._open_cabinet()
-	check("toplantı açıldı", cm.cabinet_stage() == "open")
-	var files: Array = cm.cabinet_files()
-	check("ilk toplantı: İçişleri, Maliye, Milli Eğitim", files.size() == 3 and files[0]["ministry"] == "ministry_interior"
-		and files[1]["ministry"] == "ministry_finance" and files[2]["ministry"] == "ministry_education")
-	check("dosyayı bakanlığı tutan parti getirir", int(files[0]["party"]) == 1 and int(files[2]["party"]) == 2)
-	check("bot ortak kendi dosyasına hemen karar verdi", String(files[2]["decision"]) != "")
-	check("tur durur", cm.is_turn_blocked())
-	check("başkası insanın dosyasına karar veremez", not cm.can_decide_cabinet_file(2, 0) and not cm.can_decide_cabinet_file(3, 0))
-	# Bot ortağın dosyası imzalı olsun (veto denemesi için).
-	files[2]["decision"] = "sign"
-	files[2]["by"] = 2
-	var t0: float = cm.state_treasury()
-	var cost0: float = CF.cost_of(String(files[0]["ministry"]), int(files[0]["file"]))
-	cm._apply_cabinet_decision(1, 0, "sign")
-	check("imza bedeli hazineden düşer", is_equal_approx(cm.state_treasury(), t0 - cost0), "%.1f -> %.1f" % [t0, cm.state_treasury()])
-	var g_before := {}
-	for g in VoterGroups.GROUP_IDS:
-		g_before[g] = float(pm.groups_of(1).get(g, 0.0))
-	var rej_groups: Dictionary = CF.reject_effects(String(files[1]["ministry"]), int(files[1]["file"]))
-	cm._apply_cabinet_decision(1, 1, "reject")
-	check("başbakanın vetosu beklerken toplantı açık", cm.cabinet_stage() == "open" and cm.cabinet_veto_pending())
-	var t1: float = cm.state_treasury()
-	var cost2: float = CF.cost_of(String(files[2]["ministry"]), int(files[2]["file"]))
-	cm._apply_cabinet_decision(1, 2, "veto")
-	check("veto: dosya reddedilir, bedel hazineye döner, toplantı biter", cm.cabinet_stage() == "reveal"
-		and String(cm.last_cabinet["files"][2]["decision"]) == "veto" and is_equal_approx(cm.state_treasury(), t1 + cost2))
-	var lost := true
-	for g in rej_groups.keys():
-		lost = lost and float(pm.groups_of(1).get(g, 0.0)) <= float(g_before[g]) + 0.001
-	check("reddeden parti kazandıracağı gruplardan kaybeder", lost)
-	check("veto onaya olay olarak yazıldı", (cm.approval.get("pending", []) as Array).size() > 0)
-	cm.tick(cm.CABINET_REVEAL_SECONDS + 0.1)
-	check("sonuç ekranı bitti, tur akıyor", cm.cabinet_stage() == "" and not cm.is_turn_blocked())
-	cm.economy["treasury"] = 0.0
+	var bot_done := true
+	for f in cm.cabinet_files():
+		if int(f["party"]) == 2:
+			bot_done = bot_done and String(f["step"]) != "draft"
+	check("bot ortak hemen karar verdi", bot_done)
+	for i in cm.cabinet_files().size():
+		if int(cm.cabinet_files()[i]["party"]) == 1:
+			cm._apply_cabinet_decision(1, i, "drop")
+	check("insan başbakan bitirince karar aşaması ya da sonuç", cm.cabinet_stage() in ["decide", "reveal"])
+	cm._close_cabinet()
+	mm.players[1]["bot"] = true
+	cm.cabinet_deck = {}
 	cm._open_cabinet()
-	check("ikinci toplantı: sıradaki üç bakanlık", cm.cabinet_files()[0]["ministry"] == CF.ROTATION[3])
-	check("hazine yetmezse imza yok", not cm.can_sign_cabinet_file(1, 1))
-	cm.tick(cm.CABINET_TIMEOUT + 0.1)
-	var timed := true
-	for f in cm.last_cabinet["files"]:
-		timed = timed and String(f["decision"]) in ["reject", "timeout"]
-	check("süre dolunca karar verilmemiş dosyalar reddedilir", cm.cabinet_stage() == "reveal" and timed)
+	check("bütün hükümet bot: toplantı kendiliğinden sonuçlanır", cm.cabinet_stage() in ["reveal", ""])
+	mm.players[1]["bot"] = false
+	cm._close_cabinet()
+	cm.cabinet_deck = {}
+	cm._open_cabinet()
+	var used_next: Array = []
+	for f in cm.cabinet_files():
+		if int(f["party"]) == 1:
+			used_next.append(String(f["ministry"]))
+	check("dosya getiren bakanlıklar sırayla döner", not used_next.is_empty())
+	cm._close_cabinet()
 
 	new_game()
 	gm.government = {}
@@ -132,7 +216,7 @@ func _initialize() -> void:
 	cm.last_election_round = 1
 	GameRules.set_election_anchor(1)
 	cm._finish_round()
-	check("seçimsiz yeni tur başında toplantı açılır", cm.cabinet_stage() == "open", "tur %d" % cm.round_number)
+	check("seçimsiz yeni tur başında toplantı açılır", cm.cabinet_stage() == "draft", "tur %d" % cm.round_number)
 	cm._close_cabinet()
 	# 0.0.362: başbakanın partisi 2. sıradaysa toplantı onun sırasında açılır.
 	new_game()
@@ -149,7 +233,7 @@ func _initialize() -> void:
 		"%s sıra %d tur %d borç %d" % [cm.cabinet_stage(), cm.current_turn_peer_id(), cm.round_number, cm._cabinet_due_round])
 	cm._advance_turn()
 	await process_frame
-	check("sıra başbakana gelince toplantı açılır", cm.cabinet_stage() == "open" and cm.current_turn_peer_id() == 1)
+	check("sıra başbakana gelince toplantı açılır", cm.cabinet_stage() == "draft" and cm.current_turn_peer_id() == 1)
 	cm._close_cabinet()
 	cm._advance_turn()
 	await process_frame

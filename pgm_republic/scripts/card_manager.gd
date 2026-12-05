@@ -197,15 +197,16 @@ var disaster: Dictionary = {}
 ## HÜKÜMET ONAYI (bkz. PublicOpinion.APPROVAL_*): {"value", "delta", "history",
 ## "pending": [{"text", "amount"}]}. Hükümet kurulunca start_approval başlatır.
 var approval: Dictionary = {}
-## KABİNE TOPLANTISI (0.0.360, bkz. CabinetRules): her tur başında hükümet
-## ortakları puanlarını seçmen gruplarına gizlice dağıtır; tur o sırada durur.
-## Herkese gider: {"round", "stage": "open" / "reveal", "left": kalan saniye,
-## "budgets": {parti: puan}, "ready": [parti], "result": CabinetRules.resolve}.
+## KABİNE (0.0.373, bkz. CabinetFiles): sıra başbakana gelince sıradaki üç
+## bakanlık birer dosya getirir; tur o sırada durur. Herkese gider:
+## {"round", "stage": "open" / "reveal", "left", "files": [{"ministry", "file",
+## "party", "decision": "" / sign / reject / veto / timeout, "by"}], "parties",
+## "head", "veto_used", "head_done"}.
 var cabinet: Dictionary = {}
-## Son toplantının sonucu (tutanak, botların ortak tahmini): result + "round".
+## Son toplantının dosyaları (tutanak): {"round", "files"}.
 var last_cabinet: Dictionary = {}
-## Sadece host: açık toplantıda partilerin dağıtımı (gizli kalsın diye gönderilmez).
-var _cabinet_picks: Dictionary = {}
+## Bakanlık sırası ve her bakanlığın son dosyası: {"cursor", "last": {bakanlık: dosya}}.
+var cabinet_deck: Dictionary = {}
 ## YATIRIM İSTEKLERİ: province_id -> {"amount": milyon ¤, "done": bool}. Tur
 ## sonunda karşılanmayanlar cezalandırılır, sonra yeni tur için yenileri seçilir.
 var invest_requests: Dictionary = {}
@@ -1074,32 +1075,28 @@ func has_proposed_law_this_round(peer_id: int, kind: String = "") -> bool:
 
 # --- Afet ve YARDIM GÖTÜR (bkz. Disaster) -------------------------------------
 
-# --- KABİNE TOPLANTISI (0.0.360) ---------------------------------------------------
+# --- KABİNE: BAKAN DOSYALARI (0.0.373, bkz. CabinetFiles) -------------------------
 
-## Dağıtım süresi; dolunca karar vermeyen partinin puanları otomatik dağıtılır.
-const CABINET_TIMEOUT := 35.0
-## Açılış animasyonu ve tutanak bu kadar ekranda kalır (tur durur).
-const CABINET_REVEAL_SECONDS := 13.0
+## Karar süresi; dolunca karar verilmemiş dosyalar reddedilir.
+const CABINET_TIMEOUT := 30.0
+## Toplantı bitince sonuç bu kadar ekranda kalır (tur durur).
+const CABINET_REVEAL_SECONDS := 5.0
 
 func cabinet_stage() -> String:
 	return String(cabinet.get("stage", ""))
 
-## Partinin bu toplantıdaki puanı (hükümette değilse 0).
-func cabinet_budget(peer_id: int) -> int:
-	return int((cabinet.get("budgets", {}) as Dictionary).get(party_of(peer_id), 0))
+func cabinet_files() -> Array:
+	return cabinet.get("files", [])
 
+## Toplantıdaki hükümet partileri (sıralı).
 func cabinet_parties() -> Array:
-	var ids: Array = (cabinet.get("budgets", {}) as Dictionary).keys()
+	var ids: Array = (cabinet.get("parties", []) as Array).duplicate()
 	ids.sort()
 	return ids
 
-func cabinet_is_ready(peer_id: int) -> bool:
-	return (cabinet.get("ready", []) as Array).has(party_of(peer_id))
-
-## Dağıtımı GENEL BAŞKAN yapar (parti anahtarı = genel başkan).
-func can_submit_cabinet(peer_id: int) -> bool:
-	return cabinet_stage() == "open" and peer_id == party_of(peer_id) and cabinet_budget(peer_id) > 0 \
-		and not cabinet_is_ready(peer_id)
+## Toplantıyı yöneten (veto hakkı olan) parti: başbakan / başkan.
+func cabinet_head() -> int:
+	return int(cabinet.get("head", -1))
 
 func cabinet_seconds_left() -> float:
 	return maxf(0.0, float(cabinet.get("left", 0.0)))
@@ -1113,14 +1110,60 @@ func cabinet_seats_of(peer_id: int) -> int:
 			n += 1
 	return n
 
-## picks: {grup: puan}; toplam partinin puanı olmalı (eksikse tamamlanır).
-func submit_cabinet(picks: Dictionary) -> void:
-	if _is_authority():
-		_apply_cabinet_submit(multiplayer.get_unique_id(), picks)
-	else:
-		_request_cabinet_submit.rpc_id(1, picks)
+## Dosyaya karar verebilir mi? Bakanlığı tutan partinin genel başkanı.
+func can_decide_cabinet_file(peer_id: int, index: int) -> bool:
+	var files := cabinet_files()
+	if cabinet_stage() != "open" or index < 0 or index >= files.size() or peer_id != party_of(peer_id):
+		return false
+	var file: Dictionary = files[index]
+	return String(file.get("decision", "")) == "" and int(file.get("party", -1)) == party_of(peer_id)
 
-## Tek insan oyuncu varsa açılış ekranını erken kapatabilir.
+## İmza için hazine yetiyor mu?
+func can_sign_cabinet_file(peer_id: int, index: int) -> bool:
+	if not can_decide_cabinet_file(peer_id, index):
+		return false
+	var file: Dictionary = cabinet_files()[index]
+	return CabinetFiles.cost_of(String(file["ministry"]), int(file["file"])) <= state_treasury() + 0.001
+
+## Başbakan, ortağın imzaladığı dosyayı toplantı başına bir kez veto edebilir.
+func can_veto_cabinet_file(peer_id: int, index: int) -> bool:
+	var files := cabinet_files()
+	if cabinet_stage() != "open" or index < 0 or index >= files.size() or peer_id != party_of(peer_id):
+		return false
+	if party_of(peer_id) != cabinet_head() or bool(cabinet.get("veto_used", false)):
+		return false
+	var file: Dictionary = files[index]
+	return String(file.get("decision", "")) == "sign" and int(file.get("party", -1)) != cabinet_head()
+
+## Başbakanın bekleyen veto kararı var mı (ortağın imzalı dosyası, hak duruyor)?
+func cabinet_veto_pending() -> bool:
+	if bool(cabinet.get("veto_used", false)) or bool(cabinet.get("head_done", false)):
+		return false
+	for file in cabinet_files():
+		if String(file.get("decision", "")) == "sign" and int(file.get("party", -1)) != cabinet_head():
+			return true
+	return false
+
+func decide_cabinet_file(index: int, sign: bool) -> void:
+	if _is_authority():
+		_apply_cabinet_decision(multiplayer.get_unique_id(), index, "sign" if sign else "reject")
+	else:
+		_request_cabinet_decision.rpc_id(1, index, "sign" if sign else "reject")
+
+func veto_cabinet_file(index: int) -> void:
+	if _is_authority():
+		_apply_cabinet_decision(multiplayer.get_unique_id(), index, "veto")
+	else:
+		_request_cabinet_decision.rpc_id(1, index, "veto")
+
+## Başbakan veto etmeden toplantıyı bitirir.
+func finish_cabinet() -> void:
+	if _is_authority():
+		_apply_cabinet_decision(multiplayer.get_unique_id(), -1, "done")
+	else:
+		_request_cabinet_decision.rpc_id(1, -1, "done")
+
+## Tek insan oyuncu varsa sonuç ekranını erken kapatabilir.
 func skip_cabinet_reveal() -> void:
 	if _is_authority() and cabinet_stage() == "reveal" and MultiplayerManager.players.size() - MultiplayerManager.bot_ids().size() <= 1:
 		_close_cabinet()
@@ -1138,44 +1181,115 @@ func _maybe_open_cabinet() -> void:
 	_cabinet_due_round = -1
 	_open_cabinet()
 
-## Host, sıra başbakana gelince: hükümet görevdeyse toplantıyı açar.
+## Host, sıra başbakana gelince: hükümet görevdeyse sıradaki üç bakanlık
+## dosyalarını getirir.
 func _open_cabinet() -> void:
 	cabinet = {}
-	_cabinet_picks = {}
 	if not _is_authority() or not cabinet_meetings or game_finished or not GovernmentManager.has_government() \
 			or GovernmentManager.phase != GovernmentManager.Phase.GOVERNING:
 		return
-	var budgets := {}
+	var parties: Array = []
 	for pid in GovernmentManager.government_party_ids():
 		if PartyManager.parties.has(int(pid)):
-			budgets[int(pid)] = cabinet_seats_of(int(pid)) * PublicOpinion.CABINET_POINTS_PER_SEAT
-	if budgets.is_empty():
+			parties.append(int(pid))
+	var head := GovernmentManager.main_gov_peer_id
+	if parties.is_empty() or not parties.has(head):
 		return
-	cabinet = {"round": round_number, "stage": "open", "left": CABINET_TIMEOUT, "budgets": budgets, "ready": []}
-	for pid in budgets.keys():
-		if MultiplayerManager.is_ai_controlled(int(pid)):
-			_cabinet_picks[int(pid)] = CabinetRules.normalize(BotBrain.cabinet_picks(int(pid), int(budgets[pid])),
-				int(budgets[pid]), _cabinet_fallback(int(pid)))
-			(cabinet["ready"] as Array).append(int(pid))
-	if (cabinet["ready"] as Array).size() >= budgets.size():
-		_resolve_cabinet()
-		return
-	_push_state({"type": "cabinet"})
-
-func _cabinet_fallback(pid: int) -> String:
-	var ranked := VoterGroups.ranked_groups(PartyManager.groups_of(pid))
-	return String(ranked[0]) if not ranked.is_empty() else String(VoterGroups.GROUP_IDS[0])
-
-func _apply_cabinet_submit(peer_id: int, picks: Dictionary) -> void:
-	if not can_submit_cabinet(peer_id):
-		return
-	var pid := party_of(peer_id)
-	_cabinet_picks[pid] = CabinetRules.normalize(picks, cabinet_budget(pid), _cabinet_fallback(pid))
-	(cabinet["ready"] as Array).append(pid)
-	if (cabinet["ready"] as Array).size() >= (cabinet["budgets"] as Dictionary).size():
-		_resolve_cabinet()
-	else:
+	var cursor := int(cabinet_deck.get("cursor", 0)) % CabinetFiles.ROTATION.size()
+	var last: Dictionary = cabinet_deck.get("last", {})
+	var files: Array = []
+	for ministry in CabinetFiles.ministries_at(cursor):
+		var count := (CabinetFiles.FILES.get(ministry, []) as Array).size()
+		if count <= 0:
+			continue
+		var pick := _rng.randi_range(0, count - 1)
+		if count > 1 and pick == int(last.get(ministry, -1)):
+			pick = (pick + 1 + _rng.randi_range(0, count - 2)) % count
+		last[ministry] = pick
+		var holder := int(GovernmentManager.government.get(ministry, head))
+		if not parties.has(holder):
+			holder = head
+		files.append({"ministry": ministry, "file": pick, "party": holder, "decision": "", "by": -1})
+	cabinet_deck = {"cursor": (cursor + CabinetFiles.PER_MEETING) % CabinetFiles.ROTATION.size(), "last": last}
+	cabinet = {"round": round_number, "stage": "open", "left": CABINET_TIMEOUT, "files": files, "parties": parties,
+		"head": head, "veto_used": false, "head_done": false}
+	_cabinet_bot_decisions()
+	if not _cabinet_try_finish():
 		_push_state({"type": "cabinet"})
+
+## Botların (ve bot yönetimindeki oyuncuların) dosya kararları ve bot
+## başbakanın veto kararı.
+func _cabinet_bot_decisions() -> void:
+	var files := cabinet_files()
+	for pid in cabinet_parties():
+		if not MultiplayerManager.is_ai_controlled(int(pid)):
+			continue
+		var own: Array = []
+		for i in files.size():
+			if int(files[i]["party"]) == int(pid) and String(files[i]["decision"]) == "":
+				own.append(i)
+		for i in BotBrain.cabinet_order(int(pid), files, own):
+			var file: Dictionary = files[i]
+			var sign := BotBrain.cabinet_sign(int(pid), String(file["ministry"]), int(file["file"]), state_treasury())
+			_apply_cabinet_decision(int(pid), int(i), "sign" if sign else "reject", false)
+	var head := cabinet_head()
+	if MultiplayerManager.is_ai_controlled(head) and not bool(cabinet.get("veto_used", false)):
+		for i in files.size():
+			var file: Dictionary = files[i]
+			if String(file["decision"]) == "sign" and int(file["party"]) != head \
+					and BotBrain.cabinet_veto(head, String(file["ministry"]), int(file["file"])):
+				_apply_cabinet_decision(head, int(i), "veto", false)
+				break
+		cabinet["head_done"] = true
+
+## kind: "sign" / "reject" / "veto" / "done" (index -1).
+func _apply_cabinet_decision(peer_id: int, index: int, kind: String, push: bool = true) -> void:
+	if cabinet_stage() != "open":
+		return
+	var files := cabinet_files()
+	match kind:
+		"sign":
+			if not can_sign_cabinet_file(peer_id, index):
+				return
+			var file: Dictionary = files[index]
+			economy["treasury"] = state_treasury() - CabinetFiles.cost_of(String(file["ministry"]), int(file["file"]))
+			file["decision"] = "sign"
+			file["by"] = party_of(peer_id)
+		"reject":
+			if not can_decide_cabinet_file(peer_id, index):
+				return
+			files[index]["decision"] = "reject"
+			files[index]["by"] = party_of(peer_id)
+		"veto":
+			if not can_veto_cabinet_file(peer_id, index):
+				return
+			var file: Dictionary = files[index]
+			economy["treasury"] = state_treasury() + CabinetFiles.cost_of(String(file["ministry"]), int(file["file"]))
+			file["decision"] = "veto"
+			file["by"] = party_of(peer_id)
+			cabinet["veto_used"] = true
+		"done":
+			if party_of(peer_id) != cabinet_head() or peer_id != party_of(peer_id):
+				return
+			cabinet["head_done"] = true
+		_:
+			return
+	# Ortağın imzasından sonra bot başbakan veto edebilir.
+	if kind == "sign" and MultiplayerManager.is_ai_controlled(cabinet_head()) and party_of(peer_id) != cabinet_head() \
+			and not bool(cabinet.get("veto_used", false)) and BotBrain.cabinet_veto(cabinet_head(), String(files[index]["ministry"]), int(files[index]["file"])):
+		_apply_cabinet_decision(cabinet_head(), index, "veto", false)
+	if push and not _cabinet_try_finish():
+		_push_state({"type": "cabinet"})
+
+## Bütün dosyalar karara bağlandı ve başbakanın bekleyen vetosu yoksa toplantı biter.
+func _cabinet_try_finish() -> bool:
+	for file in cabinet_files():
+		if String(file.get("decision", "")) == "":
+			return false
+	if cabinet_veto_pending() and not MultiplayerManager.is_ai_controlled(cabinet_head()):
+		return false
+	_resolve_cabinet()
+	return true
 
 func _tick_cabinet(delta: float) -> void:
 	var stage := cabinet_stage()
@@ -1185,62 +1299,64 @@ func _tick_cabinet(delta: float) -> void:
 	cabinet["left"] = cabinet_seconds_left() - delta
 	if cabinet_seconds_left() <= 0.0:
 		if stage == "open":
-			# Süre doldu: karar vermeyenin puanları bot mantığıyla dağıtılır.
-			for pid in (cabinet["budgets"] as Dictionary).keys():
-				if not _cabinet_picks.has(int(pid)):
-					_cabinet_picks[int(pid)] = CabinetRules.normalize(BotBrain.cabinet_picks(int(pid), int(cabinet["budgets"][pid])),
-						int(cabinet["budgets"][pid]), _cabinet_fallback(int(pid)))
+			# Süre doldu: karar verilmemiş dosyalar reddedilir (kaybı bakanın partisi öder).
+			for file in cabinet_files():
+				if String(file.get("decision", "")) == "":
+					file["decision"] = "timeout"
+					file["by"] = int(file["party"])
 			_resolve_cabinet()
 		else:
 			_close_cabinet()
 	elif stage == "open" and ceili(cabinet_seconds_left()) != before and before % 5 == 0:
 		_push_state({"type": "cabinet"})
 
+## Kararların etkisi: imza bakanın partisine tam, ortaklara pay; ret, veto ve
+## süre dolması kazandıracağı grupların yarısını reddeden partiden götürür.
 func _resolve_cabinet() -> void:
-	var picks := {}
-	for pid in (cabinet["budgets"] as Dictionary).keys():
-		if PartyManager.parties.has(int(pid)):
-			picks[int(pid)] = _cabinet_picks.get(int(pid), {})
-	var result := CabinetRules.resolve(picks)
-	var effects: Dictionary = result["effects"]
-	for pid in effects.keys():
-		for group in (effects[pid] as Dictionary).keys():
-			_vb_national_group(int(pid), String(group), _own_effect(int(pid), float(effects[pid][group])))
+	var parties := cabinet_parties()
+	var signed: PackedStringArray = []
+	var rejected: PackedStringArray = []
+	for file in cabinet_files():
+		var ministry := String(file["ministry"])
+		var index := int(file["file"])
+		var title := L.t(String(CabinetFiles.file_data(ministry, index).get("title", "")))
+		match String(file["decision"]):
+			"sign":
+				signed.append(title)
+				for pid in parties:
+					var mult := 1.0 if int(pid) == int(file["party"]) else CabinetFiles.FILE_PARTNER_SHARE
+					_cabinet_apply(int(pid), CabinetFiles.sign_effects(ministry, index, mult))
+			"reject", "timeout", "veto":
+				rejected.append(title)
+				_cabinet_apply(int(file["by"]), CabinetFiles.reject_effects(ministry, index))
+				if String(file["decision"]) == "veto":
+					_approval_add(L.t("Kabinede veto: %s") % title, CabinetFiles.VETO_APPROVAL)
+					_pending_log.append({"text": L.t("%s, ortağın dosyasını veto etti: %s.") % [_cabinet_party_name(int(file["by"])), title],
+						"peer_id": -1, "province": "", "kind": "government"})
 	_national_cache_frame = -1
-	result["picks"] = picks
 	cabinet["stage"] = "reveal"
-	# Oyunda insan yoksa (yalnız botlar) açılış beklenmez.
 	var watchers := MultiplayerManager.players.size() - MultiplayerManager.bot_ids().size()
 	cabinet["left"] = CABINET_REVEAL_SECONDS
-	cabinet["result"] = result
-	last_cabinet = result.duplicate(true)
-	last_cabinet["round"] = round_number
-	_cabinet_picks = {}
-	_pending_log.append({"text": _cabinet_log_text(result), "peer_id": -1, "province": "", "kind": "government"})
+	last_cabinet = {"round": round_number, "files": cabinet_files().duplicate(true)}
+	var text := L.t("Kabine toplandı.")
+	if not signed.is_empty():
+		text += " " + L.t("Onaylanan: %s.") % ", ".join(signed)
+	if not rejected.is_empty():
+		text += " " + L.t("Reddedilen: %s.") % ", ".join(rejected)
+	_pending_log.append({"text": text, "peer_id": -1, "province": "", "kind": "government"})
 	_push_state({"type": "cabinet"})
 	if watchers <= 0:
 		_close_cabinet()
 
-## Herkese açık özet (kimin ne verdiği yazmaz).
-func _cabinet_log_text(result: Dictionary) -> String:
-	var clear: PackedStringArray = []
-	var split: PackedStringArray = []
-	for axis in result.get("axes", []):
-		match String(axis["kind"]):
-			CabinetRules.KIND_CLEAR, CabinetRules.KIND_MILD:
-				clear.append(VoterGroups.title(String(axis["winner"])))
-			CabinetRules.KIND_SPLIT:
-				split.append("%s / %s" % [VoterGroups.title(String(axis["a"])), VoterGroups.title(String(axis["b"]))])
-	var text := L.t("Kabine toplandı.")
-	if not clear.is_empty():
-		text += " " + L.t("Hükümetin hedefi: %s.") % ", ".join(clear)
-	if not split.is_empty():
-		text += " " + L.t("Kabinede kararsızlık: %s (iki taraftan da oy kaybı).") % ", ".join(split)
-	return text
+func _cabinet_apply(pid: int, effects: Dictionary) -> void:
+	for group in effects.keys():
+		_vb_national_group(pid, String(group), _own_effect(pid, float(effects[group])))
+
+func _cabinet_party_name(pid: int) -> String:
+	return String(PartyManager.data_of(pid).get("name", "?"))
 
 func _close_cabinet() -> void:
 	cabinet = {}
-	_cabinet_picks = {}
 	_push_state({"type": "cabinet"})
 	on_block_state_changed(false)
 
@@ -2262,7 +2378,7 @@ func init_game() -> void:
 	invest_requests = {}
 	cabinet = {}
 	last_cabinet = {}
-	_cabinet_picks = {}
+	cabinet_deck = {}
 	_cabinet_due_round = -1
 	for peer_id in MultiplayerManager.players.keys():
 		inventories[peer_id] = []
@@ -4870,6 +4986,7 @@ func _pack_state(include_results: bool) -> Dictionary:
 		"invest_requests": invest_requests,
 		"cabinet": cabinet,
 		"last_cabinet": last_cabinet,
+		"cabinet_deck": cabinet_deck,
 		"funds": funds,
 		"game_finished": game_finished,
 		"final_ranking": final_ranking,
@@ -4949,6 +5066,7 @@ func _apply_state(state: Dictionary) -> void:
 	invest_requests = state.get("invest_requests", {})
 	cabinet = state.get("cabinet", {})
 	last_cabinet = state.get("last_cabinet", {})
+	cabinet_deck = state.get("cabinet_deck", {})
 	# PARTİ KASASI (milyon ¤). 0.0.166 öncesi durumda alan "mana" adındaydı;
 	# para ölçeği eski değerlerle birebir kurulduğu için (bkz. GameRules) değer
 	# aynen taşınır. İkisi de yoksa boş başlar (herkes 0).
@@ -5163,10 +5281,10 @@ func _request_miting(province_id: String, state: float = 0.0, focus: Array = [],
 	_apply_miting_move(multiplayer.get_remote_sender_id(), province_id, state, focus, tier, smear_target)
 
 @rpc("any_peer", "reliable")
-func _request_cabinet_submit(picks: Dictionary) -> void:
+func _request_cabinet_decision(index: int, kind: String) -> void:
 	if not MultiplayerManager.is_host:
 		return
-	_apply_cabinet_submit(multiplayer.get_remote_sender_id(), picks)
+	_apply_cabinet_decision(multiplayer.get_remote_sender_id(), index, kind)
 
 @rpc("any_peer", "reliable")
 func _request_pass() -> void:

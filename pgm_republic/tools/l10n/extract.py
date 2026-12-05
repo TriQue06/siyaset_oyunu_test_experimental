@@ -4,6 +4,7 @@ LT = re.compile(r'L\.t\(\s*' + STR + r'\s*\)')
 ANY = re.compile(STR)
 TR = set('çğıöşüÇĞİÖŞÜ')
 CONST_BLOCKS = {
+    'scripts/cabinet_files.gd': ['FILES'],
     'scripts/card_presets.gd': ['AGENDAS', 'CRISES'],
     'scripts/economy.gd': ['TAX_TITLES'],
     'scripts/economy_panel.gd': ['INQUIRY_TAGS'],

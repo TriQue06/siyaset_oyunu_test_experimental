@@ -1,6 +1,6 @@
 extends SceneTree
-## KABİNE TOPLANTISI ekran görüntüleri (0.0.360): dağıtım, açılış, tutanak,
-## muhalefet görünümü.
+## KABİNE: BAKAN DOSYALARI ekran görüntüleri (0.0.373): açık masa, imza / ret
+## mühürleri, veto, sonuç; muhalefet görünümü.
 ##   PREVIEW_SIZE=1600x900 godot --path . --script res://tools/cabinet_preview.gd
 ## CABINET_VIEW=opposition: oyuncu muhalefette.
 
@@ -36,8 +36,8 @@ func _initialize() -> void:
 	cm.last_seats[main] = 230
 	cm.last_seats[second] = 90
 	gm.government = {"pm": main, "deputy_pm": second, "ministry_interior": main, "ministry_foreign": second,
-		"ministry_finance": main, "ministry_justice": second, "ministry_education": main, "ministry_health": main,
-		"ministry_defense": second, "ministry_agriculture": main}
+		"ministry_finance": main, "ministry_justice": second, "ministry_education": second, "ministry_health": main,
+		"ministry_defense": second, "ministry_agriculture": main, "ministry_labor": second}
 	gm.main_gov_peer_id = main
 	gm._set_phase(gm.Phase.GOVERNING)
 	cm.start_approval()
@@ -48,23 +48,29 @@ func _initialize() -> void:
 	if scene.get("_event_fx") != null:
 		scene._event_fx.hide()
 	cm.last_cabinet = {}
+	cm.cabinet_deck = {}
+	cm.economy["treasury"] = 240.0
 	cm._open_cabinet()
 	await create_timer(0.8).timeout
 	var dir := OS.get_user_data_dir()
 	if not opposition:
-		var view = scene.get("_cabinet_view")
-		view._picks = {"isveren": 6, "ilerici": 4, "genc": 2}
-		view._refresh_open()
-		await create_timer(0.3).timeout
 		root.get_texture().get_image().save_png("%s/cabinet_open.png" % dir)
-		cm.submit_cabinet({"isveren": 6, "ilerici": 4, "genc": 2})
+		cm.decide_cabinet_file(0, true)
+		await create_timer(0.6).timeout
+		root.get_texture().get_image().save_png("%s/cabinet_signed.png" % dir)
+		cm.decide_cabinet_file(1, false)
+		await create_timer(0.6).timeout
+		root.get_texture().get_image().save_png("%s/cabinet_veto_choice.png" % dir)
+		if cm.cabinet_stage() == "open":
+			if cm.can_veto_cabinet_file(me, 2):
+				cm.veto_cabinet_file(2)
+			else:
+				cm.finish_cabinet()
 	else:
-		root.get_texture().get_image().save_png("%s/cabinet_wait.png" % dir)
+		root.get_texture().get_image().save_png("%s/cabinet_watch.png" % dir)
 		if cm.cabinet_stage() == "open":
 			cm.tick(cm.CABINET_TIMEOUT + 0.1)
-	await create_timer(3.2).timeout
-	root.get_texture().get_image().save_png("%s/cabinet_reveal_mid.png" % dir)
-	await create_timer(6.0).timeout
+	await create_timer(1.0).timeout
 	root.get_texture().get_image().save_png("%s/cabinet_reveal%s.png" % [dir, "_opp" if opposition else ""])
 	print("=== CABINET PREVIEW: %s ===" % dir)
 	quit(0)

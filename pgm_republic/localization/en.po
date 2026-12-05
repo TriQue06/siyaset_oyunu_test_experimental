@@ -6809,3 +6809,306 @@ msgstr "RESUME"
 
 msgid "— · KOPYALA"
 msgstr "— · COPY"
+
+msgid "Yerel yönetimlere yetki devri"
+msgstr "Devolution to local governments"
+
+msgid "Belediyeler kendi bütçesini yönetir. Merkezi devleti savunanlar tepkili."
+msgstr "Municipalities manage their own budgets. Defenders of a central state object."
+
+msgid "Sınır güvenliğine ek bütçe"
+msgstr "Extra budget for border security"
+
+msgid "Yeni karakollar ve gözetleme kuleleri. Bütçe yerel yönetimlerden kesiliyor."
+msgstr "New outposts and watchtowers. The money is cut from local governments."
+
+msgid "Mahalle polisi uygulaması"
+msgstr "Neighbourhood police"
+
+msgid "Her mahalleye tanıdık bir polis. Yaşlılar güvende hisseder, gençler sık kimlik sorulmasından yakınır."
+msgstr "A familiar officer in every neighbourhood. The elderly feel safe; the young complain about constant ID checks."
+
+msgid "Gösteri yürüyüşlerine kolaylık"
+msgstr "Easier rules for street protests"
+
+msgid "Toplantı ve gösteri izinleri hızlanır. Milliyetçi kesim düzenin bozulacağını söylüyor."
+msgstr "Permits for rallies and marches come faster. Nationalists warn of disorder."
+
+msgid "Küçük esnafa vergi indirimi"
+msgstr "Tax cut for small shopkeepers"
+
+msgid "Bakkal, berber, terzi: küçük işletmelerin vergi yükü hafifler."
+msgstr "Grocers, barbers, tailors: the tax burden on small businesses gets lighter."
+
+msgid "Emekli maaşlarına ek artış"
+msgstr "Extra raise for pensions"
+
+msgid "Enflasyonun üstünde zam. Gençler kendilerine pay kalmadığını söylüyor."
+msgstr "A raise above inflation. The young say nothing is left for them."
+
+msgid "Yatırım teşvik paketi"
+msgstr "Investment incentive package"
+
+msgid "Fabrika kuranlara arsa ve vergi desteği. Sendikalar ücretlerin baskılandığını söylüyor."
+msgstr "Land and tax support for new factories. Unions say wages are being held down."
+
+msgid "Asgari ücretten vergi kaldırma"
+msgstr "No tax on the minimum wage"
+
+msgid "Asgari ücretli net maaşın tamamını alır. İşveren örgütleri açığı kimin kapatacağını soruyor."
+msgstr "Minimum-wage earners keep their whole pay. Business groups ask who will cover the gap."
+
+msgid "Okullarda ücretsiz öğle yemeği"
+msgstr "Free school lunches"
+
+msgid "Bütün ilkokullarda. Çalışan aileler rahatlar; işveren vergi yükünden şikâyetçi."
+msgstr "In every primary school. Working families get relief; employers complain about the tax burden."
+
+msgid "Din kültürü derslerinin artırılması"
+msgstr "More religious culture classes"
+
+msgid "Haftalık ders saati ikiye çıkar. Laik kesim müfredatın değiştiğini söylüyor."
+msgstr "Weekly hours double. Secularists say the curriculum is being changed."
+
+msgid "Üniversitelere ücretsiz yurt"
+msgstr "Free dormitories for students"
+
+msgid "Her öğrenciye yurt yatağı. Emekliler bütçenin kendilerinden kısıldığını düşünüyor."
+msgstr "A dorm bed for every student. Pensioners think the money is cut from them."
+
+msgid "Meslek liselerine staj desteği"
+msgstr "Paid internships for vocational schools"
+
+msgid "Öğrenciler fabrikada çalışarak öğrenir, maaşın bir kısmını devlet öder."
+msgstr "Students learn on the factory floor; the state pays part of their wage."
+
+msgid "Yeni şehir hastaneleri"
+msgstr "New city hospitals"
+
+msgid "Büyük şehirlere yüzlerce yataklı hastaneler. Yaşlılar ve çalışanlar memnun."
+msgstr "Hospitals with hundreds of beds in the big cities. The elderly and workers are pleased."
+
+msgid "İlaç katkı payının kaldırılması"
+msgstr "No more prescription co-pays"
+
+msgid "Eczanede ilaç parası ödenmez. İlaç firmaları zarardan yakınıyor."
+msgstr "Medicine is free at the pharmacy. Drug companies complain about losses."
+
+msgid "Aile hekimliğine ek bütçe"
+msgstr "More money for family doctors"
+
+msgid "Köy ve kasabalardaki sağlık ocakları güçlenir."
+msgstr "Clinics in villages and small towns get stronger."
+
+msgid "Gençlere ücretsiz ruh sağlığı desteği"
+msgstr "Free mental health care for the young"
+
+msgid "Üniversitelerde ve gençlik merkezlerinde ücretsiz danışmanlık."
+msgstr "Free counselling at universities and youth centres."
+
+msgid "Asgari ücrete ara zam"
+msgstr "Mid-year minimum wage raise"
+
+msgid "Yıl ortasında ek zam. Maliyeti işveren üstlenir."
+msgstr "An extra raise in mid-year. Employers bear the cost."
+
+msgid "Emeklilikte yaşa takılanlara düzenleme"
+msgstr "Early retirement for those caught by the age limit"
+
+msgid "Milyonlarca kişi erken emekli olur. Gençler sistemin yükünün kendilerine kaldığını söylüyor."
+msgstr "Millions retire early. The young say the burden falls on them."
+
+msgid "Esnek çalışma modeli"
+msgstr "Flexible work model"
+
+msgid "Yarı zamanlı ve uzaktan çalışma kolaylaşır. Sendikalar güvencenin azaldığını söylüyor."
+msgstr "Part-time and remote work get easier. Unions say job security is shrinking."
+
+msgid "Genç istihdamına prim desteği"
+msgstr "Social security support for young hires"
+
+msgid "İlk işini bulan gencin sigorta primini bir yıl devlet öder."
+msgstr "The state pays a year of social security for young people in their first job."
+
+msgid "Çiftçiye mazot desteği"
+msgstr "Diesel support for farmers"
+
+msgid "Ekim döneminde litre başına destek. Kırsal illerde güçlü etki."
+msgstr "Support per litre during the sowing season. Strong effect in rural provinces."
+
+msgid "Organik tarım ve iklim fonu"
+msgstr "Organic farming and climate fund"
+
+msgid "Kimyasal gübreyi bırakan üreticiye hibe. Büyük tarım şirketleri tepkili."
+msgstr "Grants for farmers who give up chemical fertiliser. Big agribusiness objects."
+
+msgid "Taban fiyatlarının artırılması"
+msgstr "Higher crop support prices"
+
+msgid "Buğday ve fındıkta devlet alım fiyatı yükselir. Gıda sanayicileri maliyetten yakınıyor."
+msgstr "The state pays more for wheat and hazelnuts. Food manufacturers complain about costs."
+
+msgid "Kooperatiflere düşük faizli kredi"
+msgstr "Cheap loans for cooperatives"
+
+msgid "Köy ve üretici kooperatifleri ucuz krediyle büyür."
+msgstr "Village and producer cooperatives grow on cheap credit."
+
+msgid "Yargı reformu paketi"
+msgstr "Judicial reform package"
+
+msgid "Tutukluluk süreleri kısalır, ifade özgürlüğü genişler. Milliyetçiler güvenliğin zayıfladığını söylüyor."
+msgstr "Shorter pre-trial detention, wider free speech. Nationalists say security is weakened."
+
+msgid "Cezaların ağırlaştırılması"
+msgstr "Tougher sentences"
+
+msgid "Ağır suçlarda indirim kalkar. İnsan hakları örgütleri tepkili."
+msgstr "No more sentence reductions for serious crimes. Human rights groups object."
+
+msgid "Kadına şiddete karşı özel mahkemeler"
+msgstr "Special courts for violence against women"
+
+msgid "Her ilde uzman mahkeme ve hızlı koruma kararı."
+msgstr "A specialised court and fast protection orders in every province."
+
+msgid "Ticari davalarda arabuluculuk"
+msgstr "Mediation for commercial cases"
+
+msgid "Şirket davaları aylar yerine haftalarda biter. İşçi davaları da arabulucuya gider."
+msgstr "Company disputes end in weeks, not months. Labour disputes go to mediation too."
+
+msgid "Komşu ülkelerle serbest ticaret"
+msgstr "Free trade with neighbours"
+
+msgid "Gümrükler kalkar, ihracat artar. Milliyetçiler yerli üreticinin zarar göreceğini söylüyor."
+msgstr "Tariffs go, exports grow. Nationalists say local producers will suffer."
+
+msgid "Yurt dışındaki vatandaşlara konsolosluk ağı"
+msgstr "Consulates for citizens abroad"
+
+msgid "Yeni konsolosluklar ve hızlı pasaport işlemleri."
+msgstr "New consulates and faster passport services."
+
+msgid "Öğrenci değişim programı"
+msgstr "Student exchange programme"
+
+msgid "Her yıl binlerce öğrenci yurt dışında okur. Muhafazakâr kesim kültürel etkiden çekiniyor."
+msgstr "Thousands of students study abroad each year. Conservatives fear foreign cultural influence."
+
+msgid "Kutsal topraklara hac kolaylığı"
+msgstr "Easier pilgrimages"
+
+msgid "Hac ve umre için devlet destekli ucuz seyahat."
+msgstr "State-backed cheap travel for pilgrimages."
+
+msgid "Yerli savunma sanayii projesi"
+msgstr "Domestic defence industry project"
+
+msgid "Yerli tank ve insansız hava aracı üretimi. Barış yanlıları bütçenin silaha gitmesine karşı."
+msgstr "Home-built tanks and drones. Peace advocates oppose spending on arms."
+
+msgid "Bedelli askerlik düzenlemesi"
+msgstr "Paid exemption from military service"
+
+msgid "Ücret karşılığında kısa askerlik. Milliyetçiler eşitliğin bozulduğunu söylüyor."
+msgstr "Short service in exchange for a fee. Nationalists say it breaks equality."
+
+msgid "Şehit ve gazi ailelerine destek"
+msgstr "Support for families of fallen and wounded soldiers"
+
+msgid "Maaş, konut ve iş önceliği."
+msgstr "Pensions, housing and job priority."
+
+msgid "Askerlik süresinin kısaltılması"
+msgstr "Shorter military service"
+
+msgid "Zorunlu askerlik altı aya iner. Ordu çevreleri tepkili."
+msgstr "Conscription drops to six months. Military circles object."
+
+msgid "%d. TUR · %d DOSYA"
+msgstr "ROUND %d · %d FILES"
+
+msgid "VETO ETMEDEN BİTİR"
+msgstr "FINISH WITHOUT VETO"
+
+msgid "Hükümet bakanlarının dosyalarını izliyorsun. Onaylanan projeler hükümet partilerine, reddedilenler kayıp olarak yine onlara yazılır."
+msgstr "You are watching the government ministers' files. Approved projects win votes for the government parties; rejected ones cost them votes."
+
+msgid "Bakanlıklarının dosyalarını sen imzalarsın. Bedel devlet hazinesinden çıkar; reddedersen dosyanın kazandıracağı grupların yarısını kaybedersin."
+msgstr "You sign your ministries' files. The cost comes out of the state treasury; if you reject a file, you lose half of what it would have won with its groups."
+
+msgid "%s olarak ortağın imzaladığı bir dosyayı veto edebilirsin (toplantı başına bir kez). Veto hükümet onayını düşürür; dosyanın kaybını sen üstlenirsin."
+msgstr "As %s you can veto one file your partner signed (once per meeting). A veto lowers government approval and you take the file's loss."
+
+msgid "%s imzaladığın bir dosyayı veto edebilir."
+msgstr "The %s can veto a file you sign."
+
+msgid "Toplantı bitti. Onaylanan projelerin etkisi seçmene yansıdı. Devam etmek için tıkla."
+msgstr "The meeting is over. Approved projects have reached the voters. Click to continue."
+
+msgid "Ortağın imzaladığı dosyalardan birini veto edebilir ya da toplantıyı bitirebilirsin."
+msgstr "You can veto one of the files your partner signed, or finish the meeting."
+
+msgid "Dosyalarını imzala ya da reddet. Süre dolunca karar verilmemiş dosyalar reddedilir."
+msgstr "Sign or reject your files. When time runs out, undecided files are rejected."
+
+msgid "Diğer bakanların kararı bekleniyor."
+msgstr "Waiting for the other ministers."
+
+msgid "%s bakanı sunuyor"
+msgstr "Presented by the %s minister"
+
+msgid "ONAYLANDI"
+msgstr "APPROVED"
+
+msgid "SÜRE DOLDU"
+msgstr "TIME UP"
+
+msgid "İMZALA"
+msgstr "SIGN"
+
+msgid "Devlet hazinesi bu dosyaya yetmiyor."
+msgstr "The state treasury cannot cover this file."
+
+msgid "VETO ET"
+msgstr "VETO"
+
+msgid "Dosya reddedilir, bedeli hazineye döner. Kaybı sen üstlenirsin; hükümet onayı düşer."
+msgstr "The file is rejected and its cost returns to the treasury. You take the loss; government approval drops."
+
+msgid "%s karar veriyor"
+msgstr "%s is deciding"
+
+msgid "Karar bekleniyor"
+msgstr "Awaiting decision"
+
+msgid "%s imzaladı"
+msgstr "Signed by %s"
+
+msgid "%s veto etti"
+msgstr "Vetoed by %s"
+
+msgid "Karar verilmedi"
+msgstr "No decision"
+
+msgid "%s reddetti"
+msgstr "Rejected by %s"
+
+msgid "Çalışma"
+msgstr "Labour"
+
+msgid "Kabinede veto: %s"
+msgstr "Cabinet veto: %s"
+
+msgid "%s, ortağın dosyasını veto etti: %s."
+msgstr "%s vetoed a partner's file: %s."
+
+msgid "Onaylanan: %s."
+msgstr "Approved: %s."
+
+msgid "Reddedilen: %s."
+msgstr "Rejected: %s."
+
+msgid "Çalışma ve Sosyal Güvenlik Bakanlığı"
+msgstr "Ministry of Labour and Social Security"

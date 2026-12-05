@@ -1,5 +1,5 @@
 extends SceneTree
-## KABİNE TOPLANTISI + GÖREV ONAYI + GENSORU (0.0.360) testleri, yerel mod.
+## KABİNE (BAKAN DOSYALARI, 0.0.373) + GÖREV ONAYI + GENSORU testleri, yerel mod.
 ##   godot --headless --path . --script res://tools/smoke_test_cabinet.gd
 
 var mm
@@ -31,7 +31,7 @@ func new_game() -> void:
 	cm.last_vote_shares = {1: 40.0, 2: 20.0, 3: 40.0}
 	cm.election_seats = cm.last_seats.duplicate()
 	cm.last_election_round = 1
-	gm.government = {"pm": 1, "deputy_pm": 2, "ministry_interior": 1, "ministry_finance": 1, "ministry_health": 2}
+	gm.government = {"pm": 1, "deputy_pm": 2, "ministry_interior": 1, "ministry_finance": 1, "ministry_education": 2, "ministry_health": 2}
 	gm.main_gov_peer_id = 1
 	gm._set_phase(gm.Phase.GOVERNING)
 	cm.funds = {1: 500.0, 2: 500.0, 3: 500.0}
@@ -54,68 +54,69 @@ func _initialize() -> void:
 	mm.room_code = ""
 	gm.result_hold_seconds = 0.0
 	GameRules.configure(8, 12)
-	var CR = load("res://scripts/cabinet_rules.gd")
 
-	print("=== 1) KURALLAR ===")
-	check("tek uç net", CR.kind_of(6, 0) == "clear")
-	check("6-2 az zıtlık", CR.kind_of(6, 2) == "mild")
-	check("5-3 kararsız", CR.kind_of(5, 3) == "split")
-	check("4-4 kararsız", CR.kind_of(4, 4) == "split")
-	check("boş eksen", CR.kind_of(0, 0) == "none")
-	var norm: Dictionary = CR.normalize({"isci": 3, "xx": 4, "genc": -2}, 6, "isveren")
-	check("normalize: geçersiz atılır, artan en çok puanlıya", norm == {"isci": 6}, str(norm))
-	norm = CR.normalize({"isci": 5, "genc": 5}, 6, "isveren")
-	check("normalize: bütçe aşımı kırpılır", int(norm.get("isci", 0)) + int(norm.get("genc", 0)) == 6, str(norm))
-	var res: Dictionary = CR.resolve({1: {"isveren": 5, "genc": 3, "dindar": 2}, 2: {"isci": 2, "genc": 2, "ilerici": 3, "milliyetci": 3}})
-	var kinds := {}
-	for axis in res["axes"]:
-		kinds[axis["pair"]] = axis["kind"]
-	check("örnek: emek az zıtlık, kuşak net, inanç kararsız, yönetim net",
-		kinds == {"emek": "mild", "kusak": "clear", "inanc": "split", "yonetim": "clear"}, str(kinds))
-	var e1: Dictionary = res["effects"][1]
-	var e2: Dictionary = res["effects"][2]
-	check("net uçta kazanç, kaybeden uçta kayıp", float(e1["isveren"]) > 0.0 and float(e1.get("isci", 0.0)) < 0.0, str(e1))
-	check("az zıtlıkta azınlık ucuna puan veren o uçtan yine az kazanır", float(e2["isci"]) > 0.0, str(e2))
-	check("kararsız eksende iki uçtan kayıp (iki ortak)", float(e1["dindar"]) < 0.0 and float(e1["ilerici"]) < 0.0
-		and float(e2["dindar"]) < 0.0 and float(e2["ilerici"]) < 0.0)
-	var net1 := 0.0
-	for g in e1.keys():
-		net1 += float(e1[g])
-	check("toplamda net kazanç", net1 > 0.0, "%.2f" % net1)
+	print("=== 1) DOSYA KURALLARI ===")
+	var CF = load("res://scripts/cabinet_files.gd")
+	check("dokuz bakanlık sırada", CF.ROTATION.size() == 9)
+	var all_posts: Array = root.get_node("GovernmentPresets").post_ids()
+	check("toplam 11 görev, 9 bakanlık", all_posts.size() == 11 and all_posts.has("ministry_labor"))
+	var four := true
+	for ministry in CF.ROTATION:
+		four = four and all_posts.has(ministry) and (CF.FILES[ministry] as Array).size() == 4
+	check("her bakanlıkta 4 dosya", four)
+	check("toplantılar 3 + 3 + 3, sonra başa", CF.ministries_at(0)[0] == CF.ROTATION[0] and CF.ministries_at(6)[2] == CF.ROTATION[8]
+		and CF.ministries_at(9)[0] == CF.ROTATION[0])
+	var rej: Dictionary = CF.reject_effects("ministry_labor", 0)
+	check("ret: kazandıracağı grubun yarısı gider, zarar göreceği grup etkilenmez",
+		is_equal_approx(float(rej["isci"]), -3.0 * CF.FILE_LEVEL * CF.REJECT_LOSS) and not rej.has("isveren"), str(rej))
 
 	print("=== 2) AKIŞ ===")
 	new_game()
+	cm.economy["treasury"] = 1000.0
+	cm.cabinet_deck = {}
 	cm._open_cabinet()
 	check("toplantı açıldı", cm.cabinet_stage() == "open")
-	check("koltuk başına 2 puan (3 koltuk = 6, 2 koltuk = 4)", cm.cabinet_budget(1) == 6 and cm.cabinet_budget(2) == 4,
-		"%d / %d" % [cm.cabinet_budget(1), cm.cabinet_budget(2)])
-	check("muhalefetin puanı yok", cm.cabinet_budget(3) == 0)
-	check("bot ortak hemen hazır", cm.cabinet_is_ready(2) and not cm.cabinet_is_ready(1))
+	var files: Array = cm.cabinet_files()
+	check("ilk toplantı: İçişleri, Maliye, Milli Eğitim", files.size() == 3 and files[0]["ministry"] == "ministry_interior"
+		and files[1]["ministry"] == "ministry_finance" and files[2]["ministry"] == "ministry_education")
+	check("dosyayı bakanlığı tutan parti getirir", int(files[0]["party"]) == 1 and int(files[2]["party"]) == 2)
+	check("bot ortak kendi dosyasına hemen karar verdi", String(files[2]["decision"]) != "")
 	check("tur durur", cm.is_turn_blocked())
-	var shares_before := {}
-	for pid in [1, 2, 3]:
-		shares_before[pid] = cm.expected_national_percent(pid)
-	var g_before: float = float(pm.groups_of(1).get("dindar", 0.0))
-	cm._apply_cabinet_submit(1, {"isveren": 4, "dindar": 2})
-	check("herkes hazır: açılış", cm.cabinet_stage() == "reveal" and not cm.cabinet.get("result", {}).is_empty())
-	check("net eksende (Muhafazakâr) partinin grup desteği arttı", float(pm.groups_of(1).get("dindar", 0.0)) > g_before,
-		"%.2f -> %.2f" % [g_before, float(pm.groups_of(1).get("dindar", 0.0))])
-	for pid in [1, 2, 3]:
-		print("    parti %d ulusal oy: %.2f -> %.2f" % [pid, shares_before[pid], cm.expected_national_percent(pid)])
-	check("tutanak saklandı", int(cm.last_cabinet.get("round", -1)) == cm.round_number)
-	check("açılışta tur hâlâ durur", cm.is_turn_blocked())
+	check("başkası insanın dosyasına karar veremez", not cm.can_decide_cabinet_file(2, 0) and not cm.can_decide_cabinet_file(3, 0))
+	# Bot ortağın dosyası imzalı olsun (veto denemesi için).
+	files[2]["decision"] = "sign"
+	files[2]["by"] = 2
+	var t0: float = cm.state_treasury()
+	var cost0: float = CF.cost_of(String(files[0]["ministry"]), int(files[0]["file"]))
+	cm._apply_cabinet_decision(1, 0, "sign")
+	check("imza bedeli hazineden düşer", is_equal_approx(cm.state_treasury(), t0 - cost0), "%.1f -> %.1f" % [t0, cm.state_treasury()])
+	var g_before := {}
+	for g in VoterGroups.GROUP_IDS:
+		g_before[g] = float(pm.groups_of(1).get(g, 0.0))
+	var rej_groups: Dictionary = CF.reject_effects(String(files[1]["ministry"]), int(files[1]["file"]))
+	cm._apply_cabinet_decision(1, 1, "reject")
+	check("başbakanın vetosu beklerken toplantı açık", cm.cabinet_stage() == "open" and cm.cabinet_veto_pending())
+	var t1: float = cm.state_treasury()
+	var cost2: float = CF.cost_of(String(files[2]["ministry"]), int(files[2]["file"]))
+	cm._apply_cabinet_decision(1, 2, "veto")
+	check("veto: dosya reddedilir, bedel hazineye döner, toplantı biter", cm.cabinet_stage() == "reveal"
+		and String(cm.last_cabinet["files"][2]["decision"]) == "veto" and is_equal_approx(cm.state_treasury(), t1 + cost2))
+	var lost := true
+	for g in rej_groups.keys():
+		lost = lost and float(pm.groups_of(1).get(g, 0.0)) <= float(g_before[g]) + 0.001
+	check("reddeden parti kazandıracağı gruplardan kaybeder", lost)
+	check("veto onaya olay olarak yazıldı", (cm.approval.get("pending", []) as Array).size() > 0)
 	cm.tick(cm.CABINET_REVEAL_SECONDS + 0.1)
-	check("açılış bitti, tur akıyor", cm.cabinet_stage() == "" and not cm.is_turn_blocked())
-
-	new_game()
+	check("sonuç ekranı bitti, tur akıyor", cm.cabinet_stage() == "" and not cm.is_turn_blocked())
+	cm.economy["treasury"] = 0.0
 	cm._open_cabinet()
+	check("ikinci toplantı: sıradaki üç bakanlık", cm.cabinet_files()[0]["ministry"] == CF.ROTATION[3])
+	check("hazine yetmezse imza yok", not cm.can_sign_cabinet_file(1, 1))
 	cm.tick(cm.CABINET_TIMEOUT + 0.1)
-	check("süre dolunca oyuncunun puanı otomatik dağıtılır", cm.cabinet_stage() == "reveal")
-	var auto: Dictionary = (cm.cabinet["result"]["picks"] as Dictionary).get(1, {})
-	var total := 0
-	for g in auto.keys():
-		total += int(auto[g])
-	check("otomatik dağıtım tam bütçe", total == 6, str(auto))
+	var timed := true
+	for f in cm.last_cabinet["files"]:
+		timed = timed and String(f["decision"]) in ["reject", "timeout"]
+	check("süre dolunca karar verilmemiş dosyalar reddedilir", cm.cabinet_stage() == "reveal" and timed)
 
 	new_game()
 	gm.government = {}

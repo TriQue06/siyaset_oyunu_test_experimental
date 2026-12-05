@@ -90,22 +90,7 @@ const APPROVAL_NATIONAL_MAX := 1.5
 ## kalıcı duran etkinin bir dönemdeki toplamı kadar).
 const APPROVAL_EVENT_NATIONAL := 0.2
 
-# --- Kabine toplantısı (0.0.360, bkz. CabinetRules) -----------------------------
-## Hükümetteki her koltuk (başbakanlık, yardımcılık, bakanlık) bu kadar puan.
-const CABINET_POINTS_PER_SEAT := 2
-## Kendi verdiğin puan başına grup etkisi: bir bakanlık (2 puan) eski grup
-## toplantısının (6) yarısı kadar.
-const CABINET_POINT_GAIN := 1.5
-## Net kararda hükümetin net farkının her ortağa yansıyan payı (ortalama).
-const CABINET_SHARED := 0.3
-## Kaybeden uca verdiğin kendi puanının getirisi (az zıtlıkta) bu oranda.
-const CABINET_DISSENT_GAIN := 0.5
-## Net kararda puan verilmeyen (kaybeden) uçtan kayıp, net fark başına.
-const CABINET_BACKLASH := 0.4
-## Kararsız eksende İKİ uçtan toplam kayıp, eksene verilen toplam puan başına.
-const CABINET_SPLIT_LOSS := 0.6
-## Azınlık uç eksen toplamının üçte birini geçerse (kararlılık <= 1/3) kararsız.
-const CABINET_SPLIT_BAND := 1.0 / 3.0
+# --- Kabine (0.0.373): dosya etkileri CabinetFiles sabitlerinde. ---------------
 ## Afet bitti: hükümet ortaklarının yardımı muhalefetinkinden fazlaysa / değilse.
 const APPROVAL_DISASTER_MORE := 4.0
 const APPROVAL_DISASTER_LESS := -3.0

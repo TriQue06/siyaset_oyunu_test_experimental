@@ -1,8 +1,8 @@
 extends Node
 ## Autoload. Hükümet görevlerinin (koltukların) katalogu ve puan değerleri.
 ##
-## Toplam 10 görev: 1 başbakanlık, 1 başbakan yardımcılığı, 8 bakanlık
-## (0.0.336: Tarım Bakanlığı eklendi).
+## Toplam 11 görev: 1 başbakanlık, 1 başbakan yardımcılığı, 9 bakanlık
+## (0.0.336: Tarım; 0.0.373: Çalışma ve Sosyal Güvenlik Bakanlığı eklendi).
 ## Hükümetin BAŞI başbakanlıktır — birinci parti başbakanlığı ortağına
 ## verirse, ANA İKTİDAR PARTİSİ o ortak sayılır (bkz.
 ## GovernmentManager.main_gov_peer_id).
@@ -34,6 +34,7 @@ const POSTS: Array[Dictionary] = [
 	{"id": "ministry_health", "title": "Sağlık Bakanlığı", "points": MINISTRY_POINTS},
 	{"id": "ministry_defense", "title": "Milli Savunma Bakanlığı", "points": MINISTRY_POINTS},
 	{"id": "ministry_agriculture", "title": "Tarım Bakanlığı", "points": MINISTRY_POINTS},
+	{"id": "ministry_labor", "title": "Çalışma ve Sosyal Güvenlik Bakanlığı", "points": MINISTRY_POINTS},
 ]
 
 func post_ids() -> Array:

@@ -1040,57 +1040,39 @@ static func _censure_worth_it(bot: int) -> bool:
 			yes += GovernmentManager.seats_of(peer_id)
 	return yes > no
 
-# --- Kabine toplantısı (0.0.360) -------------------------------------------------
+# --- Kabine: bakan dosyaları (0.0.373) ----------------------------------------------
 
-## Ortakların son toplantıda bir uca verdiği puan bu kadar fazlaysa bot o
-## eksenin karşı ucuna puan vermez (kararsızlık oy kaybettirir).
-const CABINET_PARTNER_AVOID := 15.0
+## Bot imza sonrası hazinede en az bu kadar bırakır (yatırım istekleri, afet).
+const CABINET_TREASURY_RESERVE := 40.0
 
-## Bot (ya da süresi dolan oyuncu) puanlarını kendi grup yakınlığına göre
-## dağıtır: her eksende yakın olduğu uç aday; ortakların geçen toplantıda
-## karşı uca yüklendiği eksenden kaçar, aynı uca yüklendiği eksene yönelir.
-## Puan en iyi 2-3 gruba 3:2:1 oranında bölünür. Dönen: {grup: puan}.
-static func cabinet_picks(pid: int, budget: int) -> Dictionary:
-	var affinity := PartyManager.groups_of(pid)
-	var partner := {}  # grup -> ortakların geçen toplantıda verdiği puan
-	for axis in CardManager.last_cabinet.get("axes", []):
-		var by: Dictionary = axis.get("by", {})
-		for other in by.keys():
-			if int(other) == pid:
-				continue
-			partner[String(axis["a"])] = float(partner.get(String(axis["a"]), 0.0)) + float(by[other][0])
-			partner[String(axis["b"])] = float(partner.get(String(axis["b"]), 0.0)) + float(by[other][1])
-	var candidates: Array = []
-	for pair in VoterGroups.PAIR_IDS:
-		var a := String(VoterGroups.PAIRS[pair][0])
-		var b := String(VoterGroups.PAIRS[pair][1])
-		var pick := a if float(affinity.get(a, 0.0)) >= float(affinity.get(b, 0.0)) else b
-		var other := b if pick == a else a
-		var score := float(affinity.get(pick, 0.0)) - float(affinity.get(other, 0.0)) * 0.5
-		var same := float(partner.get(pick, 0.0))
-		var against := float(partner.get(other, 0.0))
-		if against > same:
-			score -= CABINET_PARTNER_AVOID
-		elif same > 0.0:
-			score += 5.0
-		candidates.append({"group": pick, "score": score})
-	candidates.sort_custom(func(x, y): return float(x["score"]) > float(y["score"]))
-	var take := 2 if budget <= 6 else 3
-	var weights := [3, 2, 1].slice(0, take)
-	var weight_sum := 0
-	for w in weights:
-		weight_sum += int(w)
-	var picks := {}
-	var used := 0
-	for i in take:
-		var n := int(floor(float(budget) * float(weights[i]) / float(weight_sum)))
-		if n > 0:
-			picks[String(candidates[i]["group"])] = n
-			used += n
-	if used < budget:
-		var first := String(candidates[0]["group"])
-		picks[first] = int(picks.get(first, 0)) + budget - used
-	return picks
+## Dosyayı imzalamanın reddetmeye göre kazancı (partinin grup yakınlığıyla).
+static func cabinet_gain(pid: int, ministry: String, index: int) -> float:
+	return CabinetFiles.value_for(pid, CabinetFiles.sign_effects(ministry, index)) \
+		- CabinetFiles.value_for(pid, CabinetFiles.reject_effects(ministry, index))
+
+## Botun kendi dosyalarına karar sırası: milyon ¤ başına kazancı yüksek olan önce.
+static func cabinet_order(pid: int, files: Array, own: Array) -> Array:
+	var ordered := own.duplicate()
+	ordered.sort_custom(func(a, b):
+		var fa: Dictionary = files[a]
+		var fb: Dictionary = files[b]
+		return cabinet_gain(pid, String(fa["ministry"]), int(fa["file"])) / maxf(10.0, CabinetFiles.cost_of(String(fa["ministry"]), int(fa["file"]))) \
+			> cabinet_gain(pid, String(fb["ministry"]), int(fb["file"])) / maxf(10.0, CabinetFiles.cost_of(String(fb["ministry"]), int(fb["file"]))))
+	return ordered
+
+## İmzalar mı? Kazançlıysa ve hazinede yedek kalıyorsa.
+static func cabinet_sign(pid: int, ministry: String, index: int, treasury: float) -> bool:
+	var cost := CabinetFiles.cost_of(ministry, index)
+	if cost > treasury or treasury - cost < CABINET_TREASURY_RESERVE:
+		return false
+	return cabinet_gain(pid, ministry, index) > cost * 0.05
+
+## Bot başbakan ortağın dosyasını veto eder mi? Kendi grupları için açıkça
+## zararlıysa (veto onay ve oy kaybettirir, bu yüzden nadir).
+static func cabinet_veto(head: int, ministry: String, index: int) -> bool:
+	var share := CabinetFiles.value_for(head, CabinetFiles.sign_effects(ministry, index, CabinetFiles.FILE_PARTNER_SHARE))
+	var loss := CabinetFiles.value_for(head, CabinetFiles.reject_effects(ministry, index))
+	return share < -1.0 and share < loss
 
 # --- Oylama --------------------------------------------------------------------
 

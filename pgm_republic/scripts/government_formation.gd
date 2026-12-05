@@ -369,7 +369,7 @@ func _party_ids() -> Array:
 	var ids: Array = CardManager._group_profiles().keys() if CardManager.president != -1 else GovernmentManager.seated_party_ids()
 	return ids.duplicate()
 
-## Görevli parti hep başta; ötekiler seçilen ölçüte göre.
+## Görevli parti listede yok (koalisyonun doğal üyesi); ötekiler seçilen ölçüte göre.
 func _list_order() -> Array:
 	var mandate := int(_partners[0])
 	var ids: Array = _party_ids().filter(func(p): return int(p) != mandate)
@@ -382,7 +382,7 @@ func _list_order() -> Array:
 			return ca > cb)
 	else:
 		ids.sort_custom(func(a, b): return GovernmentManager.seats_of(a) > GovernmentManager.seats_of(b))
-	return [mandate] + ids
+	return ids
 
 func _refresh_list() -> void:
 	for mode in _sort_buttons.keys():

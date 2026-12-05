@@ -7148,3 +7148,6 @@ msgstr "seats"
 
 msgid "1 bakanlık"
 msgstr "1 ministry"
+
+msgid " Düşen hükümet: %s puan."
+msgstr " Fallen government: %s points."

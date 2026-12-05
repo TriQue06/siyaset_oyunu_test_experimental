@@ -532,12 +532,13 @@ func _initialize() -> void:
 	check("kucuk ortak cekilince kalanlar etkilenmez", near(cm.voter_total(1), w1))
 	check("gorevleri ana partiye gecti, hukumet tek basina", gm.government_party_ids() == [1], str(gm.government_party_ids()))
 	check("hukumet cogunlugu kaybetti -> gensoru verilebilir", not gm.has_majority())
+	var lone_points: int = gm.round_points_of(1)
 	gm.submit_censure(3)
 	gm._apply_vote(1, gm.VOTE_NO)
 	gm._apply_vote(2, gm.VOTE_YES)
 	gm._apply_vote(3, gm.VOTE_YES)
 	check("gensoruyla dustu", not gm.has_government(), gm.last_resolution_reason)
-	check("yalniz kalan ana parti agir puan kaybetti", gm.score_of(1) == -gp.ABANDONED_FALL_PENALTY, str(gm.score_of(1)))
+	check("yalniz kalan ana parti agir puan + tur puani kaybetti", gm.score_of(1) == -gp.ABANDONED_FALL_PENALTY - lone_points, "%d (tur puani %d)" % [gm.score_of(1), lone_points])
 
 	# Buyuk ortak (hukumet sandalyelerinin yarisindan fazlasi) cekilirse kalanlar da kaybeder.
 	new_game({1: groups(["isveren", "milliyetci"]), 2: groups(["isci", "milliyetci"]), 3: groups(["isveren", "dindar"])})

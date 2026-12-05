@@ -890,9 +890,19 @@ func _resolve_proposal() -> void:
 			# tek başına kalıp düşen ana parti ağır puan kaybeder.
 			var fall_note := L.t(" %s +%d puan.") % [_party_name(proposer), GameRules.CENSURE_PASS_SCORE]
 			scores[proposer] = score_of(proposer) + GameRules.CENSURE_PASS_SCORE
+			# 0.0.375: düşen hükümetin partileri tur puanları (makam dağılımı)
+			# kadar puan kaybeder.
+			var losses: Array = []
+			for pid in government_party_ids():
+				var lost := round_points_of(int(pid))
+				if lost > 0:
+					add_party_score(int(pid), -lost)
+					losses.append("%s −%d" % [_party_name(int(pid)), lost])
+			if not losses.is_empty():
+				fall_note += L.t(" Düşen hükümet: %s puan.") % ", ".join(losses)
 			if abandoned and government_party_ids().size() == 1 and main_gov_peer_id != -1:
 				add_party_score(main_gov_peer_id, -GovernmentPresets.ABANDONED_FALL_PENALTY)
-				fall_note = L.t(" Yalnız kalan %s −%d puan.") % [_party_name(main_gov_peer_id), GovernmentPresets.ABANDONED_FALL_PENALTY]
+				fall_note += L.t(" Yalnız kalan %s −%d puan.") % [_party_name(main_gov_peer_id), GovernmentPresets.ABANDONED_FALL_PENALTY]
 			abandoned = false
 			government.clear()
 			main_gov_peer_id = -1

@@ -168,6 +168,10 @@ func _initialize() -> void:
 	gm._apply_vote(2, gm.VOTE_ABSTAIN)
 	gm._apply_vote(3, gm.VOTE_YES)      # 90 evet: HAYIR fazla
 	check("HAYIR EVET'ten fazlaysa gensoru REDDEDILIR", gm.has_government() and gm.phase == gm.Phase.GOVERNING, gm.last_resolution_reason)
+	var pts_2: int = gm.round_points_of(2)
+	var pts_3: int = gm.round_points_of(3)
+	var score_2: int = gm.score_of(2)
+	var score_3: int = gm.score_of(3)
 	gm.submit_censure(1)
 	check("faz VOTING", gm.phase == gm.Phase.VOTING)
 	check("teklif turu censure", gm.proposal_kind == gm.KIND_CENSURE)
@@ -177,7 +181,8 @@ func _initialize() -> void:
 	check("hukumet DUSTU", not gm.has_government())
 	check("yeniden kurma asamasi basladi", gm.phase == gm.Phase.FORMING)
 	check("gorev en buyuk partide (1)", gm.mandate_peer_id() == 1, str(gm.mandate_peer_id()))
-	check("puanlar KORUNDU", gm.score_of(2) == 24, str(gm.score_of(2)))
+	check("0.0.375: dusen hukumet tur puani kadar kaybeder", gm.score_of(2) == score_2 - pts_2 and gm.score_of(3) == score_3 - pts_3 and pts_2 == 12,
+		"%d -> %d, %d -> %d" % [score_2, gm.score_of(2), score_3, gm.score_of(3)])
 
 	print("")
 	print("=== 8) 3 TEKLIF HAKKI BITINCE SIRA DEVREDER ===")

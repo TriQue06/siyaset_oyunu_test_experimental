@@ -36,41 +36,18 @@ func _flame_color() -> Color:
 	return c
 
 func _draw() -> void:
+	# KONSEPT A .prow.pop: kartın kenarında 3 px parti renginde halka ve ondan
+	# içeri doğru nabız gibi yayılıp sönen ışıma (alev / kıvılcım yok; alev
+	# simgesi parti adının yanında).
 	var t := float(Time.get_ticks_msec()) / 1000.0
 	var rect := _rect()
 	var pulse := 0.5 + 0.5 * sin(t * TAU / PERIOD)
-	var base := _flame_color()
-	var core := base.lightened(0.65)
-
-	# 1) Alt kenardan yükselen alev dilleri (yazıların arkasında).
-	var bottom := rect.end.y - 2.0
-	var max_h := rect.size.y * 0.95
-	for i in TONGUES:
-		var u := (float(i) + 0.5) / float(TONGUES)
-		var x := rect.position.x + radius * 0.6 + u * (rect.size.x - radius * 1.2)
-		var seed := float(i) * 1.7
-		var flicker := 0.55 + 0.25 * sin(t * 7.3 + seed * 3.1) + 0.2 * sin(t * 12.9 + seed)
-		var h := max_h * flicker * (0.75 + 0.25 * sin(seed * 5.0))
-		var w := rect.size.x / float(TONGUES) * 1.5
-		var sway := sin(t * 3.4 + seed) * w * 0.25
-		_tongue(Vector2(x, bottom), w, h, sway, Color(base, 0.42 + 0.15 * pulse))
-		_tongue(Vector2(x, bottom), w * 0.6, h * 0.66, sway * 0.7, Color(base.lightened(0.35), 0.45 + 0.15 * pulse))
-		_tongue(Vector2(x, bottom), w * 0.3, h * 0.38, sway * 0.5, Color(core, 0.55 + 0.2 * pulse))
-
-	# 2) Kıvılcımlar: alttan yükselip sönen noktalar.
-	for i in 10:
-		var seed := float(i) * 2.3
-		var life := fposmod(t * 0.55 + seed * 0.37, 1.0)
-		var x := rect.position.x + fposmod(seed * 97.0, rect.size.x - 16.0) + 8.0 + sin(t * 2.0 + seed) * 4.0
-		var y := bottom - life * rect.size.y * 0.9
-		draw_circle(Vector2(x, y), 1.8 + (1.0 - life) * 1.6, Color(core, (1.0 - life) * 0.95))
-
-	# 3) Kenardan içeri ışıma (nabız).
+	var base := party_color
 	var r := minf(radius, minf(rect.size.x, rect.size.y) * 0.5)
-	for k in 7:
-		var inset := 1.5 + float(k) * 2.4
-		var alpha := (0.85 - float(k) * 0.12) * (0.6 + 0.4 * pulse)
-		_round_outline(rect.grow(-inset), maxf(0.0, r - inset), Color(base, maxf(0.0, alpha)), 3.0)
+	var spread := 3.0 + 7.0 * fposmod(t / PERIOD, 1.0)
+	var fade := 1.0 - fposmod(t / PERIOD, 1.0)
+	_round_outline(rect.grow(-spread), maxf(0.0, r - spread), Color(base, 0.55 * fade), 3.0)
+	_round_outline(rect.grow(-1.5), maxf(0.0, r - 1.5), Color(base, 0.75 + 0.25 * pulse), 3.0)
 
 ## Alev dili: alt ortası base, yukarı sivrilen damla.
 func _tongue(base_point: Vector2, width: float, height: float, sway: float, color: Color) -> void:

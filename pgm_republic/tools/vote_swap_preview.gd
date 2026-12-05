@@ -53,6 +53,9 @@ func _initialize() -> void:
 	root.add_child(scene)
 	_scene = scene
 	await _frames(30)
+	# Kabine toplantısı ekranı oylamayı örtmesin.
+	if scene.get("_cabinet_view") != null:
+		scene._cabinet_view.hide()
 	if DisplayServer.get_name() == "headless":
 		quit()
 		return

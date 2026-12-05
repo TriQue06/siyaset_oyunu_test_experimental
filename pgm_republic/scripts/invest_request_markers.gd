@@ -21,20 +21,20 @@ const WAVE_FROM := R + 8.0
 const WAVE_TO := R + 36.0
 const DONE_SECONDS := 2.0
 
-const TEAL := Color("1F6E70")
-const RED := Color("D93636")
-const EMPTY := Color("EFE2C0")
-const CREAM := Color("FFFAF0")
-const LINE := Color("E3D5B0")
-const PLATE_SHADOW := Color("8F744A")
-const GOLD := Color("F2B632")
-const GOLD_DIM := Color("B58312")
+const TEAL := Color("FFC53D")
+const RED := Color("FF5D5D")
+const EMPTY := Color("E2EBF8")
+const CREAM := Color("FFFFFF")
+const LINE := Color("FFFFFF")
+const PLATE_SHADOW := Color(0.114, 0.169, 0.31, 0.25)
+const GOLD := Color("FFD23D")
+const GOLD_DIM := Color("FFD23D")
 const GOLD_LIGHT := Color("FFE08A")
-const COIN_INK := Color("4A3203")
-const GREEN := Color("2FA866")
-const GREEN_DARK := Color("14603A")
-const GREEN_TEXT := Color("1F8A4C")
-const INK := Color("2D2A26")
+const COIN_INK := Color("5A3D00")
+const GREEN := Color("21B36B")
+const GREEN_DARK := Color(0.114, 0.169, 0.31, 0.25)
+const GREEN_TEXT := Color("1A9A5A")
+const INK := Color("1D2B4F")
 
 var _t := 0.0
 var _had_requests := false
@@ -93,7 +93,6 @@ func _draw_request(pos: Vector2, amount: float, left: int, total: int, screen_sc
 		var f := fmod(_t / period + float(i) / 2.0, 1.0)
 		draw_circle(pos, (WAVE_FROM + (WAVE_TO - WAVE_FROM) * f) * K, Color(wave, 0.5 * (1.0 - f) * (1.0 - f)), true, -1.0, true)
 	# Tabak: altta koyu gölge, krem yüz ve ince çizgi.
-	draw_circle(pos + Vector2(0, 2.5 * K), PLATE * K, PLATE_SHADOW, true, -1.0, true)
 	draw_circle(pos, PLATE * K, CREAM, true, -1.0, true)
 	draw_arc(pos, PLATE * K, 0.0, TAU, 48, LINE, 1.5 * K, true)
 	# Dilimler: oyuncu sayısı kadar; kalanlar teal (sonda kırmızı), geçenler kum.
@@ -117,9 +116,7 @@ func _draw_request(pos: Vector2, amount: float, left: int, total: int, screen_sc
 
 ## Altın para: koyu alt kenar, iç halka, para simgesi ve parlaklık.
 func _draw_coin(pos: Vector2, r: float) -> void:
-	draw_circle(pos + Vector2(0, r * 0.2), r, GOLD_DIM, true, -1.0, true)
-	draw_circle(pos, r, GOLD, true, -1.0, true)
-	draw_arc(pos, r * 0.72, 0.0, TAU, 32, GOLD_LIGHT, r * 0.13, true)
+	draw_circle(pos, r, CREAM, true, -1.0, true)
 	var s := r / 17.0
 	draw_arc(pos, 5.2 * s, 0.0, TAU, 24, COIN_INK, 2.2 * s, true)
 	for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
@@ -131,7 +128,7 @@ func _draw_coin(pos: Vector2, r: float) -> void:
 	for k in 16:
 		var a := TAU * float(k) / 16.0
 		ellipse.append(hl + Vector2(cos(a) * r * 0.22, sin(a) * r * 0.12).rotated(rot))
-	draw_colored_polygon(ellipse, Color(1, 1, 1, 0.55))
+	pass  # Konsept A: parlaklık yok (düz).
 
 ## Tutar etiketi: krem hap, ince çizgi, altında gölge; yazı ekran ölçeğinde.
 ## top_center: etiketin üst kenarının ortası (harita birimi).
@@ -143,13 +140,11 @@ func _draw_tag(top_center: Vector2, text: String, color: Color, screen_scale: fl
 	var h := 18.0 * K
 	var rect := Rect2(top_center - Vector2(w * 0.5, 0), Vector2(w, h))
 	var box := StyleBoxFlat.new()
-	box.set_corner_radius_all(int(roundf(6.0 * K)))
+	box.set_corner_radius_all(int(roundf(9.0 * K)))
 	box.anti_aliasing = true
-	box.bg_color = Color(0, 0, 0, 0.18 * alpha)
-	draw_style_box(box, Rect2(rect.position + Vector2(0, 2.0 * K), rect.size))
 	box.bg_color = Color(CREAM, alpha)
 	box.border_color = Color(LINE, alpha)
-	box.set_border_width_all(1)
+	box.set_border_width_all(0)
 	draw_style_box(box, rect)
 	var baseline := top_center + Vector2(-text_w * 0.5, h * 0.5 + font.get_ascent(px) * 0.36 / screen_scale)
 	draw_set_transform(baseline, 0.0, Vector2.ONE / screen_scale)

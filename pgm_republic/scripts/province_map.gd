@@ -5,26 +5,26 @@ extends Node2D
 signal province_clicked(province_id: String)
 signal province_hovered(province_id: String)  # "" = hiçbir il
 
-const LAND_COLOR := Color(0.27, 0.30, 0.40)
+const LAND_COLOR := Color("C9D9EE")
 ## 0.0.265 masa oyunu: açık deniz yeşili deniz, krem il sınırları, koyu
 ## kahve kıyı; ülkenin altında karton kalınlığı (EXTRUDE).
-const SEA_COLOR := Color("93D2D7")
-const REGION_BORDER_DARK := Color(0.10, 0.11, 0.18, 0.95)
+const SEA_COLOR := Color("9FD3FF")
+const REGION_BORDER_DARK := Color(0.114, 0.169, 0.31, 0.55)
 const HOVER_COLOR := Color(1, 1, 1, 0.85)
 ## Ortak il sınırları ve kıyı çizgileri.
-const COUNTRY_BORDER_COLOR := Color("FFFAF0")
-const COUNTRY_BORDER_WIDTH := 1.3
-const COUNTRY_COAST_COLOR := Color("4A3A26")
-const COUNTRY_COAST_WIDTH := 1.4
+const COUNTRY_BORDER_COLOR := Color("FFFFFF")
+const COUNTRY_BORDER_WIDTH := 2.3
+const COUNTRY_COAST_COLOR := Color("FFFFFF")
+const COUNTRY_COAST_WIDTH := 2.3
 ## Kıyının denize taşan açık halesi (konsept: #d9f1f2, 9 birim, %80).
 const COAST_HALO_COLOR := Color("CBEBED")  # #d9f1f2 %80, denizle önceden karışık (üst üste binme koyulaşmasın)
 const COAST_HALO_WIDTH := 9.0
 ## Karton kalınlığı: kara, bu kadar aşağı kaydırılmış koyu bir kopyanın üstünde
 ## durur (harita birimi); altında da yumuşak bir masa gölgesi.
-const EXTRUDE_DEPTH := 6.3
-const EXTRUDE_COLOR := Color("B08A5A")
-const TABLE_SHADOW_DEPTH := 9.0
-const TABLE_SHADOW_COLOR := Color(0.043, 0.227, 0.251, 0.3)
+const EXTRUDE_DEPTH := 6.5
+const EXTRUDE_COLOR := Color("6FA9DA")
+const TABLE_SHADOW_DEPTH := 0.0
+const TABLE_SHADOW_COLOR := Color(0, 0, 0, 0)
 
 var ids: Array = []
 
@@ -122,7 +122,8 @@ func _build_extrude() -> void:
 		return
 	var vertices := PackedVector2Array()
 	var colors := PackedColorArray()
-	for layer in [[TABLE_SHADOW_DEPTH, TABLE_SHADOW_COLOR], [EXTRUDE_DEPTH, EXTRUDE_COLOR]]:
+	# Konsept A: yalnız düz mavi kara gölgesi (masa gölgesi yok).
+	for layer in [[EXTRUDE_DEPTH, EXTRUDE_COLOR]]:
 		var offset := Vector2(0, float(layer[0]))
 		var start := vertices.size()
 		vertices.append_array(_land_vertices)
@@ -306,8 +307,6 @@ func _draw() -> void:
 		return
 	if draw_sea and _sea_mesh != null and _sea_mesh.get_surface_count() > 0:
 		draw_mesh(_sea_mesh, null)
-	if _halo_mesh != null and _halo_mesh.get_surface_count() > 0:
-		draw_mesh(_halo_mesh, null)
 	if _extrude_mesh != null and _extrude_mesh.get_surface_count() > 0:
 		draw_mesh(_extrude_mesh, null)
 	if _land_mesh != null and _land_mesh.get_surface_count() > 0:

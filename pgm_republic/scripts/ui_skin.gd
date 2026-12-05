@@ -2,9 +2,9 @@ class_name UiSkin
 extends RefCounted
 ## Arayüzün GÖRÜNEN her yüzeyini (panel, düğme, oyuk, çerçeve) üreten yardımcı.
 ##
-## 0.0.265 · MASA OYUNU: her yüzey vektör (StyleBoxFlat); doku yok, her
-## çözünürlükte keskin. Paneller krem karton ve altlarında karton kalınlığı,
-## düğmeler tombul, altlarında koyu bir kalınlık şeridi; basınca gömülür.
+## 0.0.381 · KONSEPT A (ŞEKER): tamamen düz. Paneller beyaz, satırlar açık
+## mavi, sekmeler hap; düğmeler tombul, altlarında düz yarı saydam gölge
+## şeridi; basınca gömülür. Gradyan, parlama, kabartma, gölge yok.
 # --- Temel yüzeyler (HTML konseptiyle birebir; ölçüler UiTheme.d ile) -------
 
 ## Yuvarlak köşeli düz yüzey.
@@ -22,167 +22,105 @@ static func _bb(fill: Color, radius_px: float) -> BoardBox:
 	b.set_radius(UiTheme.d(radius_px))
 	return b
 
-## ANA PANO (.panel): krem karton (yukarıdan aşağı #f7eed8 → #efe2c0), içte
-## çift deniz yeşili çizgi, altta iki kat karton kalınlığı ve yumuşak gölge,
-## sol üstte küçük basılı nokta.
-static func board(bg: Color = UiTheme.PANEL, border: Color = UiTheme.TEAL, _thick: int = 0,
+## ANA PANO (konsept A .panel): beyaz, büyük yuvarlak köşe, kenarsız, gölgesiz.
+## border / thick / radius parametreleri eski çağrılar için durur.
+static func board(bg: Color = UiTheme.PANEL, _border: Color = UiTheme.TEAL, _thick: int = 0,
 		_radius: int = 0) -> BoardBox:
-	var b := _bb(bg, 18)
-	if bg.is_equal_approx(UiTheme.PANEL):
-		b.fill_bottom = Color("EFE2C0")
-	b.rings = [[UiTheme.d(6), UiTheme.d(3), border], [UiTheme.d(11), UiTheme.d(1), border]]
-	b.lips = [[UiTheme.d(8), UiTheme.EDGE], [UiTheme.d(10), UiTheme.EDGE_DARK]]
-	b.shadow_color = Color(0, 0, 0, 0.45)
-	b.shadow_offset = Vector2(0, UiTheme.d(18))
-	b.shadow_size = UiTheme.d(14)
-	b.dot_radius = UiTheme.d(3)
-	b.dot_pos = Vector2(UiTheme.d(20), UiTheme.d(20))
-	b.dot_color = border
-	b.set_content_margin_all(UiTheme.d(22))
+	var b := _bb(bg, 0)
+	b.set_radius(UiTheme.RADIUS_PANEL)
+	b.set_content_margin_all(10)
 	return b
 
-## BANT KUTUSU / KASA (.box): krem, içte tek deniz yeşili çizgi, kalınlık.
-static func plate(bg: Color = UiTheme.PANEL, border: Color = UiTheme.TEAL) -> BoardBox:
-	var b := _bb(bg, 14)
-	b.rings = [[UiTheme.d(3), UiTheme.d(2), border]]
-	b.lips = [[UiTheme.d(6), UiTheme.EDGE], [UiTheme.d(7), UiTheme.EDGE_DARK]]
-	b.shadow_color = Color(0, 0, 0, 0.35)
-	b.shadow_offset = Vector2(0, UiTheme.d(12))
-	b.shadow_size = UiTheme.d(9)
-	b.set_content_margin_all(UiTheme.d(10))
+## BANT KUTUSU / KASA (konsept A .kasa): beyaz, yuvarlak.
+static func plate(bg: Color = UiTheme.PANEL, _border: Color = UiTheme.TEAL) -> BoardBox:
+	var b := _bb(bg, 0)
+	b.set_radius(UiTheme.RADIUS_PANEL)
+	b.set_content_margin_all(8)
 	return b
 
-## İÇ KART (panel içindeki satır, meclis kutusu, hazine): beyazımsı, ince
-## kenar ve ince kalınlık. edge: kenar; lip: kalınlık rengi.
-static func card(bg: Color = UiTheme.PANEL_DARK, edge: Color = UiTheme.PANEL_LIGHT,
-		lip: Color = UiTheme.CARD_LIP, lip_px: float = 4.0) -> BoardBox:
-	var b := _bb(bg, 14)
-	b.rings = [[0.0, UiTheme.d(2), edge]]
-	b.lips = [[UiTheme.d(lip_px), lip]]
-	b.set_content_margin_all(UiTheme.d(10))
+## İÇ KART (konsept A .sec / .prow): açık mavi satır, kenarsız.
+static func card(bg: Color = UiTheme.PANEL_DARK, _edge: Color = UiTheme.PANEL_LIGHT,
+		_lip: Color = UiTheme.CARD_LIP, _lip_px: float = 4.0) -> BoardBox:
+	var b := _bb(bg, 0)
+	b.set_radius(UiTheme.RADIUS)
+	b.set_content_margin_all(7)
 	return b
 
-## OYUK: yazı kutusu, çubuk yuvası (içe basık: üstte koyu gölge şeridi).
+## OYUK: yazı kutusu, çubuk yuvası (düz, açık mavi-gri).
 static func groove(bg: Color = UiTheme.SLOT) -> BoardBox:
-	var b := _bb(bg, 8)
-	b.highlight_size = UiTheme.d(3)
-	b.highlight_color = Color(0, 0, 0, 0.08)
-	b.set_content_margin_all(UiTheme.d(10))
+	var b := _bb(bg, 0)
+	b.set_radius(UiTheme.RADIUS_S)
+	b.set_content_margin_all(7)
 	return b
 
-## SEKME (.tab): üst köşeler yuvarlak; pasif krem, seçili hardal.
+## SEKME (konsept A .tab): dört köşe yuvarlak; pasif açık mavi, seçili lacivert.
 static func tab_box(active: bool, state: String = "normal") -> BoardBox:
-	var b := _bb(UiTheme.GOLD if active else UiTheme.PANEL_LIGHT, 12)
-	b.radius_bl = UiTheme.d(6)
-	b.radius_br = UiTheme.d(6)
-	if active:
-		b.highlight_size = UiTheme.d(2)
-		b.highlight_color = Color(1, 1, 1, 0.4)
-		b.lips = [[UiTheme.d(4), UiTheme.GOLD_DIM]]
-		b.shadow_color = Color(0, 0, 0, 0.2)
-		b.shadow_offset = Vector2(0, UiTheme.d(6))
-		b.shadow_size = UiTheme.d(5)
-	else:
-		b.shade_size = UiTheme.d(3)
-		b.shade_color = Color(0, 0, 0, 0.08)
-		b.lips = [[UiTheme.d(3), UiTheme.CARD_LIP]]
+	var b := _bb(UiTheme.INK if active else UiTheme.PANEL_LIGHT, 0)
+	b.set_radius(UiTheme.RADIUS)
 	if state == "hover" and not active:
-		b.offset_y = -UiTheme.d(2)
-	b.content_margin_left = UiTheme.d(10)
-	b.content_margin_right = UiTheme.d(10)
-	b.content_margin_top = UiTheme.d(4)
-	b.content_margin_bottom = UiTheme.d(4)
+		b.fill = UiTheme.PANEL_LIGHT.darkened(0.04)
+	b.content_margin_left = 8
+	b.content_margin_right = 8
+	b.content_margin_top = 4
+	b.content_margin_bottom = 4
 	return b
 
-## TOMBUL DÜĞME (.act): üstte parlama, altta iç koyuluk, iki kat koyu kalınlık
-## ve yumuşak gölge. Kalınlık düğmenin ALTINA taşar: yazı ana yüzün ortasında.
-## Üstüne gelince 2 px kalkar; basınca kalınlığına gömülür (yazı da iner).
+## TOMBUL DÜĞME (konsept A .act): düz renk gövde, altında düz, yarı saydam
+## lacivert gölge şeridi (0 5px 0). Üstüne gelince açılır; basınca şeride gömülür.
+const BUTTON_DROP := 5.0
+
 static func button_box(color: Color, state: String = "normal") -> BoardBox:
 	var face := color
 	if state == "disabled":
-		face = color.lerp(UiTheme.PANEL_LIGHT, 0.55)
-	var b := _bb(face, 16)
-	b.highlight_size = UiTheme.d(3)
-	b.highlight_color = Color(1, 1, 1, 0.35)
-	b.shade_size = UiTheme.d(4)
-	b.shade_color = Color(0, 0, 0, 0.12)
-	var lip1 := face.lerp(Color.BLACK, 0.38)
-	var lip2 := face.lerp(Color.BLACK, 0.6)
-	b.lips = [[UiTheme.d(8), lip1], [UiTheme.d(9), lip2]]
-	b.shadow_color = Color(0, 0, 0, 0.4)
-	b.shadow_offset = Vector2(0, UiTheme.d(16))
-	b.shadow_size = UiTheme.d(10)
-	var pad := UiTheme.d(9)
-	b.content_margin_left = UiTheme.d(18)
-	b.content_margin_right = UiTheme.d(18)
+		face = UiTheme.OFF
+	var b := _bb(face, 0)
+	b.set_radius(16)
+	b.lips = [[BUTTON_DROP, UiTheme.DROP]]
+	var pad := 8.0
+	b.content_margin_left = 14
+	b.content_margin_right = 14
 	b.content_margin_top = pad
 	b.content_margin_bottom = pad
 	match state:
 		"hover":
-			b.offset_y = -UiTheme.d(2)
-			b.lips = [[UiTheme.d(10), lip1], [UiTheme.d(11), lip2]]
-			b.content_margin_top = pad - UiTheme.d(2)
-			b.content_margin_bottom = pad + UiTheme.d(2)
+			b.fill = face.lightened(0.07)
 		"pressed":
-			var sink := UiTheme.d(7)
+			var sink := 3.0
 			b.offset_y = sink
-			b.lips = [[UiTheme.d(1), lip1], [UiTheme.d(2), lip2]]
-			b.shadow_offset = Vector2(0, UiTheme.d(4))
-			b.shadow_size = UiTheme.d(4)
+			b.lips = [[BUTTON_DROP - sink, UiTheme.DROP]]
 			b.content_margin_top = pad + sink
 			b.content_margin_bottom = maxf(0.0, pad - sink)
 	return b
 
-## MENÜ DÜĞMESİ (deniz yeşili, bantta): .menu
+## MENÜ DÜĞMESİ (konsept A: lacivert, altında düz gölge).
 static func menu_box(state: String = "normal") -> BoardBox:
-	var b := _bb(UiTheme.TEAL, 14)
-	b.highlight_size = UiTheme.d(2)
-	b.highlight_color = Color(1, 1, 1, 0.3)
-	b.lips = [[UiTheme.d(6), UiTheme.TEAL_DARK], [UiTheme.d(7), UiTheme.TEAL_DEEP]]
-	b.shadow_color = Color(0, 0, 0, 0.35)
-	b.shadow_offset = Vector2(0, UiTheme.d(12))
-	b.shadow_size = UiTheme.d(9)
-	var pad := UiTheme.d(6)
-	b.set_content_margin_all(pad)
-	if state == "pressed":
-		b.offset_y = UiTheme.d(5)
-		b.lips = [[UiTheme.d(1), UiTheme.TEAL_DARK], [UiTheme.d(2), UiTheme.TEAL_DEEP]]
-		b.shadow_offset = Vector2(0, UiTheme.d(4))
-		b.shadow_size = UiTheme.d(4)
-		b.content_margin_top = pad + UiTheme.d(5)
-		b.content_margin_bottom = maxf(0.0, pad - UiTheme.d(5))
-	elif state == "hover":
-		b.fill = UiTheme.TEAL.lightened(0.06)
-	return b
+	return button_box(UiTheme.INK, state)
 
-## KÜÇÜK DÜĞME (vergi kademesi vb.): ince kalınlık, gölgesiz.
+## KÜÇÜK DÜĞME (vergi kademesi vb.): düz, gölgesiz.
 static func chip_box(color: Color, state: String = "normal") -> BoardBox:
-	var b := _bb(color, 8)
-	var lip := UiTheme.CARD_LIP if color.is_equal_approx(UiTheme.SLOT) or color.is_equal_approx(UiTheme.PANEL_LIGHT) 		else color.lerp(Color.BLACK, 0.3)
-	b.lips = [[UiTheme.d(2), lip]]
+	var b := _bb(color, 0)
+	b.set_radius(UiTheme.RADIUS_S)
 	if state == "hover":
-		b.fill = color.lightened(0.06)
+		b.fill = color.lightened(0.06) if color.get_luminance() < 0.8 else color.darkened(0.04)
 	elif state == "pressed":
-		b.offset_y = UiTheme.d(1)
-		b.lips = [[UiTheme.d(1), lip]]
-	b.content_margin_left = UiTheme.d(8)
-	b.content_margin_right = UiTheme.d(8)
-	b.content_margin_top = UiTheme.d(2)
-	b.content_margin_bottom = UiTheme.d(2)
+		b.fill = color.darkened(0.06)
+	b.content_margin_left = 8
+	b.content_margin_right = 8
+	b.content_margin_top = 2
+	b.content_margin_bottom = 2
 	return b
 
-## Kaydırıcı topuzu: hardal yuvarlak piyon (vektörden üretilir, keskin).
+## Kaydırıcı topuzu: lacivert yuvarlak, beyaz halka (vektörden, keskin).
 static var _knob: ImageTexture
 
 static func knob_texture() -> Texture2D:
 	if _knob == null:
-		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="30"><circle cx="14" cy="16" r="12" fill="#%s"/><circle cx="14" cy="13" r="12" fill="#%s"/><circle cx="14" cy="13" r="12" fill="none" stroke="#%s" stroke-width="2.5"/></svg>' % [
-			UiTheme.GOLD_DIM.to_html(false), UiTheme.GOLD.to_html(false), UiTheme.INK.to_html(false)]
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="11" fill="#%s" stroke="#ffffff" stroke-width="3"/></svg>' % [
+			UiTheme.INK.to_html(false)]
 		var image := Image.new()
 		image.load_svg_from_string(svg, 1.0)
 		_knob = ImageTexture.create_from_image(image)
 	return _knob
-
 ## Hedef/seçim halkası: içi boş, kalın renkli kenar.
 static func ring(color: Color, width: int = 3, radius: int = UiTheme.RADIUS) -> StyleBoxFlat:
 	var box := flat(Color(0, 0, 0, 0), radius)
@@ -194,7 +132,7 @@ static func ring(color: Color, width: int = 3, radius: int = UiTheme.RADIUS) -> 
 ## İnce çubuk yuvası.
 static func track_box() -> BoardBox:
 	var track := groove()
-	track.set_radius(UiTheme.d(6))
+	track.set_radius(99)
 	track.set_content_margin_all(2)
 	return track
 
@@ -250,7 +188,8 @@ static func _tint_icon(button: Button) -> void:
 
 ## Açık renkli zeminde koyu, koyu zeminde beyaz yazı.
 static func text_on(color: Color) -> Color:
-	if color.get_luminance() > 0.62:
+	# Konsept A: turuncu (#ffaa22) üstünde beyaz, altın (#ffc53d) üstünde koyu yazı.
+	if color.get_luminance() > 0.74:
 		return UiTheme.TEXT_ON_GOLD if color.s > 0.45 else UiTheme.TEXT
 	return UiTheme.ON_COLOR
 
@@ -272,6 +211,8 @@ static func skin_color_button(button: Button, color: Color) -> void:
 
 ## Renkli zemindeki beyaz yazının sert gölgesi.
 static func _text_shadow(control: Control, on: bool, alpha: float = 0.22, px: float = 3.0) -> void:
+	# Konsept A: düz tarz, yazı gölgesi yok.
+	on = false
 	if on:
 		control.add_theme_color_override("font_shadow_color", Color(0, 0, 0, alpha))
 		control.add_theme_constant_override("shadow_offset_x", 0)
@@ -299,7 +240,7 @@ static func skin_tab(button: Button, active: bool, dim: bool = false) -> void:
 		button.add_theme_stylebox_override(state, tab_box(active, state))
 	button.add_theme_stylebox_override("hover_pressed", tab_box(active, "pressed"))
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var ink := UiTheme.TEXT_ON_GOLD if active else UiTheme.TAB_TEXT
+	var ink := UiTheme.ON_COLOR if active else UiTheme.TAB_TEXT
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		button.add_theme_color_override(key, ink)
 	button.add_theme_color_override("font_disabled_color", Color(UiTheme.TAB_TEXT, 0.45))
@@ -381,12 +322,13 @@ static func apply_style(control: Control, key: StringName, original: StyleBox) -
 			box.corner_radius_top_right = maxi(flat_in.corner_radius_top_right, r)
 			box.corner_radius_bottom_left = maxi(flat_in.corner_radius_bottom_left, r)
 			box.corner_radius_bottom_right = maxi(flat_in.corner_radius_bottom_right, r)
-		if box.border_color.is_equal_approx(UiTheme.INK) and box.bg_color.get_luminance() > 0.5:
-			box.border_color = UiTheme.TEAL
-		# Sert gölge (boyutsuz, kaydırılmış) karton kalınlığına dönüşür.
+		# Konsept A: açık zeminde mürekkep kenar yok (düz yüzey).
+		if (box.border_color.is_equal_approx(UiTheme.INK) or box.border_color.is_equal_approx(UiTheme.TEAL)) and box.bg_color.get_luminance() > 0.5 and box.draw_center:
+			box.set_border_width_all(0)
+		# Sert gölge (boyutsuz, kaydırılmış) düz yarı saydam gölge şeridine dönüşür.
 		if flat_in.shadow_size == 0 and flat_in.shadow_offset != Vector2.ZERO:
 			box.shadow_size = 1
-			box.shadow_color = UiTheme.EDGE
+			box.shadow_color = UiTheme.DROP
 			box.shadow_offset = Vector2(0, maxf(flat_in.shadow_offset.y, 4.0))
 		if flat_in.draw_center and flat_in.bg_color.a > 0.0 and (key == &"pressed" or key == &"hover_pressed"):
 			box.bg_color = flat_in.bg_color.darkened(0.05)
@@ -404,10 +346,15 @@ static func skin_action_button(button: Button, color: Color, available: bool) ->
 		return
 	button.set_meta("action_skin_key", skin_key)
 	# Pasif hamle: HTML'deki YARDIM gibi gri gövde, açık yazı.
-	skin_color_button(button, color if available else UiTheme.TEXT_DIM)
+	skin_color_button(button, color if available else UiTheme.OFF)
+	# Konsept A .act: köşe 22 px.
+	for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
+		var box := button.get_theme_stylebox(state) as BoardBox
+		if box != null:
+			box.set_radius(22.0)
 	if not available:
 		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			button.add_theme_color_override(key, Color("E9E3D6"))
+			button.add_theme_color_override(key, UiTheme.OFF_TEXT)
 	_tint_icon(button)
 
 ## ORTAK TEMA (main_theme.tres) açılışta masa oyunu yüzeyleriyle doldurulur:
@@ -421,31 +368,56 @@ static func install_theme() -> void:
 	var theme := load("res://assets/ui/main_theme.tres") as Theme
 	if theme == null:
 		return
+	theme.default_font = UiTheme.body()
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		theme.set_stylebox(state, "Button", button_box(UiTheme.PANEL_LIGHT, state))
 	theme.set_stylebox("hover_pressed", "Button", button_box(UiTheme.PANEL_LIGHT, "pressed"))
 	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	theme.set_font("font", "Button", UiTheme.mono(true))
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		theme.set_color(key, "Button", UiTheme.TEXT)
+	theme.set_color("font_disabled_color", "Button", UiTheme.OFF_TEXT)
+	for cls in ["Label", "CheckButton", "CheckBox", "OptionButton", "LineEdit"]:
+		theme.set_color("font_color", cls, UiTheme.TEXT)
+	theme.set_color("default_color", "RichTextLabel", UiTheme.TEXT)
+	theme.set_color("font_placeholder_color", "LineEdit", UiTheme.TEXT_DIM)
+	theme.set_color("caret_color", "LineEdit", UiTheme.INK)
+	theme.set_color("selection_color", "LineEdit", Color(UiTheme.BLUE, 0.3))
 	theme.set_stylebox("panel", "Panel", board())
 	theme.set_stylebox("panel", "PanelContainer", board())
-	var field := groove()
-	field.content_margin_left = UiTheme.d(16)
-	field.content_margin_right = UiTheme.d(16)
+	var tip := flat(UiTheme.INK, UiTheme.RADIUS_S)
+	tip.content_margin_left = 10
+	tip.content_margin_right = 10
+	tip.content_margin_top = 6
+	tip.content_margin_bottom = 6
+	theme.set_stylebox("panel", "TooltipPanel", tip)
+	theme.set_color("font_color", "TooltipLabel", Color.WHITE)
+	var rule := flat(UiTheme.SLOT, 2)
+	rule.content_margin_top = 1
+	rule.content_margin_bottom = 1
+	theme.set_stylebox("separator", "HSeparator", rule)
+	theme.set_stylebox("separator", "VSeparator", rule)
+	var field := groove(UiTheme.ROW)
+	field.set_radius(UiTheme.RADIUS)
+	field.content_margin_left = 12
+	field.content_margin_right = 12
 	theme.set_stylebox("normal", "LineEdit", field)
 	theme.set_stylebox("read_only", "LineEdit", field)
 	var focus := field.copy()
-	focus.rings = [[0.0, UiTheme.d(3), UiTheme.TEAL]]
+	focus.rings = [[0.0, 3.0, UiTheme.INK]]
 	theme.set_stylebox("focus", "LineEdit", focus)
 	var track := groove()
-	track.set_radius(UiTheme.d(6))
-	track.set_content_margin_all(UiTheme.d(5))
+	track.set_radius(99)
+	track.set_content_margin_all(4)
 	for cls in ["HScrollBar", "VScrollBar"]:
 		theme.set_stylebox("scroll", cls, track)
 		for key in ["grabber", "grabber_highlight", "grabber_pressed"]:
-			var grab := _bb(UiTheme.EDGE if key == "grabber" else UiTheme.TEAL, 6)
+			var grab := _bb(UiTheme.EDGE if key == "grabber" else UiTheme.INK, 0)
+			grab.set_radius(99)
 			theme.set_stylebox(key, cls, grab)
 	theme.set_stylebox("slider", "HSlider", track)
-	var fill_area := _bb(UiTheme.GOLD, 6)
+	var fill_area := _bb(UiTheme.BLUE, 0)
+	fill_area.set_radius(99)
 	theme.set_stylebox("grabber_area", "HSlider", fill_area)
 	theme.set_stylebox("grabber_area_highlight", "HSlider", fill_area)
 	for key in ["grabber", "grabber_highlight", "grabber_disabled"]:

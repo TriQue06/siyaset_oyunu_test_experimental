@@ -22,25 +22,18 @@ static func build(party: Dictionary, size: Vector2, icon_pixel_size: int, is_sel
 	wrap.custom_minimum_size = size
 	wrap.mouse_filter = Control.MOUSE_FILTER_STOP
 
-	# MASA OYUNU PULU: parti renginde yuvarlak pul, altında koyu kalınlık;
-	# kendi partinde dışta hardal halka.
+	# KONSEPT A .emb: parti renginde düz daire, 3 px beyaz kenar (40 px'de);
+	# kendi partinde dışta lacivert halka. Gölge / geçiş yok.
 	var color: Color = party.get("bg_color", UiTheme.PANEL_LIGHT)
 	var disc := Panel.new()
 	disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Konsept .pico: tepesi açık (beyazla %40) renge geçen pul, altta iç
-	# koyuluk, koyu kalınlık ve yumuşak gölge; kendi partinde hardal halka.
 	var style := BoardBox.new()
-	style.fill = color.lerp(Color.WHITE, 0.4)
-	style.fill_bottom = color
+	style.fill = color
 	style.set_radius(size.y * 0.5)
-	style.shade_size = size.y * 0.087
-	style.shade_color = Color(0, 0, 0, 0.22)
-	style.lips = [[size.y * 0.087, color.lerp(Color.BLACK, 0.45)]]
-	style.shadow_color = Color(0, 0, 0, 0.25)
-	style.shadow_offset = Vector2(0, size.y * 0.13)
-	style.shadow_size = size.y * 0.09
+	style.rings = [[0.0, maxf(1.5, size.y * 0.075), Color.WHITE]]
 	if is_self:
-		style.rings = [[0.0, maxf(1.5, size.y * 0.06), UiTheme.GOLD]]
+		style.rings.push_front([0.0, maxf(1.5, size.y * 0.06), UiTheme.INK])
+		style.rings[1][0] = maxf(1.5, size.y * 0.06)
 	disc.add_theme_stylebox_override("panel", style)
 	disc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	wrap.add_child(disc)

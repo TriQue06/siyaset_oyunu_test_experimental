@@ -50,23 +50,32 @@ static func clear() -> void:
 static func strong_in(profile: Dictionary, group: String) -> bool:
 	return has(group) and VoterGroups.percent(profile, group) > THRESHOLD
 
-## Düğmenin çevresine sıra yılanı ekler (düğmenin kendi köşe yarıçapıyla).
-static func attach_snake(control: Control, group: String) -> TurnSnake:
-	var snake := TurnSnake.new()
-	snake.name = "TargetSnake"
-	snake.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Beyaz ve hedef grubun renginde iki yılan.
-	snake.lead_color = Color.WHITE
-	var tint := VoterGroups.color(group)
-	tint.a = 1.0
-	snake.party_color = tint
-	var style := control.get_theme_stylebox("normal") if control is Button else control.get_theme_stylebox("panel")
-	if style is BoardBox:
-		snake.radius = (style as BoardBox).radius_tl
-	elif style is StyleBoxFlat:
-		snake.radius = float((style as StyleBoxFlat).corner_radius_top_left)
-	control.add_child(snake)
-	return snake
+## Konsept A: hedef grubun düğmesinin sağ üst köşesinde altın hedef rozeti
+## (eskiden çevresinde dönen kesik çizgili "yılan" vardı).
+static func attach_snake(control: Control, group: String) -> Control:
+	var mark := TargetMark.new()
+	mark.name = "TargetSnake"
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.tint = VoterGroups.color(group) if group != "" else UiTheme.GOLD
+	mark.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	mark.offset_left = -TargetMark.SIDE + 6.0
+	mark.offset_right = 6.0
+	mark.offset_top = -6.0
+	mark.offset_bottom = TargetMark.SIDE - 6.0
+	mark.z_index = 2
+	control.add_child(mark)
+	return mark
+
+class TargetMark extends Control:
+	const SIDE := 22.0
+	var tint := Color.WHITE
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.5
+		draw_circle(c, r, Color.WHITE, true, -1.0, true)
+		draw_circle(c, r - 2.5, UiTheme.GOLD, true, -1.0, true)
+		UiIcons.draw(self, "target", Rect2(c - Vector2(7, 7), Vector2(14, 14)), UiTheme.INK)
 
 ## Düğmede yılan olsun / olmasın.
 static func set_snake(control: Control, on: bool, group: String) -> void:

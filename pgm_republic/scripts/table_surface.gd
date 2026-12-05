@@ -66,10 +66,8 @@ class Felt extends Control:
 			_grain.seamless = true
 
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_texture_rect(_base, r, false)
-		draw_texture_rect(_grain, r, true, Color(1, 1, 1, 0.07))
-		draw_texture_rect(_vignette, r, false)
+		# Konsept A: düz gök mavisi zemin (çuha, doku, kararma yok).
+		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BG)
 
 ## Ahşap: dikey geçiş, dikey damar çizgileri, üst parlama, alt koyuluk, gölge.
 class Wood extends Control:
@@ -86,6 +84,8 @@ class Wood extends Control:
 			_drop = TableSurface._linear([[0.0, Color(0, 0, 0, 0.42)], [1.0, Color(0, 0, 0, 0)]])
 
 	func _draw() -> void:
+		# Konsept A: ahşap yok; bant ve masa zeminle aynı (görünmez).
+		return
 		var d := UiTheme.d(1.0)
 		var r := Rect2(Vector2.ZERO, size)
 		# Gölge: bandın altına, masanın üstüne düşer.
@@ -108,14 +108,14 @@ class Wood extends Control:
 
 ## Haritanın denizi (konsept: #93d2d7 ve beyazımsı dalga deseni; kenarda
 ## deniz yeşili çizgi). Kendi zemini ve dalgaları; harita bunun üstüne oturur.
+## Konsept A denizi: düz açık mavi, dalga yok.
+const SEA := Color("9FD3FF")
+
 static func sea() -> Panel:
 	var p := Sea.new()
 	var b := BoardBox.new()
-	b.fill = Color("93D2D7")
-	b.set_radius(UiTheme.d(12))
-	b.highlight_size = UiTheme.d(4)
-	b.highlight_color = Color(0, 0, 0, 0.08)
-	b.rings = [[0.0, UiTheme.d(3), UiTheme.TEAL]]
+	b.fill = SEA
+	b.set_radius(UiTheme.RADIUS)
 	p.add_theme_stylebox_override("panel", b)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
@@ -182,6 +182,8 @@ class Sea extends Panel:
 		_period = Vector2(float(w), float(h)) / scale
 
 	func _draw_waves() -> void:
+		# Konsept A: düz deniz, dalga deseni çizilmez.
+		return
 		var scale := maxf(0.25, (get_viewport().get_final_transform() * _waves.get_global_transform()).get_scale().x)
 		_ensure_tile(scale)
 		var shift := fposmod(scroll, _period.x) - _period.x

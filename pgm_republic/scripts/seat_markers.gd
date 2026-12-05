@@ -273,13 +273,13 @@ void fragment() {
 	float aa = max(fwidth(p.x), 0.0001);
 	// 0.0.340 SİYAH KONTURLU DOLU PUL: altta parti renginin koyusu kalınlık,
 	// siyah halka (eskiden krem), içi partinin renginde dolu.
-	vec4 col = vec4(0.0, 0.0, 0.0, 0.16 * disc(p, vec2(0.0, 1.6 * %f), aa));
-	col = mix(col, vec4(COLOR.rgb * 0.5, 1.0), disc(p, vec2(0.0, %f), aa));
-	col = mix(col, vec4(0.11, 0.12, 0.13, 1.0), disc(p, vec2(0.0), aa));
-	col = mix(col, vec4(COLOR.rgb, 1.0), disc(p / 0.82, vec2(0.0), aa / 0.82));
+	// Konsept A: düz pul, beyaz halka, gölge yok.
+	float unused_lip = %f;
+	vec4 col = vec4(1.0, 1.0, 1.0, disc(p, vec2(0.0), aa));
+	col = mix(col, vec4(COLOR.rgb, 1.0), disc(p / 0.7, vec2(0.0), aa / 0.7));
 	COLOR = vec4(col.rgb, col.a * COLOR.a);
 }
-""" % [PAWN_LIP, PAWN_LIP, PAWN_LIP]
+""" % [PAWN_LIP, PAWN_LIP]
 
 func _draw_pawn(inv: Transform2D, screen_scale: float, center_px: Vector2, half_px: int, color: Color, alpha: float) -> void:
 	var c: Vector2 = inv * center_px

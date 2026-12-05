@@ -88,11 +88,10 @@ static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Konsept A: düz açık mavi satır kartı, gölge / kenar yok.
 	var style := BoardBox.new()
-	style.fill = Color("fffaf0")
-	style.set_radius(13)
-	style.rings = [[0.0, 1.5, Color("e3d5b0")]]
-	style.lips = [[3.0, Color("c9b689")]]
+	style.fill = UiTheme.ROW
+	style.set_radius(14)
 	style.content_margin_top = 7
 	style.content_margin_bottom = 7
 	style.content_margin_left = 4
@@ -104,6 +103,7 @@ static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
 	var key := _label(title.to_upper(), 9, DIM_COLOR)
+	key.add_theme_font_override("font", UiTheme.body_black())
 	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	key.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	key.custom_minimum_size.x = 1
@@ -121,8 +121,8 @@ static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 			PartyPresets.get_icon_texture(int(party.get("icon_index", 0)), 64) if party.has("icon_index") else null)
 		medal.mouse_filter = Control.MOUSE_FILTER_PASS
 		medal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		style.fill = Color("fff3d0")
-		style.rings = [[0.0, 2.0, PresidentSeal.GOLD]]
+		style.fill = Color("FFF4D2")
+		style.rings = [[0.0, 3.0, UiTheme.GOLD]]
 	else:
 		medal = PartyBadge.medal(PartyManager.data_of(pid), 46.0)
 	box.add_child(medal)
@@ -310,9 +310,11 @@ static func _fill_cabinet(box: VBoxContainer, government: Dictionary) -> void:
 
 	var ministry_row := HBoxContainer.new()
 	ministry_row.add_theme_constant_override("separation", 6)
-	var ministry_title := _label(L.t("Bakanlıklar"), UiTheme.fs(16), DIM_COLOR)
-	ministry_title.custom_minimum_size = Vector2(92, 0)
-	ministry_row.add_child(ministry_title)
+	# Konsept A: yazı yerine bina simgesi (ad ipucunda).
+	var ministry_icon := UiIcons.rect("bank", 16.0, DIM_COLOR)
+	ministry_icon.mouse_filter = Control.MOUSE_FILTER_PASS
+	ministry_icon.tooltip_text = L.t("Bakanlıklar")
+	ministry_row.add_child(ministry_icon)
 	var chips := HFlowContainer.new()
 	chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chips.add_theme_constant_override("h_separation", 10)
@@ -323,7 +325,7 @@ static func _fill_cabinet(box: VBoxContainer, government: Dictionary) -> void:
 		var chip := HBoxContainer.new()
 		chip.add_theme_constant_override("separation", 3)
 		chip.add_child(_badge(peer_id))
-		chip.add_child(_label("×%d" % int(ministries[peer_id]), UiTheme.fs(20)))
+		chip.add_child(_label("×%d" % int(ministries[peer_id]), 13))
 		chips.add_child(chip)
 	ministry_row.add_child(chips)
 	box.add_child(ministry_row)
@@ -333,27 +335,27 @@ static func _fill_cabinet(box: VBoxContainer, government: Dictionary) -> void:
 		seats += GovernmentManager.seats_of(peer_id)
 	var total := GovernmentManager.total_seats()
 	var majority: bool = seats * 2 > total
-	var summary := _label(L.t("%d/%d sandalye — %s") % [seats, total, L.t("çoğunluk var") if majority else L.t("AZINLIK")],
-		UiTheme.fs(19), UiTheme.TEXT_MUTED if majority else UiTheme.ON_COLOR)
-	if not majority:
-		# Konsept .warn: kırmızı kurdele, koyu kalınlık, hafif eğik.
-		var ribbon := BoardBox.new()
-		ribbon.fill = UiTheme.CRISIS
-		ribbon.set_radius(UiTheme.d(10))
-		ribbon.lips = [[UiTheme.d(4), UiTheme.CRISIS_DARK]]
-		ribbon.content_margin_left = UiTheme.d(14)
-		ribbon.content_margin_right = UiTheme.d(14)
-		ribbon.content_margin_top = UiTheme.d(5)
-		ribbon.content_margin_bottom = UiTheme.d(5)
-		summary.add_theme_stylebox_override("normal", ribbon)
-		summary.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		summary.rotation_degrees = -1.5
-		var wrap := MarginContainer.new()
-		wrap.add_theme_constant_override("margin_top", int(UiTheme.d(6)))
-		wrap.add_child(summary)
-		box.add_child(wrap)
+	# Konsept A: meclis simgesi + "191/300"; çoğunluk yeşil onay, azınlık
+	# kırmızı düz hap.
+	var summary := HBoxContainer.new()
+	summary.add_theme_constant_override("separation", 6)
+	summary.tooltip_text = L.t("%d/%d sandalye — %s") % [seats, total, L.t("çoğunluk var") if majority else L.t("AZINLIK")]
+	summary.mouse_filter = Control.MOUSE_FILTER_PASS
+	summary.add_child(UiIcons.rect("parl", 16.0, DIM_COLOR))
+	summary.add_child(_label("%d/%d" % [seats, total], 13))
+	if majority:
+		summary.add_child(UiIcons.rect("check", 15.0, UiTheme.GREEN, 3.0))
 	else:
-		box.add_child(summary)
+		var tag := _label(L.t("AZINLIK"), 11, UiTheme.ON_COLOR)
+		tag.add_theme_font_override("font", UiTheme.body_black())
+		var pill := StyleBoxFlat.new()
+		pill.bg_color = UiTheme.RED
+		pill.set_corner_radius_all(6)
+		pill.content_margin_left = 7
+		pill.content_margin_right = 7
+		tag.add_theme_stylebox_override("normal", pill)
+		summary.add_child(tag)
+	box.add_child(summary)
 
 ## Yasa oylaması: 1. satır yasa ve oy durumu, 2. satır bu oyuncu için oyların
 ## genel etkisi (yasanın hedef seçmen grubu ve karşıtı).

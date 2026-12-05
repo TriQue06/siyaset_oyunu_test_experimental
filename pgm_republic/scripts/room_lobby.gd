@@ -694,8 +694,9 @@ func _player_row(peer_id: int, index: int, am_owner: bool, local_id: int) -> Con
 	var style := UiSkin.card()
 	style.content_margin_left = 9
 	style.content_margin_right = 9
-	style.content_margin_top = 7
-	style.content_margin_bottom = 7
+	# Baloo 2'nin satır yüksekliği büyük: dolu satır boş satırdan uzun olmasın.
+	style.content_margin_top = 2
+	style.content_margin_bottom = 2
 	row.add_theme_stylebox_override("panel", style)
 	row.custom_minimum_size.y = ROW_H
 	var line := HBoxContainer.new()
@@ -709,7 +710,7 @@ func _player_row(peer_id: int, index: int, am_owner: bool, local_id: int) -> Con
 	pawn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(pawn)
 	var texts := VBoxContainer.new()
-	texts.add_theme_constant_override("separation", 1)
+	texts.add_theme_constant_override("separation", -4)
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_child(texts)

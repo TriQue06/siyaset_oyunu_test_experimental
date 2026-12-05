@@ -57,7 +57,7 @@ const PENALTY_SHARE := 0.2
 
 const EPIC_ORGANIZATION := "destansi_teskilat"
 const RARITY_NAMES := ["Yaygın", "Nadir", "Destansı", "Efsanevi"]
-const RARITY_COLORS := [Color("319656"), Color("297bc3"), Color("884bbb"), Color("db792c")]
+const RARITY_COLORS := [Color("2FC27A"), Color("4C8DFF"), Color("A46BFF"), Color("FF8A2A")]
 const RARITY_PRICES := [5.0, 12.5, 30.0, 75.0]
 const RARITY_POOLS := [
 	["anket", "steal_weak"],
@@ -68,11 +68,11 @@ const RARITY_POOLS := [
 const PACK_BASIC := "temel_paket"
 const PACK_ORDER := [PACK_BASIC, "guclu_paket", "mistik_paket"]
 const PACKS := {
-	PACK_BASIC: {"title": "Temel Paket", "price": 12.5, "color": Color("89583b"),
+	PACK_BASIC: {"title": "Temel Paket", "price": 12.5, "color": Color("B07A3E"),
 		"slots": [[75, 20, 5, 0]]},  # 0.0.362: bonus kart yok, tek kart
-	"guclu_paket": {"title": "Güçlü Paket", "price": 37.5, "color": Color("297bc3"),
+	"guclu_paket": {"title": "Güçlü Paket", "price": 37.5, "color": Color("4C8DFF"),
 		"slots": [[50, 30, 15, 5], [50, 30, 15, 5]], "bonus": [25, 40, 25, 10]},
-	"mistik_paket": {"title": "Mistik Paket", "price": 62.5, "color": Color("884bbb"),
+	"mistik_paket": {"title": "Mistik Paket", "price": 62.5, "color": Color("A46BFF"),
 		"slots": [[25, 40, 25, 10], [25, 40, 25, 10]], "bonus": [10, 40, 30, 20]},
 }
 

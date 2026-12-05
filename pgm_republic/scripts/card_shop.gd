@@ -13,9 +13,10 @@ signal closed
 signal toast_requested(text: String)
 
 const DESIGN := Vector2(1160, 650)
-const CARD := Vector2(78, 114)
-const PACK := Vector2(92, 134)
-const TILTS := [-4.0, 3.0, -2.5, 4.0, -3.0, 2.0]
+const CARD := Vector2(72, 94)
+const PACK := Vector2(64, 96)
+## Konsept A: kartlar düz durur (yatıklık yok).
+const TILTS := [0.0]
 const RED := Color("d93636")
 const CREAM := Color("fff6e0")
 const WOOD := Color("c9905c")
@@ -40,7 +41,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 120
 	var dim := ColorRect.new()
-	dim.color = Color(0.04, 0.08, 0.06, 0.6)
+	dim.color = Color(0.114, 0.169, 0.31, 0.55)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
@@ -51,7 +52,7 @@ func _ready() -> void:
 	_s = clampf(minf(view.x / 1280.0, view.y / 720.0), 0.55, 2.0)
 	_stall = Control.new()
 	_stall.size = DESIGN * _s
-	_stall.position = ((view - _stall.size) * 0.5 + Vector2(0, 14.0 * _s)).round()
+	_stall.position = ((view - _stall.size) * 0.5 + Vector2(0, 5.0 * _s)).round()
 	_stall.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_stall)
 	_build()
@@ -77,119 +78,92 @@ func _px(v: float) -> float:
 	return v * _s
 
 func _build() -> void:
-	# Tezgâh gövdesi (ahşap, alt kalınlık + gölge).
-	var counter := Panel.new()
+	# KONSEPT A PENCERE: beyaz (r26), altında 10 px düz lacivert gölge.
+	var window := Panel.new()
 	var box := BoardBox.new()
-	box.fill = WOOD
-	box.fill_bottom = WOOD_DARK
-	box.set_radius(_px(18))
-	box.highlight_size = _px(4)
-	box.highlight_color = Color(1, 1, 1, 0.18)
-	box.lips = [[_px(10), WOOD_EDGE]]
-	box.shadow_color = Color(0, 0, 0, 0.4)
-	box.shadow_offset = Vector2(0, _px(20))
-	box.shadow_size = _px(16)
-	counter.add_theme_stylebox_override("panel", box)
-	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	counter.position = Vector2(0, _px(70))
-	counter.size = Vector2(_stall.size.x, _stall.size.y - _px(70))
-	_stall.add_child(counter)
-	# Tente: kırmızı / krem çizgiler, altta dalgalı saçak.
-	var awning := Control.new()
-	awning.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	awning.position = Vector2(-_px(14), 0)
-	awning.size = Vector2(_stall.size.x + _px(28), _px(96))
-	awning.draw.connect(func():
-		var stripes := 13
-		var w := awning.size.x / float(stripes)
-		var h := _px(60)
-		awning.draw_rect(Rect2(Vector2(0, h - _px(4)), Vector2(awning.size.x, _px(10))), Color(0, 0, 0, 0.18))
-		for k in stripes:
-			var c := RED if k % 2 == 0 else CREAM
-			awning.draw_rect(Rect2(Vector2(k * w, 0), Vector2(w + 1.0, h)), c)
-			# Saçak: basık yarım daire (tezgâhın içeriğine sarkmaz).
-			awning.draw_set_transform(Vector2(k * w + w * 0.5, h), 0.0, Vector2(1.0, 0.3))
-			awning.draw_circle(Vector2.ZERO, w * 0.5, c)
-			awning.draw_set_transform(Vector2.ZERO)
-		awning.draw_rect(Rect2(Vector2.ZERO, Vector2(awning.size.x, _px(8))), Color(1, 1, 1, 0.25)))
-	_stall.add_child(awning)
-	# Tabela.
-	var sign := PanelContainer.new()
-	var sign_box := BoardBox.new()
-	sign_box.fill = Color("b5743f")
-	sign_box.fill_bottom = WOOD_DARK
-	sign_box.set_radius(_px(12))
-	sign_box.lips = [[_px(5), WOOD_EDGE]]
-	sign_box.shadow_color = Color(0, 0, 0, 0.3)
-	sign_box.shadow_offset = Vector2(0, _px(6))
-	sign_box.shadow_size = _px(6)
-	sign_box.content_margin_left = _px(26)
-	sign_box.content_margin_right = _px(26)
-	sign_box.content_margin_top = _px(8)
-	sign_box.content_margin_bottom = _px(12)
-	sign.add_theme_stylebox_override("panel", sign_box)
-	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sign.add_child(_label(L.t("KART PAZARI"), 30, CREAM, true))
-	_stall.add_child(sign)
-	sign.reset_size()
-	sign.position = Vector2((_stall.size.x - sign.get_combined_minimum_size().x) * 0.5, -_px(30))
-	# Üst şerit: solda parti kasası, sağda eldeki yerler.
+	box.fill = Color.WHITE
+	box.set_radius(_px(26))
+	box.lips = [[_px(10), UiTheme.DROP]]
+	window.add_theme_stylebox_override("panel", box)
+	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	window.size = _stall.size
+	_stall.add_child(window)
+	# Başlık satırı: ad · cüzdan çipi · kart yerleri · paket yerleri.
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", int(_px(22)))
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.position = Vector2(_px(28), _px(22))
+	_stall.add_child(head)
+	var title := _label(L.t("KART PAZARI"), 26, UiTheme.INK, true)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
 	var purse_box := PanelContainer.new()
-	var purse_style := BoardBox.new()
-	purse_style.fill = UiTheme.PANEL
-	purse_style.set_radius(_px(12))
-	purse_style.rings = [[0.0, _px(2), Color("e3d5b0")]]
-	purse_style.lips = [[_px(4), Color("c9b689")]]
+	var purse_style := UiSkin.flat(UiTheme.ROW, int(_px(14)))
 	purse_style.content_margin_left = _px(14)
 	purse_style.content_margin_right = _px(16)
-	purse_style.content_margin_top = _px(3)
-	purse_style.content_margin_bottom = _px(5)
+	purse_style.content_margin_top = _px(8)
+	purse_style.content_margin_bottom = _px(8)
 	purse_box.add_theme_stylebox_override("panel", purse_style)
 	purse_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var purse_row := HBoxContainer.new()
 	purse_row.add_theme_constant_override("separation", int(_px(10)))
 	purse_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	purse_box.add_child(purse_row)
-	var purse_title := _label(L.t("PARTİ KASASI"), 12, UiTheme.TEXT_MUTED, false)
-	purse_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	purse_row.add_child(purse_title)
-	_purse = _label("", 22, UiTheme.GREEN_DARK, true)
+	purse_row.add_child(UiIcons.rect("wallet", _px(20), UiTheme.INK))
+	_purse = _label("", 19, UiTheme.MONEY, true)
 	purse_row.add_child(_purse)
-	_stall.add_child(purse_box)
-	purse_box.position = Vector2(_px(28), _px(86))
-	var hand_box := HBoxContainer.new()
-	hand_box.add_theme_constant_override("separation", int(_px(8)))
-	hand_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hand_title := _label(L.t("ELİN"), 13, CREAM, true)
-	hand_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hand_box.add_child(hand_title)
+	head.add_child(purse_box)
 	_slots = HBoxContainer.new()
-	_slots.add_theme_constant_override("separation", int(_px(6)))
+	_slots.add_theme_constant_override("separation", int(_px(4)))
 	_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hand_box.add_child(_slots)
-	_stall.add_child(hand_box)
-	hand_box.position = Vector2(_px(330), _px(92))
-	# Kapat.
+	_slots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_slots)
+	# Kapat: kırmızı yuvarlak kare, beyaz çarpı.
 	var close_button := Button.new()
-	close_button.text = "X"
 	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.custom_minimum_size = Vector2(_px(44), _px(44))
-	close_button.add_theme_font_override("font", UiTheme.mono(true))
-	close_button.add_theme_font_size_override("font_size", int(_px(20)))
-	UiSkin.skin_color_button(close_button, RED)
-	close_button.add_theme_color_override("font_color", Color.WHITE)
+	close_button.custom_minimum_size = Vector2(_px(46), _px(46))
+	UiSkin.skin_color_button(close_button, UiTheme.RED)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var cb := close_button.get_theme_stylebox(state) as BoardBox
+		if cb != null:
+			cb.set_radius(_px(14))
+			cb.set_content_margin_all(0)
+	close_button.icon = UiIcons.texture("x", int(_px(48)), 3.0)
+	close_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_button.add_theme_constant_override("icon_max_width", int(_px(24)))
 	close_button.pressed.connect(close)
 	_stall.add_child(close_button)
-	close_button.position = Vector2(_stall.size.x - _px(30), _px(52))
+	close_button.position = Vector2(_stall.size.x - _px(72), _px(24))
+	# Yenile yok (oyunda pazar sırayla yenilenir); paket sütununun altı boş kalır.
 
 func _label(text: String, size_px: float, color: Color, display: bool) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", UiTheme.mono(true) if display else UiTheme.mono_regular())
+	label.add_theme_font_override("font", UiTheme.mono(true) if display else UiTheme.body_black())
 	label.add_theme_font_size_override("font_size", int(_px(size_px)))
 	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
+
+## Küçük iz renkli çip (simge ve / veya yazı).
+func _chip(icon_name: String, text: String) -> Control:
+	var chip := PanelContainer.new()
+	var st := UiSkin.flat(UiTheme.SLOT, int(_px(6)))
+	st.content_margin_left = _px(6)
+	st.content_margin_right = _px(6)
+	st.content_margin_top = _px(2)
+	st.content_margin_bottom = _px(2)
+	chip.add_theme_stylebox_override("panel", st)
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(_px(3)))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(row)
+	if icon_name != "":
+		row.add_child(UiIcons.rect(icon_name, _px(12), UiTheme.TEXT_MUTED))
+	if text != "":
+		row.add_child(_label(text, 11, UiTheme.TEXT_MUTED, false))
+	return chip
 
 ## Bütün tezgâh: nadirlik satırları + paket sütunu (satılan kartlar değişince
 ## yeniden kurulur).
@@ -201,95 +175,67 @@ func _build_wares() -> void:
 	_wares.clear()
 	var me := multiplayer.get_unique_id()
 	var sold := CardManager.shop_cards(me)
-	# --- Kartlar: nadirlik satırları ---
-	var row_h := _px(124)
-	var top := _px(140)
-	var left := _px(24)
-	var shelf_w := _px(770)
+	# --- Kartlar: nadirlik satırları (konsept A .srow: açık mavi, r14) ---
+	var row_h := _px(118)
+	var gap := _px(12)
+	var top := _px(92)
+	var left := _px(26)
+	var shelf_w := _px(750)
 	for tier in CardPresets.RARITY_POOLS.size():
-		var y := top + tier * row_h
+		var y := top + tier * (row_h + gap)
 		var color: Color = CardPresets.RARITY_COLORS[tier]
-		var shelf := Control.new()
+		var shelf := Panel.new()
 		shelf.set_meta("ware", true)
 		shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shelf.add_theme_stylebox_override("panel", UiSkin.flat(UiTheme.ROW, int(_px(14))))
 		shelf.position = Vector2(left, y)
-		shelf.size = Vector2(shelf_w, row_h - _px(8))
-		shelf.draw.connect(func():
-			var r := Rect2(Vector2.ZERO, shelf.size)
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = SHELF
-			sb.set_corner_radius_all(int(_px(12)))
-			shelf.draw_style_box(sb, r)
-			var edge := StyleBoxFlat.new()
-			edge.bg_color = color
-			edge.corner_radius_top_left = int(_px(12))
-			edge.corner_radius_bottom_left = int(_px(12))
-			shelf.draw_style_box(edge, Rect2(Vector2.ZERO, Vector2(_px(8), shelf.size.y)))
-			# Raf tahtası: kartların oturduğu ince çizgi.
-			shelf.draw_rect(Rect2(Vector2(_px(150), shelf.size.y - _px(10)), Vector2(shelf.size.x - _px(166), _px(4))), Color(0.3, 0.15, 0.05, 0.35)))
+		shelf.size = Vector2(shelf_w, row_h)
 		_stall.add_child(shelf)
-		# Satır başlığı: nadirlik adı ve tek kart fiyatı.
+		# Satır başlığı: nadirlik adı (renginde) ve tek kart fiyatı.
 		var head := VBoxContainer.new()
 		head.set_meta("ware", true)
 		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		head.add_theme_constant_override("separation", int(_px(2)))
-		head.position = Vector2(left + _px(22), y + _px(20))
-		head.add_child(_label(L.t(String(CardPresets.RARITY_NAMES[tier])).to_upper(), 19, color.lightened(0.55), true))
-		head.add_child(_label(Economy.money_full(float(CardPresets.RARITY_PRICES[tier])), 22, CREAM, true))
-		head.add_child(_label(L.t("kart başı"), 11, Color(CREAM, 0.75), false))
+		head.add_theme_constant_override("separation", 0)
+		head.position = Vector2(left + _px(14), y + row_h * 0.5 - _px(26))
+		head.add_child(_label(L.t(String(CardPresets.RARITY_NAMES[tier])).to_upper(), 15, color, true))
+		head.add_child(_label(GameRules.amount(float(CardPresets.RARITY_PRICES[tier])), 20, UiTheme.INK, true))
 		_stall.add_child(head)
 		var pool: Array = CardPresets.RARITY_POOLS[tier]
 		for i in pool.size():
 			var card_type := String(pool[i])
-			var pos := Vector2(left + _px(170) + i * _px(196), y + _px(2))
-			var tilt := float(TILTS[(tier * 3 + i) % TILTS.size()])
-			_ware(card_type, pos, CARD * _s, tilt, sold.has(card_type))
-	# --- Paketler ---
-	var pack_left := left + shelf_w + _px(20)
-	var pack_w := _stall.size.x - pack_left - _px(24)
-	var pack_title := _label(L.t("PAKETLER"), 20, CREAM, true)
-	pack_title.set_meta("ware", true)
-	pack_title.position = Vector2(pack_left + _px(6), _px(98))
-	_stall.add_child(pack_title)
-	var pack_h := _px(165)
+			var pos := Vector2(left + _px(150) + i * _px(106), y + _px(8))
+			_ware(card_type, pos, CARD * _s, 0.0, sold.has(card_type))
+	# --- Paketler (konsept A: aynı satır tarzı; paket · ad · fiyat · çipler) ---
+	var pack_left := left + shelf_w + _px(18)
+	var pack_w := _stall.size.x - pack_left - _px(26)
 	for i in CardPresets.PACK_ORDER.size():
 		var pack_id := String(CardPresets.PACK_ORDER[i])
 		var pack: Dictionary = CardPresets.PACKS[pack_id]
-		var y := top + i * pack_h
-		var bay := Control.new()
+		var y := top + i * (row_h + gap)
+		var bay := Panel.new()
 		bay.set_meta("ware", true)
 		bay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bay.add_theme_stylebox_override("panel", UiSkin.flat(UiTheme.ROW, int(_px(14))))
 		bay.position = Vector2(pack_left, y)
-		bay.size = Vector2(pack_w, pack_h - _px(10))
-		var pack_color: Color = pack["color"]
-		bay.draw.connect(func():
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = SHELF
-			sb.set_corner_radius_all(int(_px(12)))
-			bay.draw_style_box(sb, Rect2(Vector2.ZERO, bay.size))
-			var edge := StyleBoxFlat.new()
-			edge.bg_color = pack_color
-			edge.corner_radius_top_right = int(_px(12))
-			edge.corner_radius_bottom_right = int(_px(12))
-			bay.draw_style_box(edge, Rect2(Vector2(bay.size.x - _px(8), 0), Vector2(_px(8), bay.size.y))))
+		bay.size = Vector2(pack_w, row_h)
 		_stall.add_child(bay)
-		_ware(pack_id, Vector2(pack_left + _px(14), y + _px(8)), PACK * _s, -3.5 if i % 2 == 0 else 3.5, true)
+		_ware(pack_id, Vector2(pack_left + _px(14), y + _px(10)), PACK * _s, 0.0, true)
 		var info := VBoxContainer.new()
 		info.set_meta("ware", true)
 		info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info.add_theme_constant_override("separation", int(_px(2)))
-		info.position = Vector2(pack_left + _px(124), y + _px(12))
-		info.custom_minimum_size = Vector2(pack_w - _px(140), 0)
-		info.add_child(_label(L.t(String(pack["title"])).to_upper(), 17, pack_color.lightened(0.6), true))
-		var price := _label(Economy.money_full(float(pack["price"])), 22, CREAM, true)
-		info.add_child(price)
+		info.position = Vector2(pack_left + _px(94), y + _px(20))
+		var pack_title := L.t(String(pack["title"])).to_upper().replace(L.t("PAKET").to_upper(), "").strip_edges()
+		info.add_child(_label(pack_title, 15, UiTheme.INK, true))
+		info.add_child(_label(GameRules.amount(float(pack["price"])), 20, UiTheme.INK, true))
+		var chips := HBoxContainer.new()
+		chips.add_theme_constant_override("separation", int(_px(6)))
+		chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var slots: Array = pack["slots"]
-		var odds := _label(L.t("%d kart + %%50 bonus kart") % slots.size(), 12, Color(CREAM, 0.85), false)
-		info.add_child(odds)
-		var hint := _label(L.t("Ele kapalı girer, istediğinde aç."), 11, Color(CREAM, 0.7), false)
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hint.custom_minimum_size = Vector2(pack_w - _px(140), 0)
-		info.add_child(hint)
+		chips.add_child(_chip("cards", str(slots.size())))
+		chips.add_child(_chip("", L.t("+%50")))
+		chips.add_child(_chip("lock", ""))
+		info.add_child(chips)
 		_stall.add_child(info)
 	_key = ",".join(PackedStringArray(sold))
 	_refresh()
@@ -312,13 +258,14 @@ func _ware(card_type: String, pos: Vector2, size_px: Vector2, tilt: float, sold:
 		silhouette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		silhouette.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		silhouette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		silhouette.modulate = Color(0, 0, 0, 0.32)
+		silhouette.modulate = Color(0.114, 0.169, 0.31, 0.2)
+		silhouette.visible = false  # vektör paket kendi gölgesini çizer
 		silhouette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		silhouette.position = Vector2(_px(5), _px(7))
+		silhouette.position = Vector2(0, _px(5))
 		silhouette.size = size_px
 		group.add_child(silhouette)
 	var shadow := Panel.new()
-	shadow.visible = not CardPresets.PACKS.has(card_type)
+	shadow.visible = false
 	var shadow_style := StyleBoxFlat.new()
 	shadow_style.bg_color = Color(0, 0, 0, 0.22)
 	shadow_style.set_corner_radius_all(int(_px(9)))
@@ -338,19 +285,18 @@ func _ware(card_type: String, pos: Vector2, size_px: Vector2, tilt: float, sold:
 		group.tooltip_text = CardPresets.card_title(card_type) + "\n" + CardPresets.card_description(card_type).split(char(10))[0]
 	# Fiyat / durum etiketi kartın altına asılı.
 	var tag := PanelContainer.new()
+	# Konsept A .pr: beyaz etiket (r7), lacivert kalın yazı.
 	var tag_style := StyleBoxFlat.new()
-	tag_style.bg_color = CREAM
+	tag_style.bg_color = Color.WHITE
 	tag_style.set_corner_radius_all(int(_px(7)))
-	tag_style.shadow_color = Color(0, 0, 0, 0.22)
-	tag_style.shadow_offset = Vector2(0, _px(2))
-	tag_style.shadow_size = int(_px(2))
-	tag_style.content_margin_left = _px(8)
-	tag_style.content_margin_right = _px(8)
+	tag_style.anti_aliasing = true
+	tag_style.content_margin_left = _px(7)
+	tag_style.content_margin_right = _px(7)
 	tag_style.content_margin_top = _px(1)
 	tag_style.content_margin_bottom = _px(2)
 	tag.add_theme_stylebox_override("panel", tag_style)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var price := _label("", 13, UiTheme.INK, true)
+	var price := _label("", 11, UiTheme.INK, false)
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.add_child(price)
 	# Kartın kendi katmanları hazır olunca en üste eklenir.
@@ -365,8 +311,8 @@ func _ware(card_type: String, pos: Vector2, size_px: Vector2, tilt: float, sold:
 
 func _lift(card: Control, group: Control, up: bool, tilt: float) -> void:
 	var tw := card.create_tween().set_parallel(true)
-	tw.tween_property(card, "position:y", -_px(10) if up else 0.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "scale", Vector2(1.07, 1.07) if up else Vector2.ONE, 0.12)
+	tw.tween_property(card, "position:y", -_px(6) if up else 0.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "scale", Vector2(1.04, 1.04) if up else Vector2.ONE, 0.12)
 	tw.tween_property(group, "rotation_degrees", 0.0 if up else tilt, 0.12)
 	group.z_index = 3 if up else 0
 
@@ -411,25 +357,29 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	var me := multiplayer.get_unique_id()
-	_purse.text = Economy.money_full(CardManager.funds_of(me))
+	_purse.text = GameRules.amount(CardManager.funds_of(me))
 	# 0.0.356: 7 kart yeri, ardından ayrı 3 paket yeri (paketler kart yeri yemez).
+	# Konsept A: kart simgesi + altın dolu / beyaz boş yerler; paket simgesi + lacivert.
 	var hand := CardManager.card_count(me)
 	var packs := CardManager.pack_count(me)
 	var total_slots := CardManager.MAX_HAND_SIZE + CardManager.MAX_PACKS
-	if _slots.get_child_count() != total_slots:
+	if _slots.get_meta("built", -1) != total_slots:
+		_slots.set_meta("built", total_slots)
 		for child in _slots.get_children():
 			_slots.remove_child(child)
 			child.queue_free()
 		for k in total_slots:
+			if k == 0 or k == CardManager.MAX_HAND_SIZE:
+				if k > 0:
+					var gap := Control.new()
+					gap.custom_minimum_size = Vector2(_px(14), 0)
+					gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					_slots.add_child(gap)
+				_slots.add_child(UiIcons.rect("pack" if k > 0 else "cards", _px(18), UiTheme.INK))
 			var slot := Panel.new()
-			var is_pack_slot := k >= CardManager.MAX_HAND_SIZE
-			slot.custom_minimum_size = Vector2(_px(24) if is_pack_slot else _px(20), _px(28))
-			slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if k == CardManager.MAX_HAND_SIZE:
-				var gap := Control.new()
-				gap.custom_minimum_size = Vector2(_px(10), 0)
-				gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				_slots.add_child(gap)
+			slot.custom_minimum_size = Vector2(_px(20), _px(26))
+			slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			slot.mouse_filter = Control.MOUSE_FILTER_PASS
 			_slots.add_child(slot)
 	var k := 0
 	for child in _slots.get_children():
@@ -440,11 +390,12 @@ func _refresh() -> void:
 		var used := (k - CardManager.MAX_HAND_SIZE < packs) if is_pack_slot else (k < hand)
 		var style := StyleBoxFlat.new()
 		style.set_corner_radius_all(int(_px(5)))
+		style.anti_aliasing = true
 		if used:
-			style.bg_color = UiTheme.TEAL if is_pack_slot else UiTheme.GOLD
+			style.bg_color = UiTheme.INK if is_pack_slot else UiTheme.GOLD
 		else:
-			style.bg_color = Color(0, 0, 0, 0.12)
-			style.border_color = Color(CREAM, 0.55)
+			style.bg_color = Color.WHITE
+			style.border_color = UiTheme.EDGE
 			style.set_border_width_all(int(maxf(1.0, _px(2))))
 		slot.add_theme_stylebox_override("panel", style)
 		slot.tooltip_text = L.t("Paket yeri") if is_pack_slot else L.t("Kart yeri")
@@ -458,14 +409,14 @@ func _refresh() -> void:
 		var price_label := ware["price"] as Label
 		var size_px: Vector2 = ware["size"]
 		if not bool(ware["sold"]):
-			price_label.text = L.t("PAKETTEN")
-			card.modulate = Color(0.62, 0.6, 0.58)
+			price_label.text = L.t("PAKET")
+			card.modulate = Color.WHITE
 		else:
 			var price := CardManager.shop_price(String(card_type))
 			var ok := CardManager.can_buy_card(me, String(card_type))
 			var full := packs_full if CardManager.is_pack(String(card_type)) else cards_full
-			price_label.text = (L.t("PAKET YERİ DOLU") if CardManager.is_pack(String(card_type)) else L.t("EL DOLU")) if full 				else L.t("AL · %s") % Economy.money_full(price)
-			price_label.add_theme_color_override("font_color", UiTheme.GREEN_DARK if ok else UiTheme.TEXT_MUTED)
+			price_label.text = (L.t("PAKET YERİ DOLU") if CardManager.is_pack(String(card_type)) else L.t("EL DOLU")) if full 				else L.t("AL · %s") % GameRules.amount(price)
+			price_label.add_theme_color_override("font_color", UiTheme.INK if ok else UiTheme.TEXT_MUTED)
 			card.modulate = Color.WHITE if CardManager.funds_of(me) + 0.001 >= price else Color(0.75, 0.75, 0.75)
 		tag.reset_size()
-		tag.position = Vector2((size_px.x - tag.size.x) * 0.5, size_px.y - tag.size.y * 0.45)
+		tag.position = Vector2((size_px.x - tag.size.x) * 0.5, size_px.y - 2.0)

@@ -9,14 +9,16 @@ extends Control
 ##   ""     : ekran kapanır.
 ## Muhalefet masayı görmez: bekleme ekranında son onaylanan dosyaları görür.
 
-const MANILA := Color("E9D3A2")
-const MANILA_LIP := Color("B99860")
-const MANILA_TEXT := Color("6D5427")
-const PAPER := Color("FBF6EA")
-const PAPER_INK := Color("1C1A2E")
-const PAPER_MUTED := Color("6F6556")
-const STAMP_GREEN := Color("2A7D47")
-const STAMP_RED := Color("C8453A")
+## Konsept A: dosyalar düz açık mavi kart, sekmeler yumuşak altın; mühürler
+## yeşil / kırmızı. Gölge, kâğıt dokusu, kahverengi yok.
+const MANILA := Color("FFE7A6")
+const MANILA_LIP := Color("FFC53D")
+const MANILA_TEXT := Color("5A3D00")
+const PAPER := Color("F1F7FF")
+const PAPER_INK := Color("1D2B4F")
+const PAPER_MUTED := Color("6F7FA3")
+const STAMP_GREEN := Color("21B36B")
+const STAMP_RED := Color("FF5D5D")
 
 var _round := -1
 var _deadline_ms := 0
@@ -114,7 +116,8 @@ func _build() -> void:
 
 	var title := HBoxContainer.new()
 	title.add_theme_constant_override("separation", 12)
-	title.add_child(UiTheme.mono_label(L.t("KABİNE TOPLANTISI"), 28, UiTheme.TEAL_DEEP, true))
+	title.add_child(UiIcons.rect("people", 28.0, UiTheme.INK))
+	title.add_child(UiTheme.mono_label(L.t("KABİNE TOPLANTISI"), 26, UiTheme.INK, true))
 	var sub := UiTheme.mono_label(_stage_text(), 13, UiTheme.TEXT_MUTED, true)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title.add_child(sub)
@@ -296,9 +299,8 @@ func _approved_row(file: Dictionary) -> PanelContainer:
 	var panel := PanelContainer.new()
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = PAPER
-	paper.set_corner_radius_all(8)
-	paper.border_color = MANILA_LIP
-	paper.border_width_left = 6
+	paper.set_corner_radius_all(14)
+	paper.anti_aliasing = true
 	paper.content_margin_left = 14
 	paper.content_margin_right = 14
 	paper.content_margin_top = 8
@@ -342,9 +344,7 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	folder.custom_minimum_size.x = 1
 	var style := BoardBox.new()
 	style.fill = MANILA
-	style.set_radius(12)
-	style.radius_tl = 4
-	style.lips = [[5.0, MANILA_LIP]]
+	style.set_radius(16)
 	style.content_margin_left = 10
 	style.content_margin_right = 10
 	style.content_margin_top = 10
@@ -362,8 +362,9 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	var sheet := PanelContainer.new()
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var paper := StyleBoxFlat.new()
-	paper.bg_color = PAPER
-	paper.set_corner_radius_all(8)
+	paper.bg_color = Color.WHITE
+	paper.set_corner_radius_all(12)
+	paper.anti_aliasing = true
 	paper.content_margin_left = 12
 	paper.content_margin_right = 12
 	paper.content_margin_top = 10
@@ -385,7 +386,7 @@ func _file_card(index: int, file: Dictionary, me: int) -> Control:
 	who_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(who_label)
 	inner.add_child(who)
-	var desc := UiTheme.body_label(L.t(String(data.get("text", ""))), 12, Color("4A4438"))
+	var desc := UiTheme.body_label(L.t(String(data.get("text", ""))), 12, PAPER_MUTED)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inner.add_child(desc)
 	var tags := HFlowContainer.new()
@@ -437,7 +438,7 @@ func _actions(index: int, file: Dictionary, owner: int, me: int) -> Control:
 	if CardManager.can_draft_cabinet_file(peer, index):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var send := _button(L.t("ÇIKAR") if owner == head else L.t("GÖNDER"), UiTheme.TEAL)
+		var send := _button(L.t("ÇIKAR") if owner == head else L.t("GÖNDER"), Color("4C8DFF"))
 		send.disabled = not CardManager.can_send_cabinet_file(peer, index)
 		if send.disabled:
 			send.tooltip_text = L.t("Devlet hazinesi bu dosyaya yetmiyor.")
@@ -452,13 +453,13 @@ func _actions(index: int, file: Dictionary, owner: int, me: int) -> Control:
 	if CardManager.can_judge_cabinet_file(peer, index):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var ok := _button(L.t("ONAYLA"), UiTheme.TEAL)
+		var ok := _button(L.t("ONAYLA"), UiTheme.GREEN)
 		ok.disabled = not CardManager.can_approve_cabinet_file(peer, index)
 		if ok.disabled:
 			ok.tooltip_text = L.t("Devlet hazinesi bu dosyaya yetmiyor.")
 		ok.pressed.connect(func(): CardManager.judge_cabinet_file(index, true))
 		row.add_child(ok)
-		var no := _button(L.t("REDDET"), UiTheme.CRISIS)
+		var no := _button(L.t("REDDET"), UiTheme.RED)
 		no.pressed.connect(func(): CardManager.judge_cabinet_file(index, false))
 		row.add_child(no)
 		return row
@@ -496,7 +497,7 @@ func _button(text: String, color: Color) -> Button:
 ## Grup etkisi etiketi: simge + ad + basamak kadar "+" / "−".
 func _effect_tag(group: String, level: int) -> PanelContainer:
 	var chip := PanelContainer.new()
-	UiSkin.apply_style(chip, "panel", UiSkin.flat(Color.WHITE, 12))
+	UiSkin.apply_style(chip, "panel", UiSkin.flat(Color("E3F7EC") if level > 0 else Color("FFE6E6"), 8))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	var icon := VoterGroupIcon.make(group, 18)
@@ -514,7 +515,7 @@ func _effect_tag(group: String, level: int) -> PanelContainer:
 func _timer_chip() -> Control:
 	var chip := PanelContainer.new()
 	UiSkin.apply_style(chip, "panel", UiSkin.flat(UiTheme.INK, 10))
-	_timer_label = UiTheme.mono_label("0:00", 17, UiTheme.WOOD_TEXT, true)
+	_timer_label = UiTheme.mono_label("0:00", 17, Color.WHITE, true)
 	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_timer_label.custom_minimum_size = Vector2(62, 0)
 	chip.add_child(_timer_label)
@@ -539,7 +540,7 @@ func _pawn(pid: int, px: int) -> Control:
 ## Parti çipi: pul + ad; toplantıyı yöneten partide makam adı.
 func _party_chip(pid: int, head: bool) -> PanelContainer:
 	var chip := PanelContainer.new()
-	UiSkin.apply_style(chip, "panel", UiSkin.flat(Color("F3E3B5") if head else UiTheme.SLOT, 18))
+	UiSkin.apply_style(chip, "panel", UiSkin.flat(Color("FFE7A6") if head else UiTheme.ROW, 99))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.add_child(_pawn(pid, 22))
@@ -551,7 +552,7 @@ func _party_chip(pid: int, head: bool) -> PanelContainer:
 		for file in CardManager.cabinet_files():
 			if int(file["party"]) == pid and String(file.get("step", "")) == "draft":
 				ready = false
-		row.add_child(UiTheme.mono_label(L.t("HAZIR") if ready else L.t("HAZIRLIYOR"), 11, UiTheme.TEAL_DEEP if ready else UiTheme.TEXT_MUTED, true))
+		row.add_child(UiTheme.mono_label(L.t("HAZIR") if ready else L.t("HAZIRLIYOR"), 11, UiTheme.GREEN if ready else UiTheme.TEXT_MUTED, true))
 	chip.add_child(row)
 	return chip
 
@@ -576,18 +577,22 @@ class TreasuryBar extends Control:
 	var left := 0.0
 	var spent := 0.0
 	func _draw() -> void:
+		# Konsept A: yuvarlak iz, altın dolgu; imzalananlar açık altın.
 		var rect := Rect2(Vector2.ZERO, size)
-		draw_rect(rect, Color("D6C9A8"))
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(int(size.y * 0.5))
+		box.anti_aliasing = true
+		box.bg_color = Color("E2EBF8")
+		draw_style_box(box, rect)
 		var total := maxf(1.0, left + spent)
 		var wl := size.x * left / total
-		draw_rect(Rect2(0, 0, wl, size.y), UiTheme.GOLD)
-		var x := wl
-		var stripe := 0
-		while x < wl + size.x * spent / total:
-			draw_rect(Rect2(x, 0, minf(5.0, wl + size.x * spent / total - x), size.y), Color("B8862A") if stripe % 2 == 0 else Color("C99A3C"))
-			x += 5.0
-			stripe += 1
-		draw_rect(rect, Color(0, 0, 0, 0.18), false, 1.0)
+		var ws := size.x * spent / total
+		if wl + ws > 1.0:
+			box.bg_color = Color("FFE7A6")
+			draw_style_box(box, Rect2(0, 0, maxf(size.y, wl + ws), size.y))
+		if wl > 1.0:
+			box.bg_color = UiTheme.GOLD
+			draw_style_box(box, Rect2(0, 0, maxf(size.y, wl), size.y))
 
 ## Mühür: dosyanın üstüne eğik basılan çerçeveli yazı.
 class StampOverlay extends Control:
@@ -613,9 +618,12 @@ class StampOverlay extends Control:
 		var box := Vector2(tw + 28.0, 46.0)
 		draw_set_transform(size * Vector2(0.5, 0.6), tilt, Vector2(scale_now, scale_now))
 		var r := Rect2(-box * 0.5, box)
-		draw_rect(r, Color(PAPER, 0.88 * alpha))
-		draw_rect(r, Color(color, alpha), false, 4.0)
-		draw_string(font, Vector2(-tw * 0.5, 9.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(color, alpha))
+		var pill := StyleBoxFlat.new()
+		pill.bg_color = Color(color, alpha)
+		pill.set_corner_radius_all(14)
+		pill.anti_aliasing = true
+		draw_style_box(pill, r)
+		draw_string(font, Vector2(-tw * 0.5, 9.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(1, 1, 1, alpha))
 		draw_set_transform(Vector2.ZERO)
 
 ## Masa: yukarıdan oval ahşap kabine masası, koltuklar parti renginde; dosya
@@ -627,13 +635,12 @@ class CabinetTable extends Control:
 		var c := size * 0.5 + Vector2(0, -4)
 		var rx := size.x * 0.31
 		var ry := size.y * 0.27
-		_ellipse(c + Vector2(0, 6), rx, ry, UiTheme.WOOD_SHADOW)
-		_ellipse(c, rx, ry, UiTheme.WOOD)
-		_ellipse(c, rx * 0.8, ry * 0.72, UiTheme.WOOD_LIGHT.darkened(0.05))
+		_ellipse(c, rx, ry, Color("E2EBF8"))
+		_ellipse(c, rx * 0.8, ry * 0.72, Color("F1F7FF"))
 		var font := UiTheme.mono(true)
 		var text := L.t("KABİNE")
 		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		draw_string(font, c + Vector2(-tw * 0.5, 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.93, 0.8, 0.75))
+		draw_string(font, c + Vector2(-tw * 0.5, 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("C9D3E6"))
 		var posts := GovernmentPresets.post_ids()
 		var n := posts.size()
 		for i in n:
@@ -648,10 +655,8 @@ class CabinetTable extends Control:
 			var on := active.has(post_id)
 			if on:
 				draw_arc(seat, r + 8.0, 0, TAU, 32, UiTheme.GOLD, 3.0, true)
-			draw_circle(seat + Vector2(0, 2), r + 3.0, Color(0, 0, 0, 0.3))
-			draw_circle(seat, r + 3.0, UiTheme.GOLD if pid == me else UiTheme.PANEL)
-			draw_circle(seat, r, col)
-			draw_circle(seat + Vector2(-r * 0.3, -r * 0.35), r * 0.3, Color(1, 1, 1, 0.35))
+			draw_circle(seat, r + 3.0, UiTheme.INK if pid == me else Color.WHITE, true, -1.0, true)
+			draw_circle(seat, r, col, true, -1.0, true)
 			var label := short_name(post_id)
 			var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			var ly := seat.y + r + 14.0 if dir.y >= -0.2 else seat.y - r - 6.0
@@ -659,8 +664,7 @@ class CabinetTable extends Control:
 			if on:
 				var front := c + Vector2(dir.x * rx * 0.74, dir.y * ry * 0.66)
 				draw_set_transform(front, dir.angle() * 0.25, Vector2.ONE)
-				draw_rect(Rect2(Vector2(-13, -9), Vector2(26, 18)), MANILA)
-				draw_rect(Rect2(Vector2(-13, -9), Vector2(26, 18)), MANILA_LIP, false, 1.5)
+				draw_rect(Rect2(Vector2(-13, -9), Vector2(26, 18)), MANILA_LIP)
 				draw_set_transform(Vector2.ZERO)
 	func _ellipse(center: Vector2, rx: float, ry: float, color: Color) -> void:
 		var pts := PackedVector2Array()

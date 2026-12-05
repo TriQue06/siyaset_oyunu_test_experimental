@@ -90,7 +90,7 @@ func _initialize() -> void:
 		var treasury_text: String = (panel._tiles["treasury"]["value"] as Label).text
 		check("hazine pastası gerçek bakiyeyi gösterir", treasury_text == L.thousands(roundf(cm.state_treasury())),
 			"%s / %s" % [treasury_text, L.thousands(roundf(cm.state_treasury()))])
-		check("0.0.364: seçmen etkisi sayısız (yalnız yön)", panel._tax_effect.visible and panel._tax_effect.text in ["olumlu", "olumsuz", "etkisiz"], panel._tax_effect.text)
+		check("0.0.364: seçmen etkisi sayısız (yalnız yön)", panel._tax_face.visible and panel._tax_effect.text in ["olumlu", "olumsuz", "etkisiz"], panel._tax_effect.text)
 		check("0.0.364: pastada hükümet dilimleri", panel._pie.slices.size() == 2 and bool(panel._pie.slices[0]["mine"]))
 		check("ekonomi kutusu ekrana sığıyor", _inside(panel), str(panel.get_global_rect()))
 		check("yürürlükteki vergi vurgulu", (panel._tax_buttons[Economy.TAX_NORMAL] as Button).get_theme_color("font_color") != UiTheme.TEXT_MUTED2)

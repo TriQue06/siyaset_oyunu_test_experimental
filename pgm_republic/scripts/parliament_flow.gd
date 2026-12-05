@@ -15,14 +15,16 @@ extends Control
 signal law_tab_requested(tab: int)
 signal toast_requested(text: String)
 
-const WIDTH := 640.0
+const WIDTH := 892.0
 const STAGE_TITLES := {"censure": "GENSORU", "law": "YASA"}
-const STAGE_COLORS := {"censure": Color("A6325A"), "law": Color("7647CC")}
+const STAGE_COLORS := {"censure": Color("FF5D5D"), "law": Color("A46BFF")}
+## Konsept A: meclis listesindeki hamlelerin simgeleri.
+const ENTRY_ICONS := {"censure": "x", "group": "people", "tax": "coin", "constitution": "news", "early": "ballot"}
 ## Hamle satırlarının renkleri (0.0.366).
-const GROUP_LAW_COLOR := Color("7647CC")
-const TAX_LAW_COLOR := Color("1F8A4C")
-const CONSTITUTION_COLOR := Color("B58312")
-const EARLY_COLOR := Color("2B6FD9")
+const GROUP_LAW_COLOR := Color("A46BFF")
+const TAX_LAW_COLOR := Color("21B36B")
+const CONSTITUTION_COLOR := Color("FFAA22")
+const EARLY_COLOR := Color("4C8DFF")
 const LAW_PAGE_TITLES := ["GRUP YASASI", "VERGİ YASASI", "ANAYASA DEĞİŞİKLİĞİ"]
 
 ## Oyuncu pencereyi açtı mı (oylama sonrası kendiliğinden geri gelsin diye).
@@ -53,7 +55,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 115
 	_dim = ColorRect.new()
-	_dim.color = Color(0.03, 0.02, 0.08, 0.4)
+	_dim.color = Color(0.114, 0.169, 0.31, 0.55)
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	# 0.0.352: pencerenin dışına tıklamak meclisi kapatır.
@@ -63,11 +65,13 @@ func _ready() -> void:
 	add_child(_dim)
 	_panel = PanelContainer.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	# 0.0.260: düğmeler ve diğer paneller gibi konturlu panel.
-	var style := StyleBoxFlat.new()
-	style.bg_color = UiTheme.PANEL_DARK
-	style.set_content_margin_all(UiTheme.PAD_L)
-	UiSkin.apply_style(_panel, "panel", style)
+	# Konsept A pencere: beyaz, köşe 26, altında 10 px düz gölge.
+	var style := BoardBox.new()
+	style.fill = Color.WHITE
+	style.set_radius(26.0)
+	style.lips = [[10.0, UiTheme.DROP]]
+	style.set_content_margin_all(24)
+	_panel.add_theme_stylebox_override("panel", style)
 	add_child(_panel)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 10)
@@ -350,23 +354,42 @@ func _header(title: String, back: bool) -> Control:
 	row.add_theme_constant_override("separation", 10)
 	box.add_child(row)
 	if back:
+		# Konsept A: ‹ Meclis (açık mavi) ve VERGİ / GRUP / ANAYASA hapları.
 		var button := Button.new()
-		button.text = L.t("‹ Meclis")
+		button.text = L.t("Meclis")
+		button.icon = UiIcons.texture("chevL", 36, 2.8)
+		button.add_theme_constant_override("icon_max_width", 18)
+		button.add_theme_constant_override("h_separation", 8)
 		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size = Vector2(120, 38)
+		button.custom_minimum_size = Vector2(0, 40)
 		button.add_theme_font_override("font", UiTheme.mono(true))
-		button.add_theme_font_size_override("font_size", 14)
-		UiSkin.skin_button(button)
+		button.add_theme_font_size_override("font_size", 15)
+		_flat_button(button, UiTheme.ROW, UiTheme.INK, 14)
 		button.pressed.connect(leave_law_page)
 		row.add_child(button)
+		var tabs := HBoxContainer.new()
+		tabs.add_theme_constant_override("separation", 6)
+		tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(tabs)
+		for index in [1, 0, 2]:
+			var tab := Button.new()
+			tab.text = [L.t("GRUP"), L.t("VERGİ"), L.t("ANAYASA")][index]
+			tab.focus_mode = Control.FOCUS_NONE
+			tab.custom_minimum_size = Vector2(0, 30)
+			tab.add_theme_font_override("font", UiTheme.mono(true))
+			tab.add_theme_font_size_override("font_size", 12)
+			var on: bool = index == _law_index
+			_flat_button(tab, UiTheme.INK if on else UiTheme.PANEL_LIGHT, Color.WHITE if on else UiTheme.TEXT_MUTED, 99)
+			tab.pressed.connect(func(): open_law_page(index))
+			tabs.add_child(tab)
 	var label := Label.new()
 	label.text = title
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if back else HORIZONTAL_ALIGNMENT_LEFT
 	label.add_theme_font_override("font", UiTheme.mono(true))
-	label.add_theme_font_size_override("font_size", 22)
-	label.add_theme_color_override("font_color", UiTheme.HEAD)
+	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_color_override("font_color", UiTheme.INK)
 	row.add_child(label)
 	if not back:
 		var sub := Label.new()
@@ -375,8 +398,21 @@ func _header(title: String, back: bool) -> Control:
 		sub.add_theme_font_size_override("font_size", 13)
 		sub.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 		row.add_child(sub)
-	box.add_child(UiTheme.rule(UiTheme.EDGE))
 	return box
+
+## Düz (gölgesiz) hap / kutu düğme: zemin, yazı ve simge rengi.
+static func _flat_button(button: Button, bg: Color, ink: Color, radius: int) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box := UiSkin.flat(bg.darkened(0.05) if state == "hover" else bg, radius)
+		box.content_margin_left = 14
+		box.content_margin_right = 14
+		box.content_margin_top = 4
+		box.content_margin_bottom = 4
+		button.add_theme_stylebox_override(state, box)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color",
+			"icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+		button.add_theme_color_override(prop, ink)
 
 ## Sönük uyarı şeridi (neden yapılamadığı).
 func _notice(text: String) -> Control:
@@ -408,7 +444,7 @@ func _entry_row(entry: Dictionary) -> Button:
 	button.custom_minimum_size = Vector2(0, 66)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.set_meta("entry_id", String(entry["id"]))
-	UiSkin.skin_color_button(button, UiTheme.PANEL)
+	_flat_button(button, UiTheme.ROW, UiTheme.INK, 14)
 	button.pressed.connect(_on_entry_pressed.bind(entry))
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -419,11 +455,16 @@ func _entry_row(entry: Dictionary) -> Button:
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(row)
-	var stripe := ColorRect.new()
-	stripe.color = color if ok or page else color.lerp(UiTheme.PANEL_LIGHT, 0.55)
-	stripe.custom_minimum_size = Vector2(8, 0)
-	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(stripe)
+	# Konsept A: renkli yuvarlak köşeli simge karosu.
+	var tile := PanelContainer.new()
+	tile.add_theme_stylebox_override("panel", UiSkin.flat(color if ok or page else UiTheme.OFF, 12))
+	tile.custom_minimum_size = Vector2(46, 46)
+	tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tile_icon := UiIcons.rect(String(ENTRY_ICONS.get(String(entry["id"]), "parl")), 24.0, Color.WHITE, 2.6)
+	tile_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tile.add_child(tile_icon)
+	row.add_child(tile)
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -433,15 +474,15 @@ func _entry_row(entry: Dictionary) -> Button:
 	var title := Label.new()
 	title.text = String(entry["title"])
 	title.add_theme_font_override("font", UiTheme.mono(true))
-	title.add_theme_font_size_override("font_size", 16)
-	title.add_theme_color_override("font_color", color.darkened(0.2) if ok or page else UiTheme.TEXT_DIM)
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", UiTheme.INK if ok or page else UiTheme.OFF_TEXT)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(title)
 	var text := Label.new()
 	text.text = String(entry["text"]) if ok else String(entry["reason"])
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("font_size", 12)
-	text.add_theme_color_override("font_color", UiTheme.TEXT_MUTED2 if ok else UiTheme.TEXT_MUTED)
+	text.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(text)
 	# Sağda durum: açık hamlede bedel ve ok; kapalıda "BAK" (sayfa) ya da "KAPALI".
@@ -455,7 +496,7 @@ func _entry_row(entry: Dictionary) -> Button:
 	tag.size_flags_vertical = Control.SIZE_FILL
 	tag.add_theme_font_override("font", UiTheme.mono(true))
 	tag.add_theme_font_size_override("font_size", 14)
-	tag.add_theme_color_override("font_color", color.darkened(0.15) if ok else UiTheme.TEXT_DIM)
+	tag.add_theme_color_override("font_color", UiTheme.INK if ok else UiTheme.OFF_TEXT)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(tag)
 	return button
@@ -590,7 +631,7 @@ static func explain_label(text: String, color: Color = UiTheme.TEXT) -> Label:
 ## SABİT BOY (0.0.260): sekmeler ve yasa sayfaları arasında pencere boyu
 ## değişmez. Boy, en büyük sayfaya göre bir kez ölçülür (FIXED_SIZE) ve
 ## ekrandan büyükse ekrana sığdırılır; içerik ondan büyükse pencere büyür.
-const FIXED_SIZE := Vector2(676, 525)
+const FIXED_SIZE := Vector2(940, 600)
 var fixed_size := FIXED_SIZE
 
 func _place() -> void:

@@ -16,21 +16,16 @@ const DIAL_R := 34.0
 const BAND := 10.0
 const NEEDLE := 30.0
 
-const CARD := Color("FFFAF0")
-const LINE := Color("E3D5B0")
-const LIP := Color("C9B689")
-const LOW := Color("EF9A8F")
-const MID := Color("E3D5B0")
-const HIGH := Color("8FD3A8")
-const INK := Color("2D2A26")
-const MUTED := Color("7A7166")
-const TONE_LOW := Color("D93636")
-const TONE_MID := Color("1F6E70")
-const TONE_HIGH := Color("1F8A4C")
-const UP := Color("1F8A4C")
-const UP_LIP := Color("14603A")
-const DOWN := Color("D93636")
-const DOWN_LIP := Color("A12424")
+## Konsept A: düz açık mavi satır, gri iz üstünde renkli yay, lacivert ibre.
+const CARD := Color("F1F7FF")
+const TRACK := Color("E2EBF8")
+const INK := Color("1D2B4F")
+const MUTED := Color("6F7FA3")
+const TONE_LOW := Color("FF5D5D")
+const TONE_MID := Color("FF5D8F")
+const TONE_HIGH := Color("21B36B")
+const UP := Color("21B36B")
+const DOWN := Color("FF5D5D")
 
 var shown := 50.0:
 	set(v):
@@ -71,53 +66,43 @@ static func tone(v: float) -> Color:
 	return TONE_LOW if v < 45.0 else (TONE_HIGH if v > 55.0 else TONE_MID)
 
 func _draw() -> void:
-	# Kart: 1,5 px iç çizgi, altta 3 px dudak.
 	var card := StyleBoxFlat.new()
 	card.bg_color = CARD
-	card.set_corner_radius_all(11)
-	card.border_color = LINE
-	card.set_border_width_all(2)
+	card.set_corner_radius_all(14)
 	card.anti_aliasing = true
-	var lip := card.duplicate() as StyleBoxFlat
-	lip.bg_color = LIP
-	lip.border_color = LIP
-	draw_style_box(lip, Rect2(0, 3, size.x, H - 3))
-	draw_style_box(card, Rect2(0, 0, size.x, H - 3))
-
-	var top := (H - 3.0 - DIAL_H) * 0.5
-	var c := Vector2(PAD_X + 44.0, top + 44.0)
-	_band(c, 0.0, 0.4, LOW)
-	_band(c, 0.4, 0.6, MID)
-	_band(c, 0.6, 1.0, HIGH)
-	draw_arc(c, DIAL_R, PI + 0.495 * PI, PI + 0.505 * PI, 4, INK, 12.0, true)
-	var v := clampf(shown, -4.0, 104.0)
+	draw_style_box(card, Rect2(0, 0, size.x, H))
+	var top := (H - 46.0) * 0.5
+	var c := Vector2(PAD_X + 42.0, top + 42.0)
+	var r := 34.0
+	var v := clampf(shown, 0.0, 100.0)
+	var t := tone(v)
+	draw_arc(c, r, PI, TAU, 48, TRACK, 11.0, true)
+	draw_circle(c + Vector2(-r, 0), 5.5, TRACK, true, -1.0, true)
+	draw_circle(c + Vector2(r, 0), 5.5, TRACK, true, -1.0, true)
 	var a := PI + v / 100.0 * PI
+	if v > 0.5:
+		draw_arc(c, r, PI, a, 48, t, 11.0, true)
+		draw_circle(c + Vector2(-r, 0), 5.5, t, true, -1.0, true)
+		draw_circle(c + Vector2(cos(a), sin(a)) * r, 5.5, t, true, -1.0, true)
 	var tip := c + Vector2(cos(a), sin(a)) * NEEDLE
-	_needle(c + Vector2(0, 1.5), tip + Vector2(0, 1.5), 4.0, Color(0, 0, 0, 0.2))
-	_needle(c, tip, 3.6, INK)
-	var t := tone(clampf(shown, 0.0, 100.0))
-	draw_circle(c, 6.5 + 1.0, CARD, true, -1.0, true)
-	draw_circle(c, 6.5 - 1.0, t, true, -1.0, true)
-
-	# Yazılar: etiket, yüzde ve değişim etiketi (kadranın sağında, dikeyde ortalı).
-	var x := PAD_X + DIAL_W + 10.0
+	_needle(c, tip, 4.0, INK)
+	draw_circle(c, 5.0, INK, true, -1.0, true)
+	# Yazılar: kalp + ONAY, altında büyük yüzde ve değişim etiketi.
+	var x := PAD_X + 84.0 + 12.0
 	var label_font := UiTheme.body_black()
 	var value_font := UiTheme.mono(true)
-	var label_size := 9
-	var value_size := 24
-	var block_h := 9.0 + 4.0 + 24.0
-	var y0 := (H - 3.0 - block_h) * 0.5
-	_spaced(label_font, Vector2(x, y0 + label_font.get_ascent(label_size)), L.t("HÜKÜMET ONAYI"), label_size, 0.7, MUTED)
+	var label_size := 12
+	var value_size := 28
+	var y0 := (H - 12.0 - 30.0) * 0.5
+	UiIcons.draw(self, "heart", Rect2(x, y0, 14, 14), MUTED)
+	draw_string(label_font, Vector2(x + 19.0, y0 + label_font.get_ascent(label_size) - 1.0), L.t("ONAY"), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, MUTED)
 	var text := L.t("%%%s") % str(int(roundf(clampf(_target if _target >= 0.0 else shown, 0.0, 100.0))))
-	var vy := y0 + 9.0 + 4.0 + value_font.get_ascent(value_size) * 0.92
-	draw_string(value_font, Vector2(x, vy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, value_size, t)
+	var vy := y0 + 14.0 + value_font.get_ascent(value_size) * 0.86
+	draw_string(value_font, Vector2(x, vy), text, HORIZONTAL_ALIGNMENT_LEFT, -1, value_size, INK)
 	var step := int(roundf(absf(_delta)))
 	if step > 0:
 		var w := value_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, value_size).x
-		_chip(Vector2(x + w + 6.0, vy - value_font.get_ascent(value_size) * 0.5), _delta > 0.0, step)
-
-func _band(c: Vector2, p0: float, p1: float, color: Color) -> void:
-	draw_arc(c, DIAL_R, PI + p0 * PI, PI + p1 * PI, 24, color, BAND, true)
+		_chip(Vector2(x + w + 6.0, vy - value_font.get_ascent(value_size) * 0.4), _delta > 0.0, step)
 
 func _needle(from: Vector2, to: Vector2, width: float, color: Color) -> void:
 	draw_line(from, to, color, width, true)
@@ -145,8 +130,6 @@ func _chip(mid_left: Vector2, up: bool, step: int) -> void:
 	var box := StyleBoxFlat.new()
 	box.set_corner_radius_all(6)
 	box.anti_aliasing = true
-	box.bg_color = UP_LIP if up else DOWN_LIP
-	draw_style_box(box, Rect2(r.position + Vector2(0, 2), r.size))
 	box.bg_color = UP if up else DOWN
 	draw_style_box(box, r)
 	var tx := r.position.x + 5.0

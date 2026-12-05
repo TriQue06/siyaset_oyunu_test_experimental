@@ -1,77 +1,86 @@
 class_name UiTheme
 extends RefCounted
-## ARAYÜZÜN TEK KAYNAĞI (0.0.266 · MASA OYUNU, HTML konseptiyle birebir).
+## ARAYÜZÜN TEK KAYNAĞI (0.0.381 · KONSEPT A "ŞEKER", konseptler/arayuz_2d_konseptleri_2.html).
 ##
 ## Renk, yazı boyutu, boşluk, kenar kalınlığı: hepsi burada. Hiçbir ekran kendi
 ## rengini ya da punto değerini uydurmaz; hepsi buradan okur. Tarzı değiştirmek
 ## için TEK dosya düzenlenir.
 ##
-## TARZ: yeşil çuha masa üstünde kalın karton oyun tahtası. Paneller krem
-## karton (altında karton kalınlığı), düğmeler tombul ve altlarında koyu bir
-## "kalınlık" şeridi; basınca gömülür. Bant ve masa ahşap. Başlıklar Siyaset
-## Display (Lilita One + Türkçe harfler), gövde Nunito. Her yüzey vektör
-## (BoardBox / StyleBoxFlat). Ölçüler konseptin 1920 px'lik HTML'inden: d(px).
+## TARZ: tamamen düz (2D). Gök mavisi zemin, beyaz yuvarlak paneller, açık
+## mavi satırlar, lacivert mürekkep; düğmeler tombul ve altlarında düz, yarı
+## saydam lacivert gölge şeridi. Ahşap, çuha, kabartma, parlama yok. Yazı
+## Baloo 2. Ölçüler konseptte 1280x720 = tasarım birimi; eski d(px) çağrıları
+## 1920 px'lik eski konsepte göredir.
 
 # --- RENKLER ---------------------------------------------------------------
 ## Ekran zemini: yeşil çuha masa.
-const BG := Color("1D5A3D")
-const FELT_LIGHT := Color("2E7A55")
-const FELT_DARK := Color("0F3524")
+const BG := Color("CFE9FF")
+const FELT_LIGHT := Color("CFE9FF")
+const FELT_DARK := Color("CFE9FF")
 ## Mürekkep: koyu yazı, dış çizgi, koyu yazı zemini.
-const INK := Color("2D2A26")
+const INK := Color("1D2B4F")
 ## Karton: panel dolgusu ve tonları.
-const PANEL := Color("F7EED8")
+const PANEL := Color("FFFFFF")
 ## Pasif sekme / ikincil düğme / çip zemini.
-const PANEL_LIGHT := Color("E3D5B0")
+const PANEL_LIGHT := Color("E8F0FB")
 ## Panel içindeki kart/satır zemini.
-const PANEL_DARK := Color("FFFAF0")
+const PANEL_DARK := Color("F1F7FF")
 ## Oyuk (ilerleme çubuğu zemini, yazı kutusu).
-const SLOT := Color("EADFC4")
+const SLOT := Color("E2EBF8")
 ## Karton kalınlığı (panellerin altındaki kenar).
-const EDGE := Color("B79A68")
-const EDGE_DARK := Color("8F744A")
+const EDGE := Color("C9D6EA")
+const EDGE_DARK := Color("9FB0CC")
 ## Panel çerçevesi (çift ince çizgi).
-const TEAL := Color("1F6E70")
-const TEAL_DARK := Color("16575A")
-const TEAL_DEEP := Color("0D3A3C")
+const TEAL := Color("1D2B4F")
+const TEAL_DARK := Color("16223F")
+const TEAL_DEEP := Color("0F1830")
 ## İç kartların kalınlığı.
-const CARD_LIP := Color("C9B689")
+const CARD_LIP := Color("D8E3F3")
 ## Ahşap üstündeki yazının gölgesi.
-const WOOD_SHADOW := Color("6A3B18")
+const WOOD_SHADOW := Color("00000000")
 ## Kasa yeşili.
-const MONEY := Color("1F8A4C")
+const MONEY := Color("1FAE64")
 ## Kriz kırmızısı.
-const CRISIS := Color("C42B2B")
-const CRISIS_DARK := Color("7F1B1B")
+const CRISIS := Color("F04B55")
+const CRISIS_DARK := Color("B3262F")
 ## Ahşap (üst bant, alt masa).
-const WOOD := Color("A8693A")
-const WOOD_LIGHT := Color("C88A4D")
-const WOOD_DARK := Color("8A5129")
-const WOOD_TEXT := Color("FFF6E0")
-const WOOD_TEXT_MUTED := Color("FFE3A8")
+const WOOD := Color("CFE9FF")
+const WOOD_LIGHT := Color("CFE9FF")
+const WOOD_DARK := Color("CFE9FF")
+const WOOD_TEXT := Color("1D2B4F")
+const WOOD_TEXT_MUTED := Color("6F7FA3")
 
 ## Yazı (karton üstünde).
-const TEXT := Color("2D2A26")
-const TEXT_MUTED := Color("7A7166")
-const TEXT_MUTED2 := Color("6A6258")
+const TEXT := Color("1D2B4F")
+const TEXT_MUTED := Color("6F7FA3")
+const TEXT_MUTED2 := Color("5D6D92")
 ## Pasif sekme yazısı.
-const TAB_TEXT := Color("5D6B6B")
-const TEXT_DIM := Color("A39A8A")
-const TEXT_ON_GOLD := Color("4A3203")
+const TAB_TEXT := Color("6F7FA3")
+const TEXT_DIM := Color("A3B0C9")
+const TEXT_ON_GOLD := Color("5A3D00")
 ## Renkli düğme / koyu zemin üstündeki yazı.
 const ON_COLOR := Color("FFFFFF")
 ## Başlık ve vurgu yazısı (karton üstünde okunur).
-const HEAD := Color("1F6E70")
+const HEAD := Color("1D2B4F")
+## Panel bölüm başlığı (konsept .sh: küçük, soluk, büyük harf).
+const MUTED_HEAD := Color("6F7FA3")
+## Düğme altı düz gölge (konsept: 0 5px 0 rgba(29,43,79,.25)).
+const DROP := Color(0.114, 0.169, 0.31, 0.25)
+## Açık mavi satır / ikincil yüzey.
+const ROW := Color("F1F7FF")
+## Pasif düğme gövdesi ve yazısı.
+const OFF := Color("D6DEEA")
+const OFF_TEXT := Color("8A97B5")
 
 ## Vurgular (dolgular).
-const GOLD := Color("F2B632")
-const GOLD_DIM := Color("B58312")
-const GREEN := Color("2FA866")
-const GREEN_DARK := Color("1F8A4C")
-const RED := Color("D93636")
-const RED_DARK := Color("A12424")
-const BLUE := Color("2B6FD9")
-const PURPLE := Color("7B4FD6")
+const GOLD := Color("FFC53D")
+const GOLD_DIM := Color("E0A10F")
+const GREEN := Color("21B36B")
+const GREEN_DARK := Color("1A9A5A")
+const RED := Color("FF5D5D")
+const RED_DARK := Color("E04444")
+const BLUE := Color("4C8DFF")
+const PURPLE := Color("A46BFF")
 
 ## Anlam renkleri (puan, oy, uyarı).
 const POSITIVE := GREEN_DARK
@@ -82,9 +91,9 @@ const NEUTRAL := TEXT_MUTED
 ## Çerçeve çizgisi kalınlığı.
 const BORDER := 2
 ## Köşe yuvarlaklığı: panel / düğme / küçük parça.
-const RADIUS_PANEL := 16
-const RADIUS := 12
-const RADIUS_S := 8
+const RADIUS_PANEL := 26
+const RADIUS := 14
+const RADIUS_S := 10
 ## Karton kalınlığı: panel ve düğmelerin altındaki koyu şerit.
 const THICK_PANEL := 7
 const THICK := 6
@@ -147,22 +156,12 @@ static func fs(html_px: float) -> int:
 
 ## Panel başlığı: başlık yazısı, deniz yeşili, büyük harf.
 ## Başlık paneli ZORLA GENİŞLETMEZ: sığmazsa satır kaydırır.
-static func section_label(text: String, color: Color = HEAD) -> Label:
+static func section_label(text: String, color: Color = TEXT_MUTED) -> Label:
 	var label := Label.new()
 	label.text = text.to_upper()
 	label.add_theme_font_override("font", mono(true))
-	label.add_theme_font_size_override("font_size", fs(19))
-	label.add_theme_color_override("font_color", color)
-	# Konsept .sech: solda 14 px hardal nokta, altında koyu hardal gölge.
-	var dot := BoardBox.new()
-	dot.draw_fill = false
-	dot.dot_radius = d(7)
-	dot.dot_pos = Vector2(d(7), d(13))
-	dot.dot_color = GOLD
-	dot.dot_lip = d(2)
-	dot.dot_lip_color = GOLD_DIM
-	dot.content_margin_left = d(22)
-	label.add_theme_stylebox_override("normal", dot)
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", MUTED_HEAD if color.is_equal_approx(HEAD) else color)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = 1.0
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL

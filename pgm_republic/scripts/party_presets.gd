@@ -123,23 +123,25 @@ const USER_ICON_INDEX := -10
 const USER_ICON_PATH := "res://assets/ui/independent_user.svg"
 const INDEPENDENT_COLOR := Color("6E6A80")
 
-func get_icon_texture(index: int, target_pixel_size: int = 128) -> Texture2D:
+## display: logonun ekranda göründüğü boy (tasarım birimi). Verilmezse
+## target_pixel_size'ın 3/4'ü varsayılır. 0.0.386: yerleşik SVG logolar
+## ekranın gerçek piksel boyunda (1:1) ve mipmap'li çizilir (SvgRaster.crisp);
+## düzende boyları target_pixel_size kalır.
+func get_icon_texture(index: int, target_pixel_size: int = 128, display: float = -1.0) -> Texture2D:
+	if display <= 0.0:
+		display = target_pixel_size * 0.75
 	if index == USER_ICON_INDEX:
-		var user_key := "user_%d" % target_pixel_size
-		if not _texture_cache.has(user_key):
-			_texture_cache[user_key] = SvgRaster.load_texture(USER_ICON_PATH, target_pixel_size / ICON_NATIVE_SIZE)
-		return _texture_cache[user_key]
+		return SvgRaster.crisp_file(USER_ICON_PATH, target_pixel_size, display)
 	if index < 0 or index >= icon_paths.size():
 		return null
+	if icon_paths[index].get_extension().to_lower() == ICON_EXTENSION and not icon_paths[index].begins_with(ContentPacks.ICON_SCHEME):
+		return SvgRaster.crisp_file(icon_paths[index], target_pixel_size, display)
 	var key := "%d_%d" % [index, target_pixel_size]
 	if _texture_cache.has(key):
 		return _texture_cache[key]
-	var scale := target_pixel_size / ICON_NATIVE_SIZE
 	var tex: Texture2D = null
 	if icon_paths[index].begins_with(ContentPacks.ICON_SCHEME):
 		tex = _load_mod_icon(icon_paths[index], target_pixel_size)
-	elif icon_paths[index].get_extension().to_lower() == ICON_EXTENSION:
-		tex = SvgRaster.load_texture(icon_paths[index], scale)
 	else:
 		tex = _load_bitmap_icon(icon_paths[index])
 	if tex != null:
@@ -165,6 +167,7 @@ func _load_mod_icon(path: String, target_pixel_size: int) -> Texture2D:
 	var canvas := Image.create_empty(target_pixel_size, target_pixel_size, false, Image.FORMAT_RGBA8)
 	canvas.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()),
 		(Vector2i(target_pixel_size, target_pixel_size) - image.get_size()) / 2)
+	canvas.generate_mipmaps()
 	return ImageTexture.create_from_image(canvas)
 
 ## Mod ikonunun kareyi kaplama oranı (yerleşik Material ikonlarına yakın).
@@ -173,7 +176,10 @@ const MOD_ICON_FILL := 1.0
 ## Mod logosu (PNG): dosyadan okunur, boyutu kullanım yerinde sığdırılır.
 func _load_bitmap_icon(path: String) -> Texture2D:
 	var image := Image.load_from_file(path)
-	return ImageTexture.create_from_image(image) if image != null and not image.is_empty() else null
+	if image == null or image.is_empty():
+		return null
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 ## Kalıcı logo kimliği ("base:icon_05", "<mod>:<dosya>"): ayar paketleri ve
 ## kayıtlar indeks yerine bunu saklayabilir (mod sırası değişse de bozulmaz).

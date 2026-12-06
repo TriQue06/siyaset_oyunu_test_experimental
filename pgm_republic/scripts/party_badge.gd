@@ -58,9 +58,10 @@ static func build(party: Dictionary, size: Vector2, icon_pixel_size: int, is_sel
 	if party.has("icon_index"):
 		var icon := TextureRect.new()
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = PartyPresets.get_icon_texture(party["icon_index"], icon_pixel_size)
+		# 0.0.386: logo, rozetteki gerçek boyunda (kenar payları düşülmüş) çizilir.
+		icon.texture = PartyPresets.get_icon_texture(party["icon_index"], icon_pixel_size, size.y * 0.56)
 		icon.modulate = party.get("icon_color", Color.WHITE)
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.set_anchors_preset(Control.PRESET_FULL_RECT)

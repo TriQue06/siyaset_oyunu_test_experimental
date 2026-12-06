@@ -1085,18 +1085,17 @@ func _chip_button(text: String, icon_key: String) -> Button:
 	button.custom_minimum_size.y = 34
 	return button
 
-func _icon_texture(key: String, side: int, stroke: float) -> Texture2D:
+func _icon_texture(key: String, side: int, stroke: float, display: float = -1.0) -> Texture2D:
 	var cache_key := "%s@%d@%.1f" % [key, side, stroke]
 	if not _icon_cache.has(cache_key):
 		var svg := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffffff" stroke-width="%.1f" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % [stroke, String(ICON_PATHS.get(key, ""))]
-		var image := Image.new()
-		image.load_svg_from_string(svg, float(side) / 24.0)
-		_icon_cache[cache_key] = ImageTexture.create_from_image(image)
+		# 0.0.386: ekranın gerçek piksel boyunda (bkz. SvgRaster.crisp).
+		_icon_cache[cache_key] = SvgRaster.crisp("lobby:" + cache_key, svg, 24.0, side, side if display <= 0.0 else display)
 	return _icon_cache[cache_key]
 
 func _icon(key: String, side: int, color: Color, stroke: float) -> TextureRect:
 	var rect := TextureRect.new()
-	rect.texture = _icon_texture(key, side * 2, stroke)
+	rect.texture = _icon_texture(key, side * 2, stroke, side)
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rect.custom_minimum_size = Vector2(side, side)

@@ -117,9 +117,8 @@ static func knob_texture() -> Texture2D:
 	if _knob == null:
 		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26"><circle cx="13" cy="13" r="11" fill="#%s" stroke="#%s" stroke-width="3"/></svg>' % [
 			UiTheme.INK.to_html(false), UiTheme.PANEL.to_html(false)]
-		var image := Image.new()
-		image.load_svg_from_string(svg, 1.0)
-		_knob = ImageTexture.create_from_image(image)
+		# 0.0.386: ekranın gerçek piksel boyunda (keskin topuz).
+		_knob = SvgRaster.crisp("knob:%s" % UiTheme.INK.to_html(false), svg, 26.0, 26.0, 26.0)
 	return _knob
 ## Hedef/seçim halkası: içi boş, kalın renkli kenar.
 static func ring(color: Color, width: int = 3, radius: int = UiTheme.RADIUS) -> StyleBoxFlat:
@@ -147,13 +146,17 @@ static func skin_button(button: Button) -> void:
 ## HAMLE SİMGELERİ (assets/icons/actions/<ad>.svg, beyaz; yazı rengine boyanır).
 const ACTION_ICON_PATH := "res://assets/icons/actions/%s.svg"
 
-static func action_icon(icon_name: String) -> Texture2D:
+## display: simgenin düğmede göründüğü boy (icon_max_width). 0.0.386: ekranın
+## gerçek piksel boyunda (1:1) çizilir; düzende 48 px kalır.
+static func action_icon(icon_name: String, display: float = 24.0) -> Texture2D:
 	var path := ACTION_ICON_PATH % icon_name
-	return load(path) if icon_name != "" and ResourceLoader.exists(path) else null
+	if icon_name == "" or not FileAccess.file_exists(path):
+		return null
+	return SvgRaster.crisp_file(path, 48.0, display)
 
 ## Simge yazının üstünde, ortada (hamle ve oy düğmeleri).
 static func set_top_icon(button: Button, icon_name: String, size: int) -> void:
-	var tex := action_icon(icon_name)
+	var tex := action_icon(icon_name, size)
 	if tex == null:
 		return
 	button.icon = tex
@@ -167,7 +170,7 @@ static func set_top_icon(button: Button, icon_name: String, size: int) -> void:
 
 ## Simge yazının solunda (geniş düğmeler).
 static func set_side_icon(button: Button, icon_name: String, size: int) -> void:
-	var tex := action_icon(icon_name)
+	var tex := action_icon(icon_name, size)
 	if tex == null:
 		return
 	button.icon = tex

@@ -939,6 +939,7 @@ var _band_title: Label
 var _band_turn: PanelContainer
 var _band_turn_row: HBoxContainer
 var _band_turn_key := ""
+var _band_turn_time: Label
 
 var _band_period: Label
 var _band_half: Control
@@ -1107,6 +1108,10 @@ func _refresh_band_date() -> void:
 	_band_half.position = _band_period.position + Vector2(_band_period.size.x + 8.0, (_band_period.size.y - 11.0) * 0.5 + 1.0)
 	_band_half.tooltip_text = GameRules.period_label(mini(CardManager.round_number, GameRules.MAX_ROUNDS))
 	_band_half.queue_redraw()
+	var sub_key := "%s|%s|%s|%s" % [parts, next_election, TranslationServer.get_locale(), UiTheme.DARK]
+	if _band_sub.get_meta("key", "") == sub_key:
+		return
+	_band_sub.set_meta("key", sub_key)
 	for child in _band_sub.get_children():
 		_band_sub.remove_child(child)
 		child.queue_free()
@@ -1184,10 +1189,16 @@ func _refresh_band_turn() -> void:
 		return
 	var peer_id := CardManager.current_turn_peer_id()
 	var timer := "" if peer_id == -1 or CardManager.is_turn_blocked() else GameRules.format_seconds(CardManager.turn_seconds_left())
-	var key := "%d|%s|%s|%.0f" % [peer_id, timer, PartyManager.data_of(peer_id).get("name", ""), _band_turn.size.y]
+	# 0.0.385: süre her saniye değişir; hap baştan kurulmaz, sadece saat yazısı
+	# güncellenir (eskiden her saniye logo + etiketler yeniden yaratılıyordu).
+	var key := "%d|%s|%s|%.0f" % [peer_id, timer != "", PartyManager.data_of(peer_id).get("name", ""), _band_turn.size.y]
 	if key == _band_turn_key:
+		if _band_turn_time != null and is_instance_valid(_band_turn_time) and _band_turn_time.text != timer:
+			_band_turn_time.text = timer
+			_fit_band_turn.call_deferred()
 		return
 	_band_turn_key = key
+	_band_turn_time = null
 	for child in _band_turn_row.get_children():
 		_band_turn_row.remove_child(child)
 		child.queue_free()
@@ -1234,7 +1245,10 @@ func _refresh_band_turn() -> void:
 		var time := _avatar_label(timer, 14, UiTheme.INK)
 		time.add_theme_font_override("font", UiTheme.body_black())
 		time.clip_text = false
+		# Rakamlar eşit genişlikte: saniye akarken hap titremesin.
+		time.custom_minimum_size.x = UiTheme.body_black().get_string_size("00:00", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 1.0
 		clock.add_child(time)
+		_band_turn_time = time
 		_band_turn_row.add_child(clock)
 	_fit_band_turn.call_deferred()
 
@@ -1677,11 +1691,17 @@ func _refresh_score_table_now() -> void:
 func _on_side_tab(index: int) -> void:
 	if index == SIDE_TAB_SELECTED:
 		return  # "Seçili" bir il ya da partiye dokununca açılır
+	var changed := _side_tab != index
 	_side_tab = index
 	_hide_profile()
 	if _province_panel != null and _province_panel.embedded_mode:
 		_province_panel.hide()
 	_refresh_side_tabs()
+	# 0.0.386: yeni sekmenin içeriği yumuşakça belirir.
+	if changed:
+		for node in [government_vbox, _event_log]:
+			if node != null and node.visible:
+				UiMotion.fade_in(node, 0.18, 6.0)
 
 func _refresh_side_tabs() -> void:
 	if _side_tabs == null:
@@ -2342,7 +2362,9 @@ func _plaque_key(pid: int, width: float) -> Array:
 	return [width, multiplayer.get_unique_id(), TranslationServer.get_locale(),
 		party.get("name"), party.get("bg_color"), party.get("icon_index"), party.get("icon_color"),
 		PartyManager.is_independent(pid), members.duplicate(), people,
-		CardManager.current_turn_peer_id(), CardManager.last_seats.get(pid),
+		# Sıra bu partide mi (kimin sırası olduğu değil): sıra geçince yalnız
+		# eski ve yeni sahibin satırı yeniden kurulur (0.0.385).
+		not CardManager.turn_order.is_empty() and (members if not members.is_empty() else [pid]).has(CardManager.current_turn_peer_id()), CardManager.last_seats.get(pid),
 		CardManager.last_vote_shares.duplicate(), CardManager.populism_rounds_left(pid),
 		MultiplayerManager.away_mode,
 		GovernmentManager.has_government(), CardManager.is_government_party(pid),
@@ -2914,10 +2936,8 @@ func _update_turn_indicator() -> void:
 		turn_indicator.hide()
 		return
 	turn_indicator.hide()  # sıra artık masada ("SIRA SENDE · süre")
-	var party: Dictionary = PartyManager.data_of(peer_id)
+	# 0.0.385: gizli göstergeye her sırada logo (SVG) çizilmez.
 	_update_turn_indicator_text()
-	var badge := PartyBadge.build(party, turn_indicator_badge_slot.custom_minimum_size, BADGE_ICON_PIXEL_SIZE)
-	turn_indicator_badge_slot.add_child(badge)
 
 func _update_turn_indicator_text() -> void:
 	var peer_id := CardManager.current_turn_peer_id()
@@ -4303,7 +4323,16 @@ func _update_left_dock() -> void:
 	if _left_dock == null:
 		return
 	var showing := (_province_panel != null and _province_panel.embedded_mode and _province_panel.visible) or _profile_scroll != null
+	var was_showing := _left_dock.visible
 	_left_dock.visible = showing
+	# 0.0.386: il / parti kartı açılırken yumuşakça belirir; kapanınca alttaki
+	# sekme içeriği belirir.
+	if showing and not was_showing:
+		UiMotion.fade_in(_left_dock, 0.16)
+	elif was_showing and not showing:
+		for node in [government_vbox, _event_log]:
+			if node != null and node.visible:
+				UiMotion.fade_in(node, 0.16)
 	for node in [government_vbox, _event_log]:
 		if node != null:
 			node.visible = not showing
@@ -5000,8 +5029,12 @@ func _stats_label() -> Label:
 func _refresh_stats_chip() -> void:
 	if _stats_chip == null:
 		return
-	_stats_approval.text = str(int(roundf(CardManager.approval_value()))) if CardManager.has_approval() else "–"
-	_stats_treasury.text = str(int(roundf(CardManager.state_treasury())))
+	if CardManager.has_approval():
+		UiMotion.count_label(_stats_approval, CardManager.approval_value(), func(v: float) -> String: return str(int(roundf(v))))
+	else:
+		_stats_approval.remove_meta("count_value")
+		_stats_approval.text = "–"
+	UiMotion.count_label(_stats_treasury, CardManager.state_treasury(), func(v: float) -> String: return str(int(roundf(v))))
 	_stats_bar.queue_redraw()
 
 func _draw_stats_bar() -> void:
@@ -5318,6 +5351,10 @@ func _set_action_badge(button: Button, text: String, icon_name: String = "") -> 
 	badge.visible = text != ""
 	if text == "":
 		return
+	var badge_key := "%s|%s" % [text, icon_name]
+	if badge.get_meta("key", "") == badge_key:
+		return
+	badge.set_meta("key", badge_key)
 	var row := badge.get_node("Row") as HBoxContainer
 	for child in row.get_children():
 		row.remove_child(child)
@@ -5344,6 +5381,12 @@ func _sync_action_text(button: Button) -> void:
 	if box == null:
 		return
 	var ink := button.get_theme_color("font_disabled_color" if button.disabled else "font_color")
+	# 0.0.385: renk değişmediyse tema geçersiz kılmaları yeniden yazılmaz (her
+	# yazım yerleşim + yeniden çizim tetikliyordu; saniyede onlarca kez).
+	var sync_key := "%s|%d" % [ink.to_html(), box.get_child_count()]
+	if box.get_meta("ink_key", "") == sync_key:
+		return
+	box.set_meta("ink_key", sync_key)
 	for label in box.get_children():
 		if not label is Label:
 			continue
@@ -5377,7 +5420,8 @@ func _refresh_action_buttons() -> void:
 		return
 	var me := multiplayer.get_unique_id()
 	# "190 M": simge levhanın solunda (CoinIcon), yazıda tekrar etmez.
-	_funds_label.text = GameRules.amount(CardManager.funds_of(me))
+	# 0.0.386: kasa akarak değişir (UiMotion).
+	UiMotion.count_label(_funds_label, CardManager.funds_of(me), GameRules.amount)
 	_refresh_stats_chip()
 	# disabled kullanılmıyor: pasif butona dokununca neden olmadığı uyarı olarak çıksın.
 	if _aid_button != null:
@@ -6052,11 +6096,7 @@ static func _map_color_title(key: String) -> String:
 func _split_swatch(left: Color, right: Color) -> Texture2D:
 	# Konsept A .sw: iki küçük yuvarlak köşeli blok (7x9, arada 1 px).
 	var svg := "<svg xmlns='http://www.w3.org/2000/svg' width='15' height='9'><rect width='7' height='9' rx='2' fill='#%s'/><rect x='8' width='7' height='9' rx='2' fill='#%s'/></svg>" % [left.to_html(false), right.to_html(false)]
-	var image := Image.new()
-	image.load_svg_from_string(svg, 2.0)
-	var tex := ImageTexture.create_from_image(image)
-	tex.set_size_override(Vector2i(15, 9))
-	return tex
+	return SvgRaster.crisp("swatch:%s%s" % [left.to_html(false), right.to_html(false)], svg, 15.0, 15.0, 15.0)
 
 ## İşaret hapının simgesi: vekil noktası ya da teşkilat üçgeni.
 func _mark_icon(key: String) -> Texture2D:
@@ -6066,9 +6106,7 @@ func _mark_icon(key: String) -> Texture2D:
 		svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><circle cx="5" cy="5" r="3.4" fill="#ffffff" stroke="#1c1e21" stroke-width="1.6"/><circle cx="13" cy="5" r="3.4" fill="#ffffff" stroke="#1c1e21" stroke-width="1.6"/><circle cx="5" cy="13" r="3.4" fill="#ffffff" stroke="#1c1e21" stroke-width="1.6"/><circle cx="13" cy="13" r="3.4" fill="#ffffff" stroke="#1c1e21" stroke-width="1.6"/></svg>'
 	else:
 		svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18"><path d="M9 2 L16.5 15.5 L1.5 15.5 Z" fill="#ffffff" stroke="#1c1e21" stroke-width="1.8" stroke-linejoin="round"/></svg>'
-	var image := Image.new()
-	image.load_svg_from_string(svg, float(side) / 18.0)
-	return ImageTexture.create_from_image(image)
+	return SvgRaster.crisp("mark:%s@%d" % [key, side], svg, 18.0, side, side)
 
 ## Simge + yazı düğmenin ORTASINDA yan yana (Godot düğmesi simgeyi kenara
 ## yaslar). Renkleri _tint_icon_text verir.

@@ -687,10 +687,10 @@ func _build_icon_grid() -> void:
 		btn.custom_minimum_size = Vector2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE)
 		var icon := TextureRect.new()
 		icon.name = "Icon"
-		icon.texture = PartyPresets.get_icon_texture(i, GRID_ICON_PIXEL_SIZE)
+		icon.texture = PartyPresets.get_icon_texture(i, GRID_ICON_PIXEL_SIZE, ICON_BUTTON_SIZE * 0.56)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.position = Vector2(ICON_BUTTON_SIZE * 0.22, ICON_BUTTON_SIZE * 0.19)
 		icon.size = Vector2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE) * 0.56

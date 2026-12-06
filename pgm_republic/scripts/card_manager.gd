@@ -2612,6 +2612,8 @@ const OLD_CARD_TYPES := {"mana_bonusu": "bagis_kampanyasi", "mana_bonusu_guclu":
 ## 0.0.356: teşkilat bonusu ve yerel örgütlenme kartları kaldırıldı.
 const REMOVED_CARD_TYPES := ["bonus_kart", "teskilat_bonusu", "yerel_orgutlenme", "parti_engeli"]
 const PLAYER_HIDDEN_LOG_KINDS := ["bagis_kampanyasi"]
+## Olaylar konsola da yazılsın mı (yalnız geliştirme / test sürümünde).
+var log_to_console := OS.is_debug_build()
 
 ## fx: haritadaki hamle animasyonunun ayrıntısı (yatırım kademesi, teşkilat
 ## seviyesi, birden çok il...); logdaki odak düğmesi aynı animasyonu oynatır.
@@ -2619,7 +2621,10 @@ func log_event(text: String, peer_id: int = -1, province: String = "", kind: Str
 	if text.strip_edges() == "":
 		return
 	# ANA (geliştirici) LOG: her şey konsola ve indirilebilir oyun günlüğüne yazılır.
-	print("[LOG r%d] %s" % [round_number, text])
+	# 0.0.385: yayın sürümünde konsola yazılmaz (her olayda dosya günlüğüne
+	# yazmak hamle anında takılma yapıyordu); full_log yine tutulur.
+	if log_to_console:
+		print("[LOG r%d] %s" % [round_number, text])
 	full_log.append("[%s] %s" % [GameRules.period_label(maxi(1, round_number)), text])
 	# Oyuncu logunda gereksiz olanlar (bağış kampanyası) gösterilmez.
 	if kind in PLAYER_HIDDEN_LOG_KINDS:

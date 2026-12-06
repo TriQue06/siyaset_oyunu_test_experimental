@@ -52,25 +52,19 @@ const PATHS := {
 	"pin": "<path d='M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z'/><circle cx='12' cy='9.5' r='2.5'/>",
 }
 
-static var _cache: Dictionary = {}
-
 static func svg(icon_name: String, stroke := STROKE) -> String:
 	return "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#ffffff' stroke-width='%.2f' stroke-linecap='round' stroke-linejoin='round'>%s</svg>" % [stroke, String(PATHS.get(icon_name, ""))]
 
-## Beyaz simge dokusu, px piksel kare (önbellekli).
+## Beyaz simge dokusu; düzende px piksel kare (önbellekli). px, simgenin
+## gösterildiği boyun iki katıdır (rect(): px = 2 x boy). 0.0.386: doku
+## ekranın gerçek piksel boyunda (1:1) ve mipmap'li rasterleşir, pencere
+## boyu değişince yeniden çizilir (bkz. SvgRaster.crisp).
 static func texture(icon_name: String, px: int, stroke := STROKE) -> Texture2D:
 	px = clampi(px, 6, 512)
-	var key := "%s@%d@%.2f" % [icon_name, px, stroke]
-	if _cache.has(key):
-		return _cache[key]
 	if not PATHS.has(icon_name):
 		push_warning("UiIcons: simge yok: %s" % icon_name)
 		return null
-	var image := Image.new()
-	image.load_svg_from_string(svg(icon_name, stroke), float(px) / 24.0)
-	var tex := ImageTexture.create_from_image(image)
-	_cache[key] = tex
-	return tex
+	return SvgRaster.crisp("ui:%s@%d@%.2f" % [icon_name, px, stroke], svg(icon_name, stroke), 24.0, float(px), float(px) * 0.5)
 
 ## Hazır TextureRect: size tasarım birimi; ekran ölçeği 2'ye kadar keskin.
 static func rect(icon_name: String, size: float, color: Color = UiTheme.INK, stroke := STROKE) -> TextureRect:

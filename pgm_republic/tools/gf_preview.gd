@@ -189,9 +189,9 @@ func _font(f: Font) -> String:
 func _tex(t: Texture2D) -> String:
 	if t.resource_path != "":
 		return t.resource_path.get_file()
-	for key in UiIcons._cache:
-		if UiIcons._cache[key] == t:
-			return "ui:" + str(key)
+	for key in SvgRaster._live:
+		if SvgRaster._live[key]["tex"] == t:
+			return str(key)
 	return "?%dx%d" % [t.get_width(), t.get_height()]
 
 func _sb(sb: StyleBox) -> Dictionary:

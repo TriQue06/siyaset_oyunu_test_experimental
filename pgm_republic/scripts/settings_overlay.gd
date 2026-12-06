@@ -30,6 +30,7 @@ var _rows: Array[BoxContainer] = []
 var _nav_panel: PanelContainer
 var _content_margin: MarginContainer
 var _pause: Control
+var _pause_stack: Control
 var _quit_button: Button
 var _quit_armed := false
 
@@ -391,7 +392,10 @@ func open_menu() -> void:
 	_status.text = L.t("Çevrim dışı · Oyun duraklatıldı") if MultiplayerManager.offline_mode and in_game else L.t("Çevrim içi · Oyun devam ediyor") if in_game else L.t("PGM: REPUBLIC")
 	_select_category("game")
 	_pause.hide()
+	var was_open := panel.visible
 	panel.show()
+	if not was_open:
+		UiMotion.pop_in(panel, 0.95, 0.24)
 	# Ayarlar ekranında sağ üstte hiçbir düğme olmaz (0.0.321).
 	open_settings_button.hide()
 	_sync_pause()
@@ -434,6 +438,7 @@ func _build_pause_menu() -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 22)
 	center.add_child(stack)
+	_pause_stack = stack
 	stack.add_child(_pause_button("GERİ DÖN", UiTheme.GOLD, close_menu))
 	stack.add_child(_pause_button("AYARLAR", UiTheme.TEAL, open_menu))
 	_quit_button = _pause_button("OYUNDAN ÇIK", UiTheme.RED, _on_quit_pressed)
@@ -459,7 +464,12 @@ func open_pause() -> void:
 	_quit_armed = false
 	_quit_button.text = L.t("OYUNDAN ÇIK")
 	panel.hide()
+	var was_paused := _pause.visible
 	_pause.show()
+	if not was_paused:
+		# 0.0.386: karartma belirir, düğmeler yaylanarak gelir.
+		UiMotion.fade_in(_pause, 0.14)
+		UiMotion.pop_in(_pause_stack, 0.9, 0.3)
 	open_settings_button.show()
 	_sync_pause()
 

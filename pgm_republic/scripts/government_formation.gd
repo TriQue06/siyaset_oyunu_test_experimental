@@ -791,10 +791,8 @@ func _icon(key: String, side: int, color: Color, stroke: float) -> TextureRect:
 	var cache_key := "%s@%d@%.1f" % [key, side, stroke]
 	if not _icon_cache.has(cache_key):
 		var svg := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#ffffff" stroke-width="%.1f" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % [stroke, String(ICON_PATHS.get(key, ""))]
-		var image := Image.new()
-		image.load_svg_from_string(svg, float(side) * 2.0 / 24.0)
-		image.generate_mipmaps()
-		_icon_cache[cache_key] = ImageTexture.create_from_image(image)
+		# 0.0.386: ekranın gerçek piksel boyunda (bkz. SvgRaster.crisp).
+		_icon_cache[cache_key] = SvgRaster.crisp("%s:%s" % [get_script().resource_path.get_file(), cache_key], svg, 24.0, side * 2.0, side)
 	var rect := TextureRect.new()
 	rect.texture = _icon_cache[cache_key]
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

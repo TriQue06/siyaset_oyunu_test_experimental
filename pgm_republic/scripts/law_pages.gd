@@ -120,7 +120,6 @@ func _kv_voter(effect: float) -> void:
 	var row := _kv(L.t("Seçmen"), "", UiTheme.TEXT, "people")
 	var face := UiIcons.rect("meh" if is_zero_approx(effect) else ("smile" if effect > 0.0 else "frown"), 20.0, EconomyPanel.voter_color(effect))
 	face.mouse_filter = Control.MOUSE_FILTER_PASS
-	face.tooltip_text = EconomyPanel.voter_word(effect)
 	row.add_child(face)
 
 ## Özetin dibi: gereken oy, varsa engel nedeni ve MECLİSE SUN.
@@ -140,7 +139,6 @@ func _footer(needed: String, reason: String, action: Callable) -> void:
 	button.icon = UiIcons.texture("parl", 40, 2.6)
 	button.add_theme_constant_override("icon_max_width", 20)
 	button.add_theme_constant_override("h_separation", 8)
-	button.tooltip_text = reason
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(0, 50)
 	button.add_theme_font_override("font", UiTheme.mono(true))

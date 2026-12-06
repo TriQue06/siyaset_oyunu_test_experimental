@@ -924,7 +924,6 @@ func _build_minis() -> void:
 	plate.add_theme_stylebox_override("panel", UiSkin.board())
 	plate.position = Vector2(1000, 672)
 	plate.size = Vector2(420, 84)
-	plate.tooltip_text = L.t("Ekranlar %d saniyede bir kendiliğinden değişir. Tıkla ya da ok tuşlarıyla geç.") % int(SWITCH_SECONDS)
 	_canvas.add_child(plate)
 	for i in 2:
 		var mini := MiniScreen.new()
@@ -933,7 +932,6 @@ func _build_minis() -> void:
 		mini.source = self
 		mini.position = Vector2(1014 + i * 198, 676)
 		mini.size = Vector2(188, 76)
-		mini.tooltip_text = L.t("Milletvekili ekranına geç") if i == 0 else L.t("Başkanlık ekranına geç")
 		mini.pressed.connect(_go_page)
 		_canvas.add_child(mini)
 		_minis.append(mini)

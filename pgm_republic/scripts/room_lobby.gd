@@ -218,7 +218,6 @@ func _build_country() -> Control:
 	map_seed_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_seed_edit.add_theme_font_override("font", UiTheme.mono(true))
 	map_seed_edit.add_theme_font_size_override("font_size", 15)
-	map_seed_edit.tooltip_text = L.t("Aynı tohum her zaman aynı ülkeyi üretir. Boş bırakırsan her oyunda rastgele.")
 	map_seed_edit.text_submitted.connect(func(text: String): MultiplayerManager.set_map_seed(text))
 	map_seed_edit.focus_exited.connect(func(): MultiplayerManager.set_map_seed(map_seed_edit.text))
 	bar.add_child(map_seed_edit)

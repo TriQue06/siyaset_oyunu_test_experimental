@@ -279,10 +279,6 @@ func _ware(card_type: String, pos: Vector2, size_px: Vector2, tilt: float, sold:
 	var card := CollectorCard.make(card_type, size_px)
 	card.pivot_offset = size_px * Vector2(0.5, 1.0)
 	group.add_child(card)
-	if CardPresets.PACKS.has(card_type):
-		group.tooltip_text = CardPresets.pack_details(card_type)
-	else:
-		group.tooltip_text = CardPresets.card_title(card_type) + "\n" + CardPresets.card_description(card_type).split(char(10))[0]
 	# Fiyat / durum etiketi kartın altına asılı.
 	var tag := PanelContainer.new()
 	# Konsept A .pr: beyaz etiket (r7), lacivert kalın yazı.
@@ -398,7 +394,6 @@ func _refresh() -> void:
 			style.border_color = UiTheme.EDGE
 			style.set_border_width_all(int(maxf(1.0, _px(2))))
 		slot.add_theme_stylebox_override("panel", style)
-		slot.tooltip_text = L.t("Paket yeri") if is_pack_slot else L.t("Kart yeri")
 		k += 1
 	var cards_full := hand >= CardManager.MAX_HAND_SIZE
 	var packs_full := packs >= CardManager.MAX_PACKS

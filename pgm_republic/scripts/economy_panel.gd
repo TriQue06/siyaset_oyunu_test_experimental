@@ -139,11 +139,9 @@ func _make_treasury_row() -> Control:
 	# Konsept A .bfoot: yenile simgesi + tur sonu geliri · seçmen yüzü · döngü pulları.
 	var refresh_icon := UiIcons.rect("refresh", 14.0, UiTheme.GREEN)
 	refresh_icon.mouse_filter = Control.MOUSE_FILTER_PASS
-	refresh_icon.tooltip_text = L.t("tur sonu")
 	bottom.add_child(refresh_icon)
 	_income_label = UiTheme.mono_label("", 12, UiTheme.GREEN, true)
 	_income_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	_income_label.tooltip_text = L.t("tur sonu")
 	bottom.add_child(_income_label)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -163,7 +161,6 @@ func _make_treasury_row() -> Control:
 	_pips = CyclePips.new()
 	_pips.custom_minimum_size = Vector2(44, 10)
 	_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_pips.tooltip_text = L.t("Seçim döngüsünde kaçıncı tur: seçime yaklaştıkça vergi seçmene daha çok yansır.")
 	_pips.mouse_filter = Control.MOUSE_FILTER_PASS
 	bottom.add_child(_pips)
 	_tiles["treasury"] = {"panel": panel, "style": style, "value": value}
@@ -200,7 +197,6 @@ func refresh() -> void:
 	_tax_effect.add_theme_color_override("font_color", effect[1])
 	_tax_face.texture = UiIcons.texture("meh" if is_zero_approx(turn_effect) else ("smile" if turn_effect > 0.0 else "frown"), 32)
 	_tax_face.self_modulate = voter_color(turn_effect)
-	_tax_face.tooltip_text = L.t("seçmene") + " " + _tax_effect.text
 	_pips.total = maxi(1, GameRules.ELECTION_INTERVAL)
 	_pips.filled = CardManager.tax_cycle_mult()
 	_pips.custom_minimum_size.x = 11.0 * _pips.total
@@ -268,7 +264,6 @@ func _share_row(pid: int, left: float, full: float, share: float, mine: bool) ->
 	color.a = 1.0
 	var holder := PanelContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
-	holder.tooltip_text = "%s%s: %s / %s" % [String(data.get("name", "?")), L.t(" (PAYIN)") if mine else "", GameRules.amount(left), GameRules.amount(full)]
 	var style := StyleBoxFlat.new()
 	style.bg_color = UiTheme.SLOT if mine else Color(0, 0, 0, 0)
 	style.set_corner_radius_all(6)
@@ -592,7 +587,6 @@ static func _policy_card(me: int, level: int, current: int, selected: int, on_se
 	box.add_child(name)
 	var money := UiTheme.mono_label("+" + GameRules.amount(CardManager.expected_revenue(level)), 26, UiTheme.INK, true)
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	money.tooltip_text = L.t("/ dönem")
 	box.add_child(money)
 	# Seçmene etkisi: yüz + ok çipi (kelime ipucunda).
 	var effect := CardManager.tax_turn_effect(level)
@@ -606,7 +600,6 @@ static func _policy_card(me: int, level: int, current: int, selected: int, on_se
 	chip.add_theme_stylebox_override("panel", chip_box)
 	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	chip.mouse_filter = Control.MOUSE_FILTER_PASS
-	chip.tooltip_text = L.t("Seçmene %s") % voter_word(effect)
 	var chip_row := HBoxContainer.new()
 	chip_row.add_theme_constant_override("separation", 6)
 	chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE

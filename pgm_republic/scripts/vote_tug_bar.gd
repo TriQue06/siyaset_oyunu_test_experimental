@@ -84,7 +84,6 @@ func refresh() -> void:
 		text = L.t("HAYIR önde · +%d") % -lead
 	else:
 		text = L.t("berabere · %d – %d") % [_yes, _no]
-	_status.tooltip_text = text
 	_set_count("yes", _yes)
 	_set_count("abstain", _abstain)
 	_set_count("no", _no)

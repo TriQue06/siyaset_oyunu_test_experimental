@@ -241,7 +241,6 @@ func _build_parties() -> Control:
 	own_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	own.add_child(own_label)
 	_own_pawns = GroupPawns.new()
-	_own_pawns.tooltip_text = " "
 	own.add_child(_own_pawns)
 	var own_gap := Control.new()
 	own_gap.custom_minimum_size.x = 144
@@ -846,7 +845,6 @@ class GroupPawns extends Control:
 	func _init() -> void:
 		custom_minimum_size = Vector2(SLOT * VoterGroups.GROUP_IDS.size(), HEIGHT)
 		mouse_filter = Control.MOUSE_FILTER_PASS
-		tooltip_text = " "
 
 	static func shares(values: Dictionary) -> Dictionary:
 		var sum := 0.0
@@ -875,11 +873,3 @@ class GroupPawns extends Control:
 			var color := VoterGroups.color(group)
 			draw_circle(center + Vector2(0, 1.2), radius, color.darkened(0.35), true, -1.0, true)
 			draw_circle(center, radius, color, true, -1.0, true)
-
-	func _get_tooltip(at_position: Vector2) -> String:
-		var index := clampi(int(at_position.x / SLOT), 0, VoterGroups.GROUP_IDS.size() - 1)
-		var group: String = VoterGroups.GROUP_IDS[index]
-		var text := "%s: %s" % [VoterGroups.title(group), VoterGroups.percent_text(float(shares(totals)[group]) * 100.0)]
-		if not mine.is_empty():
-			text += "\n" + L.t("Sizin tabanınızda: %s") % VoterGroups.percent_text(float(shares(mine)[group]) * 100.0)
-		return text

@@ -435,10 +435,6 @@ func _actions(index: int, file: Dictionary, owner: int, me: int) -> Control:
 		row.add_theme_constant_override("separation", 8)
 		var send := _button(L.t("ÇIKAR") if owner == head else L.t("GÖNDER"), Color("4C8DFF"))
 		send.disabled = not CardManager.can_send_cabinet_file(peer, index)
-		if send.disabled:
-			send.tooltip_text = L.t("Devlet hazinesi bu dosyaya yetmiyor.")
-		elif owner != head:
-			send.tooltip_text = L.t("Dosya %s önüne gider; onay ya da ret kararını o verir.") % head_title()
 		send.pressed.connect(func(): CardManager.draft_cabinet_file(index, true))
 		row.add_child(send)
 		var keep := _button(L.t("MASADA BIRAK"), UiTheme.SLOT)
@@ -450,8 +446,6 @@ func _actions(index: int, file: Dictionary, owner: int, me: int) -> Control:
 		row.add_theme_constant_override("separation", 8)
 		var ok := _button(L.t("ONAYLA"), UiTheme.GREEN)
 		ok.disabled = not CardManager.can_approve_cabinet_file(peer, index)
-		if ok.disabled:
-			ok.tooltip_text = L.t("Devlet hazinesi bu dosyaya yetmiyor.")
 		ok.pressed.connect(func(): CardManager.judge_cabinet_file(index, true))
 		row.add_child(ok)
 		var no := _button(L.t("REDDET"), UiTheme.RED)

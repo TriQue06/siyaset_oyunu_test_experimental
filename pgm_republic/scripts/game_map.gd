@@ -5,7 +5,6 @@ extends Node
 signal map_changed
 
 const DEFAULT_SEED := 1950
-const BUCKET := CountryGenerator.SPACING * 1.5
 
 var data: Dictionary = {}
 var country: Dictionary = {}
@@ -15,7 +14,6 @@ var _seats: Dictionary = {}
 var _neighbors: Dictionary = {}
 var _centers: Dictionary = {}
 var _coastal: Dictionary = {}
-var _buckets: Dictionary = {}
 
 func _ready() -> void:
 	set_data(CountryGenerator.generate(DEFAULT_SEED))
@@ -37,7 +35,6 @@ func set_data(new_data: Dictionary, prepared: Dictionary = {}) -> void:
 		push_error("Desteklenmeyen harita verisi.")
 		return
 	data = new_data
-	_buckets.clear()
 	ids.clear()
 	_names.clear()
 	_seats.clear()
@@ -62,15 +59,6 @@ func _derive_country(full: Dictionary, prepared: Dictionary = {}) -> void:
 			list.append(ids[int(o)])
 		_neighbors[id] = list
 		_centers[id] = country["centers"][r]
-	var points: PackedVector2Array = country["points"]
-	var labels: PackedInt32Array = country["labels"]
-	for i in points.size():
-		if labels[i] < 0:
-			continue
-		var key := Vector2i(floori(points[i].x / BUCKET), floori(points[i].y / BUCKET))
-		if not _buckets.has(key):
-			_buckets[key] = []
-		(_buckets[key] as Array).append(i)
 
 func seed_value() -> int:
 	return int(data.get("seed", 0))
@@ -103,17 +91,16 @@ func map_size() -> Vector2:
 func province_at(point: Vector2) -> String:
 	return _country_province_at(point)
 
+## 0.0.387: iller köşeli çokgen; sorgu çizilen üçgenlerle birebir.
 func _country_province_at(point: Vector2) -> String:
-	var base := Vector2i(floori(point.x / BUCKET), floori(point.y / BUCKET))
-	var cell_tris: Dictionary = country["cell_tris"]
-	var labels: PackedInt32Array = country["labels"]
-	for dy in range(-1, 2):
-		for dx in range(-1, 2):
-			for i in _buckets.get(base + Vector2i(dx, dy), []):
-				var tris: PackedVector2Array = cell_tris.get(i, PackedVector2Array())
-				for k in range(0, tris.size(), 3):
-					if Geometry2D.point_is_inside_triangle(point, tris[k], tris[k + 1], tris[k + 2]):
-						return ids[labels[i]]
+	var boxes: Array = country["boxes"]
+	for r in ids.size():
+		if not (boxes[r] as Rect2).grow(0.01).has_point(point):
+			continue
+		var tris: PackedVector2Array = country["tris"][r]
+		for k in range(0, tris.size(), 3):
+			if Geometry2D.point_is_inside_triangle(point, tris[k], tris[k + 1], tris[k + 2]):
+				return ids[r]
 	return ""
 
 func electorate_counts() -> Dictionary:

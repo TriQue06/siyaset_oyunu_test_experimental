@@ -101,7 +101,6 @@ func _build_top() -> Control:
 	_vote_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_vote_button.add_theme_font_size_override("font_size", 15)
 	UiSkin.skin_color_button(_vote_button, UiTheme.GOLD)
-	_vote_button.tooltip_text = L.t("Protokol ekranını kapatıp meclis oylamasına geç; taslağın kaybolmaz.")
 	_vote_button.pressed.connect(func(): closed.emit())
 	_vote_button.visible = false
 	row.add_child(_vote_button)
@@ -554,7 +553,6 @@ func _party_row(pid: int) -> Control:
 		cancel.focus_mode = Control.FOCUS_NONE
 		cancel.custom_minimum_size = Vector2(88, 30)
 		cancel.add_theme_font_size_override("font_size", 13)
-		cancel.tooltip_text = L.t("Teklif bekliyor")
 		UiSkin.skin_color_button(cancel, UiTheme.GOLD_DIM)
 		cancel.pressed.connect(func(): CardManager.protocol_action("cancel", pid))
 		state_box.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -648,7 +646,6 @@ func _offer_card(owner: int, posts: Array) -> Control:
 	accept.focus_mode = Control.FOCUS_NONE
 	accept.custom_minimum_size = Vector2(96, 34)
 	accept.disabled = reason != ""
-	accept.tooltip_text = reason
 	UiSkin.skin_color_button(accept, UiTheme.GREEN_DARK)
 	accept.pressed.connect(func(): CardManager.protocol_action("accept", owner))
 	foot.add_child(accept)

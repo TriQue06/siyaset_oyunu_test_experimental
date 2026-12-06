@@ -12,9 +12,15 @@ extends RefCounted
 ##   - il: BU İLDE SEN (kadran) ve SON OLAYLAR; parti: kendi kartında parti işlemleri.
 ## Ölçüler HTML pikseli (1920 genişlik); UiTheme.d ile tasarım birimine çevrilir.
 
-const CARD_BG := Color("FFFAF0")
-const LINE := Color("E3D5B0")
-const MUTED2 := Color("9A9082")
+## 0.0.387: renkler temadan (koyu modda krem kart göze batıyordu).
+static func card_bg() -> Color:
+	return UiTheme.ROW
+
+static func card_line() -> Color:
+	return UiTheme.EDGE
+
+static func muted2() -> Color:
+	return UiTheme.TEXT_MUTED
 const MAX_EVENTS := 5
 
 static func d(px: float) -> float:
@@ -62,8 +68,6 @@ static func fill_province(box: VBoxContainer, province_id: String, on_close: Cal
 	elif PartyManager.parties.has(CardManager.party_of(me)):
 		box.add_child(_section(L.t("Bu ilde sen")))
 		box.add_child(_standing(province_id, me))
-	box.add_child(_section(L.t("Son olaylar")))
-	box.add_child(_events(province_id))
 
 ## Partiler: son seçim (çizgili) ve ildeki anket (dolu) aynı satırda.
 static func _province_ballot(province_id: String, me: int, results: Dictionary) -> Control:
@@ -89,7 +93,7 @@ static func _province_ballot(province_id: String, me: int, results: Dictionary) 
 	head.add_child(_fixed(_right(_lbl(L.t("SON SEÇİM"), 11, UiTheme.TEXT_MUTED, false, true)), d(70)))
 	head.add_child(_fixed(_right(_lbl(L.t("KESİN ANKET"), 11, UiTheme.TEXT_MUTED, false, true)), d(78)))
 	list.add_child(head)
-	list.add_child(_rule(LINE, 2.0))
+	list.add_child(_rule(card_line(), 2.0))
 	for i in ids.size():
 		var pid: int = ids[i]
 		var party: Dictionary = PartyManager.data_of(pid)
@@ -255,7 +259,7 @@ static func _party_ballot(pid: int, me: int, color: Color) -> Control:
 	var last_sub := L.t("henüz seçim yok")
 	if has_last:
 		last_sub = L.t("%d vekil · %d. parti") % [int(CardManager.last_seats.get(pid, 0)), _rank(CardManager.last_vote_shares, pid)]
-	duo.add_child(_ballot_box(L.t("SON SEÇİM"), L.pct(last_pct, 1) if has_last else "—", last_sub, UiTheme.TEXT if has_last else MUTED2, Color(0, 0, 0, 0)))
+	duo.add_child(_ballot_box(L.t("SON SEÇİM"), L.pct(last_pct, 1) if has_last else "—", last_sub, UiTheme.TEXT if has_last else muted2(), Color(0, 0, 0, 0)))
 	var poll := CardManager.my_poll(me)
 	var parties: Dictionary = poll.get("parties", {})
 	if parties.has(pid):
@@ -271,14 +275,14 @@ static func _party_ballot(pid: int, me: int, color: Color) -> Control:
 			(box.get_child(0) as VBoxContainer).add_child(delta)
 		duo.add_child(box)
 	else:
-		duo.add_child(_ballot_box(L.t("SON ANKET"), "—", L.t("bu dönem anket yok"), MUTED2, Color(0, 0, 0, 0)))
+		duo.add_child(_ballot_box(L.t("SON ANKET"), "—", L.t("bu dönem anket yok"), muted2(), Color(0, 0, 0, 0)))
 	return duo
 
 static func _ballot_box(caption: String, value: String, sub: String, value_color: Color, hot: Color) -> Control:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := UiSkin.card(CARD_BG if hot.a == 0.0 else CARD_BG.lerp(hot, 0.1), LINE if hot.a == 0.0 else CARD_BG.lerp(hot, 0.45),
+	var style := UiSkin.card(card_bg() if hot.a == 0.0 else card_bg().lerp(hot, 0.1), card_line() if hot.a == 0.0 else card_bg().lerp(hot, 0.45),
 		UiTheme.CARD_LIP if hot.a == 0.0 else UiTheme.CARD_LIP.lerp(hot, 0.45), 3.0)
 	style.set_content_margin_all(d(10))
 	panel.add_theme_stylebox_override("panel", style)
@@ -389,7 +393,7 @@ static func _chip_row(chips: Array) -> Control:
 	return margin
 
 static func _chip(text: String, color: Color) -> Label:
-	var label := _lbl(text, 13, UiTheme.ON_COLOR, true)
+	var label := _lbl(text, 13, UiSkin.text_on(color), true)
 	var style := BoardBox.new()
 	style.fill = color
 	style.set_radius(d(8))
@@ -417,7 +421,7 @@ static func _section(title: String, note: String = "") -> Control:
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(head)
 	if note != "":
-		var small := _lbl(note, 12, MUTED2, false, true)
+		var small := _lbl(note, 12, muted2(), false, true)
 		small.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(small)
 	return margin
@@ -425,7 +429,7 @@ static func _section(title: String, note: String = "") -> Control:
 static func _card() -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := UiSkin.card(CARD_BG, LINE, UiTheme.CARD_LIP, 4.0)
+	var style := UiSkin.card(card_bg(), card_line(), UiTheme.CARD_LIP, 4.0)
 	style.set_content_margin_all(d(12))
 	panel.add_theme_stylebox_override("panel", style)
 	return panel
@@ -462,7 +466,7 @@ static func _level_legend() -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", int(d(10)))
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var base := Color("8A7A62")
+	var base := UiTheme.EDGE_DARK
 	var items := [[L.t("Kemik (3)"), RingToken.shade(base, 2)], [L.t("Bağlı (2)"), RingToken.shade(base, 1)],
 		[L.t("Yeni (1)"), RingToken.shade(base, 0)]]
 	for item in items:
@@ -481,7 +485,7 @@ static func _level_legend() -> Control:
 
 static func _delta(value: float, decimals: int) -> Label:
 	var text := ("+" if value > 0.0 else ("−" if value < 0.0 else "±")) + String.num(absf(value), decimals).replace(".", ",")
-	var color := UiTheme.GREEN_DARK if value > 0.0 else (UiTheme.CRISIS if value < 0.0 else MUTED2)
+	var color := UiTheme.GREEN_DARK if value > 0.0 else (UiTheme.CRISIS if value < 0.0 else muted2())
 	var label := _lbl(text, 11, UiTheme.ON_COLOR, true)
 	var style := BoardBox.new()
 	style.fill = color
@@ -573,7 +577,7 @@ class NumberPawn extends Control:
 		var font_size := int(side * 0.42)
 		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		var pos := rect.position + Vector2((side - w) * 0.5, (side + font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5 - side * 0.04)
-		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiSkin.text_on(color))
 
 ## Son seçim (çizgili, soluk) ve anket (dolu) üst üste çubuk.
 class DualBar extends Control:
@@ -595,12 +599,12 @@ class DualBar extends Control:
 		_pill(Rect2(Vector2.ZERO, size), UiTheme.SLOT)
 		if last > 0.0:
 			var old := Rect2(Vector2.ZERO, Vector2(size.x * last, size.y))
-			_pill(old, color.lerp(InspectCard.CARD_BG, 0.65))
+			_pill(old, color.lerp(InspectCard.card_bg(), 0.65))
 			# Çizgiler: son seçim.
 			var step := size.y * 0.8
 			var x := 0.0
 			while x < old.size.x:
-				draw_line(Vector2(x, size.y), Vector2(minf(x + size.y, old.size.x), 0), color.lerp(InspectCard.CARD_BG, 0.85), size.y * 0.3, true)
+				draw_line(Vector2(x, size.y), Vector2(minf(x + size.y, old.size.x), 0), color.lerp(InspectCard.card_bg(), 0.85), size.y * 0.3, true)
 				x += step
 		if now > 0.0:
 			_pill(Rect2(Vector2(0, size.y * 0.2), Vector2(maxf(size.y, size.x * now), size.y * 0.6)), color)
@@ -635,9 +639,9 @@ class SeatPips extends Control:
 		var alpha := 0.45 if ghost else 1.0
 		for i in shown:
 			var c := Vector2(size.x - r - i * (r * 2.0 + gap), r)
-			draw_circle(c + Vector2(0, UiTheme.d(1.5)), r, Color(Color("8F6C40"), alpha), true, -1.0, true)
+			draw_circle(c + Vector2(0, UiTheme.d(1.5)), r, Color(UiTheme.EDGE_DARK, alpha), true, -1.0, true)
 			draw_circle(c, r, Color(color, alpha), true, -1.0, true)
-			draw_circle(c, r * 0.55, Color(InspectCard.CARD_BG, alpha), true, -1.0, true)
+			draw_circle(c, r * 0.55, Color(InspectCard.card_bg(), alpha), true, -1.0, true)
 
 ## Halkalı grup jetonu: halka değeri (0..1) grup renginde, ortada grup pulu.
 class RingToken extends Control:
@@ -668,7 +672,7 @@ class RingToken extends Control:
 		draw_circle(c, r, UiTheme.SLOT, true, -1.0, true)
 		if levels.size() == 3:
 			var width := UiTheme.d(10)
-			draw_arc(c, r - width * 0.5, 0.0, TAU, 64, Color.WHITE, width, true)
+			draw_arc(c, r - width * 0.5, 0.0, TAU, 64, UiTheme.PANEL, width, true)
 			var start := -PI * 0.5
 			for level in [2, 1, 0]:
 				var part := clampf(float(levels[level]), 0.0, 1.0) * clampf(value, 0.0, 1.0)
@@ -690,5 +694,5 @@ class DashedLine extends Control:
 		var x := 0.0
 		var dash := UiTheme.d(6)
 		while x < size.x:
-			draw_line(Vector2(x, size.y * 0.5), Vector2(minf(x + dash, size.x), size.y * 0.5), InspectCard.LINE, maxf(1.0, size.y), false)
+			draw_line(Vector2(x, size.y * 0.5), Vector2(minf(x + dash, size.x), size.y * 0.5), InspectCard.card_line(), maxf(1.0, size.y), false)
 			x += dash * 2.0

@@ -125,7 +125,6 @@ static func _post_card(title: String, pid: int, seal: bool = false) -> Control:
 		medal = PartyBadge.medal(PartyManager.data_of(pid), 46.0)
 	box.add_child(medal)
 	# 0.0.355: yalnız parti adı, kalın (başkanın adı madalyanın ipucunda).
-	medal.tooltip_text = "%s · %s" % [party_name_of(pid), leader_name_of(pid)]
 	var party := _label(party_name_of(pid), 11)
 	party.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	party.clip_text = true
@@ -311,7 +310,6 @@ static func _fill_cabinet(box: VBoxContainer, government: Dictionary) -> void:
 	# Konsept A: yazı yerine bina simgesi (ad ipucunda).
 	var ministry_icon := UiIcons.rect("bank", 16.0, UiTheme.TEXT_MUTED)
 	ministry_icon.mouse_filter = Control.MOUSE_FILTER_PASS
-	ministry_icon.tooltip_text = L.t("Bakanlıklar")
 	ministry_row.add_child(ministry_icon)
 	var chips := HFlowContainer.new()
 	chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -337,7 +335,6 @@ static func _fill_cabinet(box: VBoxContainer, government: Dictionary) -> void:
 	# kırmızı düz hap.
 	var summary := HBoxContainer.new()
 	summary.add_theme_constant_override("separation", 6)
-	summary.tooltip_text = L.t("%d/%d sandalye — %s") % [seats, total, L.t("çoğunluk var") if majority else L.t("AZINLIK")]
 	summary.mouse_filter = Control.MOUSE_FILTER_PASS
 	summary.add_child(UiIcons.rect("parl", 16.0, UiTheme.TEXT_MUTED))
 	summary.add_child(_label("%d/%d" % [seats, total], 13))

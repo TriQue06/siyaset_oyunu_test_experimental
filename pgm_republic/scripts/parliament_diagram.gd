@@ -30,7 +30,7 @@ const BASELINE_GAP := 0.0
 ## Ortadaki toplam vekil sayısının yazı boyutu (diyagram boyutundan bağımsız).
 ## Yayın ortasındaki boşluğa sığsın diye küçük: 24 punto bazı koltukların
 ## üstüne biniyordu.
-const COUNT_FONT_SIZE := 20
+const COUNT_FONT_SIZE := 15
 ## COUNT_FONT_SIZE bu genişlikteki diyagram içindir (sağ sütundaki olağan boy).
 const COUNT_REF_WIDTH := 249.0
 var _total_seats: int = 0
@@ -148,12 +148,13 @@ func _build_count_plate() -> void:
 	# Konsept .hn: deniz yeşili hap, beyaz sayı, altında koyu kalınlık.
 	var style := BoardBox.new()
 	style.fill = UiTheme.TEAL
-	style.set_radius(UiTheme.d(12))
-	style.lips = [[UiTheme.d(4), UiTheme.TEAL_DARK]]
-	style.content_margin_left = UiTheme.d(14)
-	style.content_margin_right = UiTheme.d(14)
-	style.content_margin_top = UiTheme.d(2)
-	style.content_margin_bottom = UiTheme.d(2)
+	# 0.0.387: daha küçük levha; en içteki koltuk sırasını örtmesin.
+	style.set_radius(UiTheme.d(9))
+	style.lips = [[UiTheme.d(3), UiTheme.TEAL_DARK]]
+	style.content_margin_left = UiTheme.d(9)
+	style.content_margin_right = UiTheme.d(9)
+	style.content_margin_top = UiTheme.d(0)
+	style.content_margin_bottom = UiTheme.d(0)
 	_count_plate.add_theme_stylebox_override("panel", style)
 	_count_label = Label.new()
 	_count_label.add_theme_font_override("font", UiTheme.mono(true))

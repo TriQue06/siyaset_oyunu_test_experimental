@@ -25,35 +25,39 @@ var panel_width := WIDTH
 const MITING_TIER_NAMES := ["KÜÇÜK", "BÜYÜK"]
 const TIER_NAMES := ["KÜÇÜK", "ORTA", "BÜYÜK"]
 
-# Konsept renkleri (:root).
-const C_BOARD := Color("f7eed8")
-const C_BOARD2 := Color("efe2c0")
-const C_CARD := Color("fffaf0")
-const C_SLOT := Color("eadfc4")
-const C_LINE := Color("e3d5b0")
-const C_LIP := Color("c9b689")
-const C_EDGE := Color("b79a68")
-const C_TEAL := Color("1f6e70")
-const C_TEAL2 := Color("16575a")
-const C_MUS := Color("f2b632")
-const C_MUS2 := Color("b58312")
-const C_INK := Color("2d2a26")
-const C_MUTED := Color("7a7166")
-const C_GHOST_INK := Color("5d6b6b")
-const C_ORG := Color("2569cf")
-const C_ORG_LIP := Color("174a96")
-const C_MIT := Color("d93636")
-const C_MIT2 := Color("a12424")
-const C_INV := Color("2e9e52")
-const C_GO := Color("1f8a4c")
-const C_DIM := Color("b9ad95")
-## Boy segmenti: seçili değil (açık) ve seçili (dolu) renkler, sayfaya göre.
-const SEG := {
-	"miting": {"off": Color("f1c9c9"), "off_ink": Color("7b2323"), "off_lip": Color("d79c9c"),
-		"on": Color("d93636"), "on_lip": Color("a12424"), "on_cost": Color("ffe1a0")},
-	"invest": {"off": Color("cfe9d6"), "off_ink": Color("1d5a33"), "off_lip": Color("9fcfae"),
-		"on": Color("2e9e52"), "on_lip": Color("1d6b37"), "on_cost": Color("e4ffd0")},
-}
+# 0.0.387: Konsept G renkleri; nötr tonlar temadan (koyu modla değişir),
+# bkz. _sync_theme.
+static var C_BOARD := UiTheme.PANEL
+static var C_CARD := UiTheme.ROW
+static var C_SLOT := UiTheme.SLOT
+static var C_LINE := UiTheme.EDGE
+static var C_LIP := UiTheme.DROP
+static var C_INK := UiTheme.TEXT
+static var C_MUTED := UiTheme.TEXT_MUTED
+static var C_DIM := UiTheme.OFF
+static var C_DIM_TEXT := UiTheme.OFF_TEXT
+const C_ORG := UiTheme.BLUE
+const C_MIT := UiTheme.RED
+const C_INV := UiTheme.GREEN
+const C_GO := UiTheme.GREEN
+const C_MUS := UiTheme.GOLD
+
+static func _sync_theme() -> void:
+	C_BOARD = UiTheme.PANEL
+	C_CARD = UiTheme.ROW
+	C_SLOT = UiTheme.SLOT
+	C_LINE = UiTheme.EDGE
+	C_LIP = UiTheme.DROP
+	C_INK = UiTheme.TEXT
+	C_MUTED = UiTheme.TEXT_MUTED
+	C_DIM = UiTheme.OFF
+	C_DIM_TEXT = UiTheme.OFF_TEXT
+
+## Boy segmenti: seçili değil (açık ton) ve seçili (dolu) renkler, sayfaya göre.
+static func _seg(page: String) -> Dictionary:
+	var accent: Color = C_MIT if page == "miting" else C_INV
+	return {"off": accent.lerp(UiTheme.PANEL, 0.8), "off_ink": accent.lightened(0.35) if UiTheme.DARK else accent.darkened(0.3),
+		"off_lip": UiTheme.DROP, "on": accent, "on_lip": UiTheme.DROP, "on_cost": Color(1, 1, 1, 0.85)}
 
 var province_id := ""
 var tab := ""
@@ -74,25 +78,27 @@ var max_height := MENU_SIZE.y
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 96
-	# Konsept .menu: krem karton, 4 px içeride 2 px deniz yeşili çizgi,
-	# altta karton kalınlığı ve gölge.
-	var style := BoardBox.new()
-	style.fill = C_BOARD
-	style.fill_bottom = C_BOARD2
-	style.set_radius(18)
-	style.rings = [[4.0, 2.0, C_TEAL]]
-	style.lips = [[8.0, C_EDGE]]
-	style.shadow_color = Color(0, 0, 0, 0.4)
-	style.shadow_offset = Vector2(0, 18)
-	style.shadow_size = 13
-	style.set_content_margin_all(16)
-	add_theme_stylebox_override("panel", style)
+	_apply_panel_style()
 	custom_minimum_size = MENU_SIZE
 	size = MENU_SIZE
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 9)
 	add_child(_body)
 	hide()
+
+## Konsept G: beyaz (koyu modda lacivert) yuvarlak panel, altında düz
+## yarı saydam gölge şeridi; çerçeve ve parlama yok.
+func _apply_panel_style() -> void:
+	_sync_theme()
+	var style := BoardBox.new()
+	style.fill = C_BOARD
+	style.set_radius(22)
+	style.lips = [[6.0, UiTheme.DROP]]
+	style.shadow_color = Color(0, 0, 0, 0.22)
+	style.shadow_offset = Vector2(0, 10)
+	style.shadow_size = 18
+	style.set_content_margin_all(16)
+	add_theme_stylebox_override("panel", style)
 
 ## Menü tıklanan noktanın yanına oturur (sağa sığmazsa soluna), bounds içinde kalır.
 func place_at(point: Vector2, bounds: Rect2) -> void:
@@ -170,6 +176,7 @@ func refresh() -> void:
 		return
 	if tab != "" and not _page_available(tab):
 		tab = ""
+	_apply_panel_style()
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -218,13 +225,11 @@ static func _text(text: String, font: Font, size_px: int, color: Color) -> Label
 
 ## Konsept düğmelerinin yüzü: dolgu, alt kalınlık (lip), üstte parlaklık.
 ## pressed: yüz kalınlık kadar iner.
-static func _face(fill: Color, lip: Color, radius: float, lip_px: float, state: String, highlight: bool = true) -> BoardBox:
+static func _face(fill: Color, lip: Color, radius: float, lip_px: float, state: String, _highlight: bool = true) -> BoardBox:
+	# Konsept G: düz yüz, altında düz gölge şeridi (parlama yok).
 	var b := BoardBox.new()
 	b.fill = fill
 	b.set_radius(radius)
-	if highlight:
-		b.highlight_size = 3.0
-		b.highlight_color = Color(1, 1, 1, 0.3)
 	b.lips = [[lip_px, lip]]
 	match state:
 		"hover":
@@ -248,7 +253,7 @@ static func _button() -> Button:
 
 ## İki satırlı yazı (başlık + küçük alt satır) düğmenin ortasında.
 static func _two_lines(button: Button, title: String, title_px: int, title_color: Color, sub: String, sub_px: float,
-		sub_color: Color, shadow: bool) -> void:
+		sub_color: Color, _shadow: bool) -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -257,10 +262,6 @@ static func _two_lines(button: Button, title: String, title_px: int, title_color
 	button.add_child(box)
 	var head := _text(title, _font_display(), title_px, title_color)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if shadow:
-		head.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.25))
-		head.add_theme_constant_override("shadow_offset_x", 0)
-		head.add_theme_constant_override("shadow_offset_y", 2)
 	box.add_child(head)
 	if sub != "":
 		var small := _text(sub, _font_body(), int(round(sub_px)), sub_color)
@@ -275,8 +276,9 @@ func _big(title: String, sub: String, color: Color, min_h: float, dim: bool, act
 	var button := _button()
 	button.custom_minimum_size = Vector2(0, min_h)
 	var fill := C_DIM if dim else color
-	_skin(button, fill, fill.lerp(Color.BLACK, 0.4), 14, 5)
-	_two_lines(button, title, 19, Color.WHITE, sub, 11.5, Color(1, 1, 1, 0.9), true)
+	var ink := C_DIM_TEXT if dim else UiTheme.ON_COLOR
+	_skin(button, fill, C_LIP, 16, 5)
+	_two_lines(button, title, 19, ink, sub, 11.5, Color(ink, 0.9), false)
 	button.pressed.connect(action)
 	return button
 
@@ -286,11 +288,11 @@ func _sec(title: String, extra: Control = null) -> void:
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var label := _text(title.to_upper(), _font_body(), 10, C_MUTED)
+	# Konsept G bölüm başlığı: soluk küçük yazı, çizgi yok.
 	row.add_child(label)
 	if extra != null:
 		row.add_child(extra)
-	var rule := ColorRect.new()
-	rule.color = C_LINE
+	var rule := Control.new()
 	rule.custom_minimum_size = Vector2(0, 2)
 	rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -307,13 +309,9 @@ static func _pip(side: float, radius: float, on: bool, on_color: Color, on_lip: 
 	b.set_radius(radius)
 	if on:
 		b.fill = on_color
-		b.highlight_size = 2.0
-		b.highlight_color = Color(1, 1, 1, 0.35)
 		b.lips = [[2.0, on_lip]]
 	else:
 		b.fill = C_SLOT
-		b.highlight_size = 2.0
-		b.highlight_color = Color(0, 0, 0, 0.08)
 	pip.add_theme_stylebox_override("panel", b)
 	return pip
 
@@ -335,27 +333,46 @@ func _build_nav() -> void:
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nav.add_child(gap)
 	nav.add_child(_nav_button(L.t("İLERİ"), _forward_page != "" and _page_available(_forward_page), go_forward))
-	nav.add_child(_nav_button("X", true, close))
+	nav.add_child(_close_button())
 
-## Konsept .nav b: deniz yeşili küçük düğme; kullanılamıyorsa soluk.
+## Konsept G sekme hapı: açık mavi zemin, lacivert yazı; kullanılamıyorsa soluk.
 func _nav_button(text: String, enabled: bool, action: Callable) -> Button:
 	var button := _button()
 	button.text = text
 	button.add_theme_font_override("font", _font_display())
 	button.add_theme_font_size_override("font_size", 13)
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(key, Color.WHITE)
-	_skin(button, C_TEAL, C_TEAL2, 9, 3, false)
+		button.add_theme_color_override(key, UiTheme.TAB_TEXT)
+	_skin(button, UiTheme.PANEL_LIGHT, Color(0, 0, 0, 0), 99, 0, false)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var box := button.get_theme_stylebox(state) as BoardBox
-		box.content_margin_left = 12
-		box.content_margin_right = 12
-		box.content_margin_top = 8
-		box.content_margin_bottom = 9
+		box.offset_y = 0.0
+		box.content_margin_left = 14
+		box.content_margin_right = 14
+		box.content_margin_top = 6
+		box.content_margin_bottom = 6
 	button.disabled = not enabled
 	if not enabled:
 		button.modulate.a = 0.45
 	button.pressed.connect(action)
+	return button
+
+## Kapat: lacivert yuvarlak düğme, ortasında çarpı simgesi.
+func _close_button() -> Button:
+	var button := _button()
+	button.custom_minimum_size = Vector2(34, 34)
+	_skin(button, UiTheme.INK, Color(0, 0, 0, 0), 99, 0, false)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		(button.get_theme_stylebox(state) as BoardBox).offset_y = 0.0
+	var icon := UiIcons.rect("x", 16.0, UiTheme.INK_TEXT, 3.0)
+	icon.set_anchors_preset(Control.PRESET_CENTER)
+	icon.offset_left = -8
+	icon.offset_top = -8
+	icon.offset_right = 8
+	icon.offset_bottom = 8
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(icon)
+	button.pressed.connect(close)
 	return button
 
 func _build_header() -> void:
@@ -364,7 +381,7 @@ func _build_header() -> void:
 	head.add_theme_constant_override("separation", 0)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_body.add_child(head)
-	var title := _text(ElectionNightSim.province_name(province_id), _font_display(), 21, C_INK)
+	var title := _text(ElectionNightSim.province_name(province_id), _font_display(), 22, C_INK)
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(title)
@@ -389,8 +406,8 @@ func _build_menu() -> void:
 	info.add_theme_font_override("font", _font_display())
 	info.add_theme_font_size_override("font_size", 14)
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		info.add_theme_color_override(key, C_GHOST_INK)
-	_skin(info, C_SLOT, C_LIP, 12, 3, false)
+		info.add_theme_color_override(key, UiTheme.TAB_TEXT)
+	_skin(info, UiTheme.PANEL_LIGHT, C_LIP, 14, 3, false)
 	info.pressed.connect(func(): info_requested.emit(province_id))
 	_body.add_child(info)
 
@@ -402,9 +419,7 @@ func _org_row(me: int) -> Control:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := BoardBox.new()
 	style.fill = C_CARD
-	style.set_radius(14)
-	style.rings = [[0.0, 1.5, C_LINE]]
-	style.lips = [[3.0, C_LIP]]
+	style.set_radius(16)
 	style.content_margin_left = 10
 	style.content_margin_right = 10
 	style.content_margin_top = 9
@@ -419,7 +434,7 @@ func _org_row(me: int) -> Control:
 	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in GameRules.ORG_EPIC_LEVEL:
-		pips.add_child(_pip(14, 5, i < level, C_ORG, C_ORG_LIP))
+		pips.add_child(_pip(14, 5, i < level, C_ORG, C_LIP))
 	row.add_child(pips)
 	var texts := VBoxContainer.new()
 	texts.add_theme_constant_override("separation", 2)
@@ -436,8 +451,9 @@ func _org_row(me: int) -> Control:
 	var go := _button()
 	go.custom_minimum_size = Vector2(88, 44)
 	var fill := C_ORG if ok else C_DIM
-	_skin(go, fill, fill.lerp(Color.BLACK, 0.4), 11, 5)
-	_two_lines(go, L.t("KUR") if level == 0 else L.t("GELİŞTİR"), 14, Color.WHITE, GameRules.cost_text(cost), 11.5, Color(1, 1, 1, 0.9), true)
+	var ink := UiTheme.ON_COLOR if ok else C_DIM_TEXT
+	_skin(go, fill, C_LIP, 14, 4)
+	_two_lines(go, L.t("KUR") if level == 0 else L.t("GELİŞTİR"), 14, ink, GameRules.cost_text(cost), 11.5, Color(ink, 0.9), false)
 	go.pressed.connect(func():
 		if not CardManager.can_build_organization(me, province_id):
 			toast_requested.emit(_org_block_reason(me, cost))
@@ -462,7 +478,7 @@ func _org_block_reason(me: int, cost: float) -> String:
 
 ## Konsept .seg: üç boy (ad + bedel); seçili dolu renkte.
 func _segment(page: String, selected: int, costs: Array, on_pick: Callable) -> Control:
-	var palette: Dictionary = SEG[page]
+	var palette: Dictionary = _seg(page)
 	var grid := GridContainer.new()
 	grid.columns = costs.size()
 	grid.add_theme_constant_override("h_separation", 5)
@@ -475,7 +491,7 @@ func _segment(page: String, selected: int, costs: Array, on_pick: Callable) -> C
 			_skin(button, palette["on"], palette["on_lip"], 11, 3)
 		else:
 			_skin(button, palette["off"], palette["off_lip"], 11, 3, false)
-		_two_lines(button, L.t(MITING_TIER_NAMES[i] if page == "miting" else TIER_NAMES[i]), 14, Color.WHITE if on else palette["off_ink"], String(costs[i]), 11,
+		_two_lines(button, L.t(MITING_TIER_NAMES[i] if page == "miting" else TIER_NAMES[i]), 14, UiTheme.ON_COLOR if on else palette["off_ink"], String(costs[i]), 11,
 			palette["on_cost"] if on else palette["off_ink"], false)
 		button.pressed.connect(on_pick.bind(i))
 		grid.add_child(button)
@@ -491,10 +507,10 @@ func _group_token(group: String, percent: int, selected: bool) -> Button:
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var b: BoardBox
 		if selected:
-			b = _face(g, g.lerp(Color.BLACK, 0.4), 11, 3, state)
+			b = _face(g, C_LIP, 11, 3, state)
 			b.rings = [[0.0, 2.5, C_MUS]]
 		else:
-			b = _face(g.lerp(C_CARD, 0.7), g.lerp(C_LIP, 0.55), 11, 3, state, false)
+			b = _face(g.lerp(C_CARD, 0.75), C_LIP, 11, 3, state, false)
 		button.add_theme_stylebox_override(state, b)
 	button.add_theme_stylebox_override("hover_pressed", button.get_theme_stylebox("pressed"))
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
@@ -541,10 +557,10 @@ func _build_miting() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var preset := CardManager.miting_preset_focus(me, province_id, reinforce)
 		var active := _focus.size() == slots and preset.all(func(group): return _focus.has(group))
-		var color := C_TEAL if active else C_SLOT
-		_skin(button, color, color.darkened(0.25), 8, 2, active)
+		var color := UiTheme.INK if active else UiTheme.PANEL_LIGHT
+		_skin(button, color, C_LIP, 10, 2, active)
 		var title := L.t("Tabanını sağlamlaştır") if reinforce else L.t("Yeni seçmen kazan")
-		_two_lines(button, title, 11, Color.WHITE if active else C_INK, "", 0, C_INK, false)
+		_two_lines(button, title, 11, UiTheme.INK_TEXT if active else UiTheme.TAB_TEXT, "", 0, C_INK, false)
 		button.pressed.connect(func():
 			_focus = preset.duplicate()
 			refresh())
@@ -557,7 +573,7 @@ func _build_miting() -> void:
 	# 0.0.302: dolu kutucuk seçilen grubun renginde.
 	for i in slots:
 		var group_color := VoterGroups.color(String(_focus[i])) if i < _focus.size() else C_MUS
-		counter.add_child(_pip(12, 4, i < _focus.size(), group_color, group_color.lerp(Color.BLACK, 0.4)))
+		counter.add_child(_pip(12, 4, i < _focus.size(), group_color, C_LIP))
 	_sec(L.t("Hedef grup"), counter)
 	if slots > 0:
 		var grid := GridContainer.new()
@@ -569,7 +585,6 @@ func _build_miting() -> void:
 			var selected := _focus.has(group)
 			var percent := roundi(VoterGroups.share(profile, group) * 100.0)
 			var token := _group_token(group, percent, selected)
-			token.tooltip_text = "%s · %s" % [VoterGroups.title(group), L.thousands(VoterGroups.group_count(profile, group))]
 			if TargetHelper.strong_in(profile, group):
 				TargetHelper.attach_snake(token, group)
 			token.pressed.connect(func():

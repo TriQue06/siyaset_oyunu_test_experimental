@@ -15,10 +15,9 @@ extends RefCounted
 ##      iller). Çok kaynaklı Dijkstra ile
 ##      büyürler; kenar maliyeti "sırt" ve "arazi" gürültüsüyle değişir:
 ##      sınırlar doğal çizgilere oturur, iller vadiler boyunca uzar.
-##   4. Çizim (geometry): sınır köşeleri hafifçe yumuşatılır, sonra iki ölçekli
-##      gürültüyle kıvrılır (orta: köşeli kıvrımlar, ince: kırışık doku; gerçek
-##      seçim haritalarındaki gibi). İki il AYNI köşeleri paylaştığı için sınırlar
-##      yine kusursuz oturur.
+##   4. Çizim (geometry, 0.0.387): her il kendi merkezinden büyüyen düz
+##      kenarlı bir hücredir; kıyı illerin dış kenarlarından oluşur (küçük il
+##      4, orta 5, büyük 6 kenar; bkz. _cellmap).
 ##
 ## AĞDA GİDEN VERİ: noktalar (0,01'e yuvarlanmış), her noktanın ili (-1 deniz)
 ## ve il listesi. Üçgenleme ve yumuşatma herkesin cihazında aynı girdiden,
@@ -49,10 +48,6 @@ const MIN_ISLET_CELLS := 3
 const LAKES := Vector2i(1, 3)
 const LAKE_CELLS := Vector2i(12, 45)
 const METRO_COUNT := 5
-const SMOOTH_ITERATIONS := 4
-## Sınır kıvrımlarının genliği (harita birimi): orta ölçek ve ince kırışıklık.
-const WIGGLE := 1.6
-const FINE_WIGGLE := 0.35
 const VOTERS_PER_SEAT := 10000
 
 static var _generation_mutex := Mutex.new()
@@ -679,11 +674,12 @@ static func _names(points: PackedVector2Array, labels: PackedInt32Array, count: 
 # --- 5. Çizim geometrisi (herkes kendi cihazında hesaplar) ------------------------------
 
 ## Ağdan gelen veriden çizim ve sorgu geometrisi:
-##   tris     : Array[PackedVector2Array] il -> dolgu üçgenleri
+##   tris     : Array[PackedVector2Array] il -> dolgu üçgenleri (köşeli çokgen)
+##   boxes    : Array[Rect2] il -> çokgenin sınır kutusu (nokta sorgusu)
 ##   segments : Array[[Vector2, Vector2, il_a, il_b]] (il_b -1 = kıyı); her sınır bir kez
 ##   neighbors: Array[Array] il -> komşu iller
 ##   centers  : Array[Vector2] il -> en geniş yerin ortası (vekil noktaları)
-##   points, labels, cell_tris: nokta sorgusu için (bkz. GameMap.province_at)
+##   points, labels: hücreler (testler ve komşuluk)
 static func geometry(map_data: Dictionary) -> Dictionary:
 	_generation_mutex.lock()
 	var result := _geometry(map_data)
@@ -699,120 +695,485 @@ static func _geometry(map_data: Dictionary) -> Dictionary:
 	var labels := PackedInt32Array(map_data["labels"])
 	var count: int = (map_data["regions"] as Array).size()
 	var topo := topology(points)
+	var shapes := _cellmap(points, labels, count, topo, _centers(points, labels, topo, count))
+	return {"points": points, "labels": labels, "tris": shapes["tris"], "boxes": shapes["boxes"], "segments": shapes["segments"],
+		"neighbors": shapes["neighbors"], "centers": shapes["centers"]}
+
+## HÜCRE HARİTA (0.0.387): her il kendi merkezinden büyüyen DÜZ kenarlı bir
+## hücredir (il merkezlerinin Voronoi hücreleri; konseptteki altıgen harita
+## gibi). Kıyı önceden çizilmez: denize il aralığında "deniz tohumları"
+## serpilir, kıyı çizgisi illerin dış kenarlarından kendiliğinden oluşur.
+##   1. İl tohumları: ilin en geniş yeri; iki tur hücre ağırlık merkezine
+##      doğru yarı yarıya kaydırılır (daha düzgün, petek gibi hücreler).
+##   2. Kenar sayısı ilin boyuna göre hedeflenir (küçük 4, orta 5, büyük 6):
+##      fazlaysa en kısa kenarlar noktaya çekilir, azsa bir kenar (önce kıyı)
+##      ortasından kırılır.
+## Komşu iller aynı köşeleri paylaşır; her cihazda aynı girdiden aynı sonuç.
+const SIDES_BY_SIZE := [4, 5, 6]
+const RELAX_STEPS := 2
+
+static func _cellmap(points: PackedVector2Array, cell_labels: PackedInt32Array, count: int, topo: Dictionary, deep: Array) -> Dictionary:
+	var labels := _fill_lakes(cell_labels, topo)
 	var n := points.size()
-	var tris: PackedInt32Array = topo["tris"]
-	var centers: PackedVector2Array = (topo["centers"] as PackedVector2Array).duplicate()
-	var edge_tris: Dictionary = topo["edge_tris"]
-	var tcount := centers.size()
-	# Sınır köşeleri ve sınır boyunca iki komşusu.
-	var chain := {}  # üçgen -> [komşu üçgen, komşu üçgen]
-	var fixed := {}
-	for t in tcount:
-		var a := tris[t * 3]
-		var b := tris[t * 3 + 1]
-		var c := tris[t * 3 + 2]
-		var la := labels[a]
-		var lb := labels[b]
-		var lc := labels[c]
-		if la == lb and lb == lc:
-			continue
-		if la != lb and lb != lc and la != lc:
-			fixed[t] = true
-			continue
-		var around: Array = []
-		for pair in [[a, b], [b, c], [c, a]]:
-			if labels[pair[0]] == labels[pair[1]]:
-				continue
-			var u: int = mini(pair[0], pair[1])
-			var v: int = maxi(pair[0], pair[1])
-			var e: Vector2i = edge_tris[u * n + v]
-			var other := e.y if e.x == t else e.x
-			if other >= 0:
-				around.append(other)
-		if around.size() == 2:
-			chain[t] = around
-		else:
-			fixed[t] = true
-	for _it in SMOOTH_ITERATIONS:
-		var moved := {}
-		for t in chain.keys():
-			var nb: Array = chain[t]
-			moved[t] = centers[t] * 0.5 + (centers[int(nb[0])] + centers[int(nb[1])]) * 0.25
-		for t in moved.keys():
-			centers[t] = moved[t]
-	# İnce kıvrımlar: yumuşatılmış sınır köşeleri gürültüyle hafifçe oynar (nehir
-	# ve sırt kıvrımı gibi). Köşe iki ilde ortak olduğu için yapboz bozulmaz.
-	var wiggle := FastNoiseLite.new()
-	wiggle.seed = int(map_data.get("seed", 0))
-	wiggle.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	wiggle.fractal_type = FastNoiseLite.FRACTAL_FBM
-	wiggle.fractal_octaves = 2
-	wiggle.frequency = 0.04
-	var fine := FastNoiseLite.new()
-	fine.seed = int(map_data.get("seed", 0)) + 7
-	fine.frequency = 0.22
-	for t in chain.keys():
-		var c := centers[t]
-		centers[t] = c + Vector2(wiggle.get_noise_2d(c.x, c.y), wiggle.get_noise_2d(c.x + 517.0, c.y - 311.0)) * WIGGLE \
-			+ Vector2(fine.get_noise_2d(c.x, c.y), fine.get_noise_2d(c.x - 211.0, c.y + 97.0)) * FINE_WIGGLE
-	# Dolgu: her kara hücresinin çokgeni üçgenlenir (köşeler oynadığı için hücre
-	# içbükey olabilir; yelpaze taşıp boşluk bırakırdı).
-	var fills: Array = []
-	var cell_tris := {}  # kara noktası -> hücresinin üçgenleri (tam il sorgusu)
-	for r in count:
-		fills.append([])
-	var ptris: Array = topo["ptris"]
+	var adj: Array = topo["adj"]
+	# Denizin karaya uzaklığı (hücre adımı).
+	var hop := PackedInt32Array()
+	hop.resize(n)
+	hop.fill(-1)
+	var queue: Array = []
 	for i in n:
-		var r := labels[i]
-		if r < 0:
-			continue
-		var ring: Array = ptris[i]
-		var poly := PackedVector2Array()
-		for t in ring:
-			poly.append(centers[int(t)])
-		var idx := Geometry2D.triangulate_polygon(poly)
-		var out: Array = fills[r]
-		var start := out.size()
-		if idx.is_empty():
-			var mid := Vector2.ZERO
-			for v in poly:
-				mid += v
-			mid /= float(poly.size())
-			for k in poly.size():
-				out.append_array([mid, poly[k], poly[(k + 1) % poly.size()]])
-		else:
-			for k in idx:
-				out.append(poly[k])
-		cell_tris[i] = PackedVector2Array(out.slice(start))
-	var region_tris: Array = []
+		if labels[i] >= 0:
+			hop[i] = 0
+			queue.append(i)
+	var head := 0
+	while head < queue.size():
+		var cur: int = queue[head]
+		head += 1
+		for nb in (adj[cur] as PackedInt32Array):
+			if hop[nb] < 0:
+				hop[nb] = hop[cur] + 1
+				queue.append(nb)
+	var seeds := PackedVector2Array()
 	for r in count:
-		region_tris.append(PackedVector2Array(fills[r]))
-	# Sınır parçaları ve komşuluk.
-	var segments: Array = []
+		seeds.append(deep[r])
+	# İl aralığı: tohumların en yakın komşu uzaklıklarının ortalaması.
+	var spacing := 0.0
+	for r in count:
+		var best := INF
+		for o in count:
+			if o != r:
+				best = minf(best, seeds[r].distance_to(seeds[o]))
+		spacing += best if best < INF else 60.0
+	spacing /= float(maxi(1, count))
+	# Deniz tohumları: kıyıdan il aralığının ~yarısı açıkta, aralıklı.
+	var sea := PackedVector2Array()
+	var lo := spacing * 0.4
+	var hi := spacing * 0.75
+	var gap2 := pow(spacing * 0.55, 2.0)
+	for i in n:
+		if labels[i] >= 0 or hop[i] < 0:
+			continue
+		var dist := float(hop[i]) * SPACING
+		if dist < lo or dist > hi:
+			continue
+		var ok := true
+		for q in sea:
+			if q.distance_squared_to(points[i]) < gap2:
+				ok = false
+				break
+		if ok:
+			sea.append(points[i])
+	# Çerçeve: dış hücreler kapansın.
+	var box := Rect2(points[0], Vector2.ZERO)
+	for p in points:
+		box = box.expand(p)
+	box = box.grow(spacing * 1.5)
+	var steps := maxi(2, int(ceil(maxf(box.size.x, box.size.y) / spacing)))
+	for k in steps + 1:
+		var t := float(k) / float(steps)
+		sea.append(box.position + Vector2(box.size.x * t, 0))
+		sea.append(box.position + Vector2(box.size.x * t, box.size.y))
+		sea.append(box.position + Vector2(0, box.size.y * t))
+		sea.append(box.position + Vector2(box.size.x, box.size.y * t))
+	var vor := {}
+	for step in RELAX_STEPS + 1:
+		var all := seeds.duplicate()
+		all.append_array(sea)
+		vor = _voronoi(all)
+		if step == RELAX_STEPS:
+			break
+		for r in count:
+			var ring := _cell_ring(vor, r)
+			if ring.size() >= 3:
+				seeds[r] = seeds[r].lerp(_ring_centroid(ring), 0.5)
+	var cc: PackedVector2Array = vor["cc"]
+	var all_points: PackedVector2Array = vor["points"]
+	# Kenarlar: [üçgen a, üçgen b, il, komşu il (-1 deniz)].
+	var edges: Array = []
 	var neighbor_sets: Array = []
+	var area := PackedFloat32Array()
+	area.resize(count)
 	for r in count:
 		neighbor_sets.append({})
+		area[r] = absf(_ring_area(_cell_ring(vor, r)))
+	var edge_tris: Dictionary = vor["edges"]
+	var total := all_points.size()
 	for key in edge_tris.keys():
-		var u: int = int(key) / n
-		var v: int = int(key) % n
-		var lu := labels[u]
-		var lv := labels[v]
-		if lu == lv:
+		var u: int = int(key) / total
+		var v: int = int(key) % total
+		var ru := u if u < count else -1
+		var rv := v if v < count else -1
+		if ru < 0 and rv < 0:
 			continue
 		var e: Vector2i = edge_tris[key]
 		if e.y < 0:
 			continue
-		var ra := maxi(lu, lv)
-		var rb := mini(lu, lv)
-		segments.append([centers[e.x], centers[e.y], ra, rb])
+		var ra := maxi(ru, rv)
+		var rb := mini(ru, rv)
 		if rb >= 0:
 			neighbor_sets[ra][rb] = true
 			neighbor_sets[rb][ra] = true
+		edges.append({"a": e.x, "b": e.y, "ra": ra, "rb": rb, "mid": PackedVector2Array(), "collapsed": false,
+			"length": cc[e.x].distance_to(cc[e.y])})
+	# Hedef kenar sayısı: hücre alanına göre üçte birlik dilimler.
+	var order: Array = range(count)
+	order.sort_custom(func(a, b): return area[a] < area[b] or (area[a] == area[b] and a < b))
+	var target := PackedInt32Array()
+	target.resize(count)
+	for k in count:
+		target[order[k]] = SIDES_BY_SIZE[mini(2, k * 3 / maxi(1, count))]
+	var parent := {}
+	var npos := {}
+	var sides := PackedInt32Array()
+	sides.resize(count)
+	for e in edges:
+		for t in [int(e["a"]), int(e["b"])]:
+			parent[t] = t
+			npos[t] = cc[t]
+		if float(e["length"]) < 0.01:
+			e["collapsed"] = true
+			parent[int(e["b"])] = int(e["a"])
+			continue
+		sides[int(e["ra"])] += 1
+		if int(e["rb"]) >= 0:
+			sides[int(e["rb"])] += 1
+	var by_length: Array = range(edges.size())
+	by_length.sort_custom(func(a, b): return float(edges[a]["length"]) < float(edges[b]["length"]) or (edges[a]["length"] == edges[b]["length"] and a < b))
+	var changed := true
+	while changed:
+		changed = false
+		for ei in by_length:
+			var e: Dictionary = edges[ei]
+			if e["collapsed"]:
+				continue
+			var ra: int = e["ra"]
+			var rb: int = e["rb"]
+			if sides[ra] <= maxi(3, target[ra]):
+				continue
+			if rb >= 0 and sides[rb] <= maxi(3, target[rb]):
+				continue
+			var a := _find(parent, int(e["a"]))
+			var b := _find(parent, int(e["b"]))
+			if a == b or npos[a].distance_to(npos[b]) > spacing * 0.6:
+				continue
+			var blocked := false
+			for oi in by_length:
+				var o: Dictionary = edges[oi]
+				if oi == ei or o["collapsed"]:
+					continue
+				var oa := _find(parent, int(o["a"]))
+				var ob := _find(parent, int(o["b"]))
+				if (oa == a and ob == b) or (oa == b and ob == a):
+					blocked = true
+					break
+			if blocked:
+				continue
+			parent[b] = a
+			npos[a] = (npos[a] + npos[b]) * 0.5
+			e["collapsed"] = true
+			sides[ra] -= 1
+			if rb >= 0:
+				sides[rb] -= 1
+			changed = true
+			break
+	# Eksik kenar: en uzun kenar ortasından kırılır (kıyı dışa, iç kenar
+	# komşuya doğru hafifçe).
+	changed = true
+	while changed:
+		changed = false
+		for r in count:
+			if sides[r] >= target[r]:
+				continue
+			var best_i := -1
+			var best_len := 0.0
+			for pass_kind in [0, 1]:
+				for ei in edges.size():
+					var e: Dictionary = edges[ei]
+					if e["collapsed"] or not (e["mid"] as PackedVector2Array).is_empty():
+						continue
+					if int(e["ra"]) != r and int(e["rb"]) != r:
+						continue
+					var other: int = int(e["rb"]) if int(e["ra"]) == r else int(e["ra"])
+					if pass_kind == 0 and other >= 0:
+						continue
+					if pass_kind == 1 and (other < 0 or sides[other] >= target[other]):
+						continue
+					var elen: float = (npos[_find(parent, int(e["a"]))] as Vector2).distance_to(npos[_find(parent, int(e["b"]))])
+					if elen > best_len:
+						best_len = elen
+						best_i = ei
+				if best_i >= 0:
+					break
+			if best_i < 0 or best_len < SPACING * 2.0:
+				continue
+			var e: Dictionary = edges[best_i]
+			var pa: Vector2 = npos[_find(parent, int(e["a"]))]
+			var pb: Vector2 = npos[_find(parent, int(e["b"]))]
+			var mid := (pa + pb) * 0.5
+			var other: int = int(e["rb"]) if int(e["ra"]) == r else int(e["ra"])
+			var away := (mid - seeds[r]).normalized()
+			mid += away * best_len * (0.2 if other < 0 else 0.12)
+			e["mid"] = PackedVector2Array([mid])
+			sides[r] += 1
+			if other >= 0:
+				sides[other] += 1
+			changed = true
+	# Çizgiler ve il çokgenleri.
+	var segments: Array = []
+	var pieces: Array = []
+	for r in count:
+		pieces.append([])
+	for e in edges:
+		if e["collapsed"]:
+			continue
+		var a := _find(parent, int(e["a"]))
+		var b := _find(parent, int(e["b"]))
+		var line := PackedVector2Array([npos[a]])
+		line.append_array(e["mid"])
+		line.append(npos[b])
+		for k in range(1, line.size()):
+			segments.append([line[k - 1], line[k], e["ra"], e["rb"]])
+		for r in [int(e["ra"]), int(e["rb"])]:
+			if r >= 0:
+				(pieces[r] as Array).append({"line": line, "a": a, "b": b, "cycle": false})
+	var region_tris: Array = []
+	var boxes: Array = []
+	var centers: Array = []
+	for r in count:
+		var loops := _assemble_loops(pieces[r])
+		region_tris.append(_fill_loops(loops))
+		var big := PackedVector2Array()
+		for ring in loops:
+			if absf(_ring_area(ring)) > absf(_ring_area(big)):
+				big = ring
+		centers.append(_ring_centroid(big) if big.size() >= 3 else seeds[r])
+		var cbox := Rect2()
+		var first := true
+		for ring in loops:
+			for p in ring:
+				cbox = Rect2(p, Vector2.ZERO) if first else cbox.expand(p)
+				first = false
+		boxes.append(cbox)
 	var neighbors: Array = []
 	for r in count:
-		neighbors.append((neighbor_sets[r] as Dictionary).keys())
-	return {"points": points, "labels": labels, "tris": region_tris, "cell_tris": cell_tris, "segments": segments, "neighbors": neighbors,
-		"centers": _centers(points, labels, topo, count)}
+		var list: Array = (neighbor_sets[r] as Dictionary).keys()
+		list.sort()
+		neighbors.append(list)
+	return {"tris": region_tris, "segments": segments, "boxes": boxes, "centers": centers, "neighbors": neighbors}
+
+## Delaunay üçgenlemesi -> Voronoi köşeleri (çevrel merkezler), nokta -> üçgen
+## yelpazesi ve kenar -> iki üçgen.
+static func _voronoi(all: PackedVector2Array) -> Dictionary:
+	var idx := Geometry2D.triangulate_delaunay(all)
+	var tcount := idx.size() / 3
+	var total := all.size()
+	var cc := PackedVector2Array()
+	cc.resize(tcount)
+	var fans: Array = []
+	for i in total:
+		fans.append([])
+	var edges := {}
+	for t in tcount:
+		var a := idx[t * 3]
+		var b := idx[t * 3 + 1]
+		var c := idx[t * 3 + 2]
+		cc[t] = _circumcenter(all[a], all[b], all[c])
+		for p in [a, b, c]:
+			(fans[p] as Array).append(t)
+		for pair in [[a, b], [b, c], [c, a]]:
+			var key: int = mini(pair[0], pair[1]) * total + maxi(pair[0], pair[1])
+			if edges.has(key):
+				edges[key] = Vector2i((edges[key] as Vector2i).x, t)
+			else:
+				edges[key] = Vector2i(t, -1)
+	return {"points": all, "cc": cc, "fans": fans, "edges": edges}
+
+## Bir tohumun Voronoi hücresi (köşeler açıya göre sıralı).
+static func _cell_ring(vor: Dictionary, i: int) -> PackedVector2Array:
+	var p: Vector2 = (vor["points"] as PackedVector2Array)[i]
+	var cc: PackedVector2Array = vor["cc"]
+	var fan: Array = (vor["fans"][i] as Array).duplicate()
+	fan.sort_custom(func(a, b): return (cc[a] - p).angle() < (cc[b] - p).angle())
+	var ring := PackedVector2Array()
+	for t in fan:
+		ring.append(cc[t])
+	return ring
+
+static func _ring_centroid(ring: PackedVector2Array) -> Vector2:
+	var a := 0.0
+	var c := Vector2.ZERO
+	for i in ring.size():
+		var p := ring[i]
+		var q := ring[(i + 1) % ring.size()]
+		var cr := p.cross(q)
+		a += cr
+		c += (p + q) * cr
+	if absf(a) < 0.0001:
+		var m := Vector2.ZERO
+		for p in ring:
+			m += p
+		return m / float(maxi(1, ring.size()))
+	return c / (3.0 * a)
+
+static func _find(parent: Dictionary, t: int) -> int:
+	while int(parent[t]) != t:
+		t = int(parent[t])
+	return t
+
+## Çizimde göl yoktur: denize bağlı olmayan su hücreleri komşu ile katılır
+## (köşeli haritada göl kıyısı ince bir çizgiye dönüşüyordu).
+static func _fill_lakes(cell_labels: PackedInt32Array, topo: Dictionary) -> PackedInt32Array:
+	var labels := cell_labels.duplicate()
+	var n := labels.size()
+	var adj: Array = topo["adj"]
+	var sea := PackedByteArray()
+	sea.resize(n)
+	var queue: Array = []
+	var edge_tris: Dictionary = topo["edge_tris"]
+	for key in edge_tris.keys():
+		if (edge_tris[key] as Vector2i).y >= 0:
+			continue
+		for i in [int(key) / n, int(key) % n]:
+			if labels[i] < 0 and not sea[i]:
+				sea[i] = 1
+				queue.append(i)
+	var head := 0
+	while head < queue.size():
+		var cur: int = queue[head]
+		head += 1
+		for nb in (adj[cur] as PackedInt32Array):
+			if labels[nb] < 0 and not sea[nb]:
+				sea[nb] = 1
+				queue.append(nb)
+	queue.clear()
+	for i in n:
+		if labels[i] >= 0:
+			queue.append(i)
+	head = 0
+	while head < queue.size():
+		var cur: int = queue[head]
+		head += 1
+		for nb in (adj[cur] as PackedInt32Array):
+			if labels[nb] < 0 and not sea[nb]:
+				labels[nb] = labels[cur]
+				queue.append(nb)
+	return labels
+
+## Bir ilin parçalarını (zincir çizgileri) kapalı halkalara bağlar.
+static func _assemble_loops(pieces: Array) -> Array:
+	var loops: Array = []
+	var open: Array = []
+	for p in pieces:
+		if p["cycle"]:
+			var ring: PackedVector2Array = p["line"]
+			loops.append(ring.slice(0, ring.size() - 1))
+		else:
+			open.append(p)
+	var taken := PackedByteArray()
+	taken.resize(open.size())
+	for s in open.size():
+		if taken[s]:
+			continue
+		taken[s] = 1
+		var ring: PackedVector2Array = (open[s]["line"] as PackedVector2Array).duplicate()
+		var head: int = open[s]["a"]
+		var tail: int = open[s]["b"]
+		var guard := 0
+		while tail != head and guard < open.size():
+			guard += 1
+			var found := false
+			for k in open.size():
+				if taken[k]:
+					continue
+				var p: Dictionary = open[k]
+				var line: PackedVector2Array = p["line"]
+				if int(p["a"]) == tail:
+					ring.append_array(line.slice(1))
+					tail = p["b"]
+				elif int(p["b"]) == tail:
+					var rev := line.duplicate()
+					rev.reverse()
+					ring.append_array(rev.slice(1))
+					tail = p["a"]
+				else:
+					continue
+				taken[k] = 1
+				found = true
+				break
+			if not found:
+				break
+		if ring.size() > 1 and ring[0].is_equal_approx(ring[-1]):
+			ring.resize(ring.size() - 1)
+		if ring.size() >= 3:
+			loops.append(ring)
+	return loops
+
+## Halkalar üçgenlenir; başka bir halkanın içindeki halka DELİKTİR (göl ya da
+## ilin içinde kalan başka il): köprüyle dış halkaya bağlanıp birlikte üçgenlenir.
+static func _fill_loops(loops: Array) -> PackedVector2Array:
+	var outers: Array = []
+	var holes: Array = []
+	for i in loops.size():
+		var ring: PackedVector2Array = loops[i]
+		var inside := false
+		for j in loops.size():
+			if j != i and absf(_ring_area(loops[j])) > absf(_ring_area(ring)) and Geometry2D.is_point_in_polygon(_ring_mid(ring), loops[j]):
+				inside = true
+				break
+		if inside:
+			holes.append(ring)
+		else:
+			outers.append(ring)
+	var out := PackedVector2Array()
+	for outer in outers:
+		var poly: PackedVector2Array = outer.duplicate()
+		if Geometry2D.is_polygon_clockwise(poly):
+			poly.reverse()
+		for hole in holes:
+			if not Geometry2D.is_point_in_polygon(_ring_mid(hole), outer):
+				continue
+			var h: PackedVector2Array = hole.duplicate()
+			if not Geometry2D.is_polygon_clockwise(h):
+				h.reverse()
+			var bi := 0
+			var bj := 0
+			var bd := INF
+			for i in poly.size():
+				for j in h.size():
+					var dd := poly[i].distance_squared_to(h[j])
+					if dd < bd:
+						bd = dd
+						bi = i
+						bj = j
+			var merged := poly.slice(0, bi + 1)
+			for k in h.size() + 1:
+				merged.append(h[(bj + k) % h.size()])
+			merged.append_array(poly.slice(bi))
+			poly = merged
+		var idx := Geometry2D.triangulate_polygon(poly)
+		if idx.is_empty():
+			idx = Geometry2D.triangulate_polygon(outer)
+			poly = outer
+		for k in idx:
+			out.append(poly[k])
+	return out
+
+static func _ring_area(ring: PackedVector2Array) -> float:
+	var area := 0.0
+	for i in ring.size():
+		area += ring[i].cross(ring[(i + 1) % ring.size()])
+	return area * 0.5
+
+## Halkanın içinde kalan bir nokta (ilk kenarın ortasından hafifçe içeri).
+static func _ring_mid(ring: PackedVector2Array) -> Vector2:
+	var c := Vector2.ZERO
+	for p in ring:
+		c += p
+	c /= float(ring.size())
+	if Geometry2D.is_point_in_polygon(c, ring):
+		return c
+	return (ring[0] + ring[1] + ring[2]) / 3.0
+
 
 ## İlin EN GENİŞ yeri: sınıra en uzak hücreler (BFS derinliği), aralarından
 ## ağırlık merkezine en yakını.

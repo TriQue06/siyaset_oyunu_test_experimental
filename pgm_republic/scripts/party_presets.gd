@@ -12,24 +12,18 @@ const ICON_NATIVE_SIZE := 24.0  # kaynak SVG'lerin viewBox boyutu (24dp)
 
 # Parti (arka plan) renkleri. İkon rengi her zaman beyazdır.
 const COLORS: Array[Color] = [
-	Color("F2D31F"), # sarı
-	Color("F0A824"), # sarı-turuncu
-	Color("F2741F"), # turuncu
-	Color("F2132A"), # kırmızı
+	Color("FAD60A"), # sarı
+	Color("F7AB1E"), # sarı-turuncu
+	Color("F7394C"), # kırmızı
 	Color("A63260"), # bordo
-	Color("F23F87"), # fuşya
-	Color("E340D3"), # eflatun
-	Color("B435DE"), # mor
-	Color("7C43D1"), # indigo
+	Color("F53D90"), # fuşya
+	Color("CE39DB"), # eflatun
+	Color("9257EB"), # mor
 	Color("2B4BAB"), # lacivert
-	Color("209FE3"), # mavi
-	Color("27D2DB"), # turkuaz
-	Color("A3C94B"), # limon sarısı
-	Color("40C754"), # yeşil
-	Color("34A37C"), # su yeşili
+	Color("3393F2"), # mavi
+	Color("27C9DB"), # turkuaz
+	Color("56BF6B"), # yeşil
 	Color("C7724E"), # kahverengi
-	Color("A9B0B8"), # açık gri
-	Color("474E54"), # koyu gri
 ]
 
 ## İkon dosyaları DÜZ .svg: her görüntüleyici/editör açabilsin diye. Godot

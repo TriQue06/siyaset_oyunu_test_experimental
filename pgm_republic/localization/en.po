@@ -7484,3 +7484,18 @@ msgstr "protocols are the cabinet for the NEXT election; they reset after the el
 
 msgid "Çekilirsen makamların protokol sahibine döner. Protokol sonraki seçim içindir: çekilmek görevdeki hükümetten ayrılmak değildir."
 msgstr "If you leave, your posts return to the protocol owner. Protocols are for the next election: leaving does not mean leaving the sitting government."
+
+msgid "Yardım"
+msgstr "Aid"
+
+msgid "Kart"
+msgstr "Cards"
+
+msgid "Turu bitir"
+msgstr "End turn"
+
+msgid "Hükümet onayı"
+msgstr "Government approval"
+
+msgid "Devlet hazinesi"
+msgstr "State treasury"

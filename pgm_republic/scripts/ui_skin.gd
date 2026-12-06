@@ -261,6 +261,12 @@ static func skin_menu_button(button: Button) -> void:
 		button.add_theme_color_override(key, UiTheme.INK_TEXT)
 	button.add_theme_font_override("font", UiTheme.mono(true))
 	_text_shadow(button, true, 0.25, 2.0)
+	# Konsept G: üç çizgili menü simgesi + "Menü".
+	button.icon = UiIcons.texture("menu", 40, 2.6)
+	button.add_theme_constant_override("icon_max_width", 20)
+	button.add_theme_constant_override("h_separation", 8)
+	for key in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_hover_pressed_color"]:
+		button.add_theme_color_override(key, UiTheme.INK_TEXT)
 
 ## Renkli bir "yüzey" (parti rengi, çizgi, dolgu): yuvarlak köşeli düz panel.
 static func color_surface(color: Color) -> Panel:

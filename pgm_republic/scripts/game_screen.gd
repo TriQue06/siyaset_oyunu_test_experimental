@@ -5265,7 +5265,9 @@ func _set_action_text(button: Button, title: String, cost_text: String) -> void:
 			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			label.add_theme_font_override("font", UiTheme.mono(true))
 			box.add_child(label)
-		var shift := func(y: float): box.position.y = y
+		var shift := func(y: float):
+			if is_instance_valid(box):
+				box.position.y = y
 		button.button_down.connect(shift.bind(3.0))
 		button.button_up.connect(shift.bind(0.0))
 		button.mouse_exited.connect(shift.bind(0.0))

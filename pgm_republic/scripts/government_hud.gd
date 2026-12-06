@@ -67,11 +67,64 @@ static func _leadership_row(pm: int, deputies: Array) -> Control:
 	head.size_flags_stretch_ratio = 1.35
 	row.add_child(head)
 	var title := L.t("Başkan yardımcısı") if CardManager.president != -1 else L.t("Başbakan Yrd.")
-	if deputies.is_empty():
-		row.add_child(_post_card(title, -1))
+	if deputies.size() <= 1:
+		row.add_child(_post_card(title, int(deputies[0]) if not deputies.is_empty() else -1))
+		return row
+	# 0.0.389: ÇOK YARDIMCI (2+): yan yana daralan kartlar taşıyordu. Başkan
+	# kartı tam genişlikte üstte; yardımcılar altta TEK kartta, küçük
+	# madalyalı bir ızgarada (en çok 3 sütun, gerekirse alt satıra iner).
+	head.size_flags_stretch_ratio = 1.0
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 6)
+	stack.add_child(row)
+	stack.add_child(_deputies_card(L.t("Başkan yardımcıları") if CardManager.president != -1 else L.t("Başbakan yardımcıları"), deputies))
+	return stack
+
+## Birden çok yardımcı: tek kart, başlık + küçük madalya ızgarası.
+static func _deputies_card(title: String, deputies: Array) -> Control:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := BoardBox.new()
+	style.fill = UiTheme.ROW
+	style.set_radius(14)
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
+	style.content_margin_left = 6
+	style.content_margin_right = 6
+	card.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 5)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(box)
+	var key := _label(title.to_upper(), 9, UiTheme.TEXT_MUTED)
+	key.add_theme_font_override("font", UiTheme.body_black())
+	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(key)
+	var grid := GridContainer.new()
+	grid.columns = mini(3, deputies.size())
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(grid)
 	for pid in deputies:
-		row.add_child(_post_card(title, int(pid)))
-	return row
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 3)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.custom_minimum_size.x = 1
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var medal := PartyBadge.medal(PartyManager.data_of(int(pid)), 34.0)
+		medal.tooltip_text = party_name_of(int(pid))
+		cell.add_child(medal)
+		var name := _label(party_name_of(int(pid)), 10)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.clip_text = true
+		name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name.custom_minimum_size.x = 1
+		cell.add_child(name)
+		grid.add_child(cell)
+	return card
 
 ## Hükümetteki başbakan yardımcıları (ortak partiler), sıralı.
 static func _deputies_of(government: Dictionary) -> Array:

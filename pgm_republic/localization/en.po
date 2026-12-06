@@ -7499,3 +7499,9 @@ msgstr "Government approval"
 
 msgid "Devlet hazinesi"
 msgstr "State treasury"
+
+msgid "Başkan yardımcıları"
+msgstr "Vice Presidents"
+
+msgid "Başbakan yardımcıları"
+msgstr "Deputy PMs"

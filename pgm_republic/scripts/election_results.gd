@@ -559,6 +559,8 @@ func _leave() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	# 0.0.389: tek kişilik oyunda yayın erken geçildiyse tur hemen sürer.
+	CardManager.release_election_hold()
 	SceneTransition.fade_to_scene("res://scenes/GameScreen.tscn")
 
 # --- Parti bilgisi ---------------------------------------------------------------

@@ -246,6 +246,17 @@ var _turn_deadline_ms: int = 0
 ## Son durumla gelen kalan süre (oylama gibi engellerde sayaç bunda durur).
 var _turn_time_synced: float = GameRules.TURN_TIMEOUT
 var _round_end_pending: bool = false
+## SEÇİM GECESİ BEKLEMESİ (0.0.389): seçim gecesi yayını herkesin ekranında
+## oynarken tur DURUR (sayaç akmaz, botlar hamle / yasa / önerge yapmaz).
+## Eskiden yalnız meclis sisteminde "hükümet kuruluyor" aşaması turu
+## durduruyordu; başkanlık sisteminde kabine anında kurulduğu için sıra
+## süresi yayın boyunca yanıyor, botlar yayın sürerken oylama açıyordu.
+## Host: kalan saniye; istemci: bitiş anı (ms).
+var election_hold_left: float = 0.0
+## Sınama betiklerinde (özel SceneTree, sanal saat) bekleme kapalıdır; açıkça
+## sınamak isteyen test true yapar (bkz. tools/smoke_test_election_hold.gd).
+var election_hold_enabled := true
+var _election_hold_until_ms: int = 0
 ## Son turun seçimi yapıldı: hükümet kurulunca (ya da kurulamayınca) oyun biter.
 ## BAŞKANLIK SİSTEMİ: anayasa / lobi seçimi bir sonraki genel seçimde uygulanır.
 ## BAŞKANLIK PROTOKOLLERİ (0.0.377): partiler seçimden önce (ve seçimler
@@ -1064,6 +1075,7 @@ func _apply_parl_pass(peer_id: int, stage: String) -> void:
 	_push_state({"type": "parl_pass", "peer_id": peer_id, "stage": stage})
 
 func _ready() -> void:
+	election_hold_enabled = get_tree().get_script() == null
 	call_deferred("_connect_log_sources")
 	_rng.randomize()
 	_load_province_seat_counts()
@@ -1098,7 +1110,14 @@ func tick(delta: float) -> void:
 	if not _is_authority():
 		return
 	_tick_cabinet(delta)
-	if not turn_order.is_empty() and not game_finished and not is_turn_blocked():
+	var held := election_hold_left > 0.0
+	if held:
+		election_hold_left -= delta
+		if election_hold_left <= 0.0:
+			election_hold_left = 0.0
+			# İstemcilerin sıra sayacı kaldığı yerden yeniden başlasın.
+			_push_state({"type": "election_hold_end"})
+	if not held and not turn_order.is_empty() and not game_finished and not is_turn_blocked():
 		var current := current_turn_peer_id()
 		_turn_time_left -= delta
 		if _turn_time_left <= 0.0:
@@ -1154,9 +1173,29 @@ const VOTE_RETURN_MIN_SECONDS := 8.0
 
 func is_turn_blocked() -> bool:
 	return game_finished \
+		or election_hold_active() \
 		or GovernmentManager.phase == GovernmentManager.Phase.FORMING \
 		or GovernmentManager.phase == GovernmentManager.Phase.VOTING \
 		or cabinet_stage() != ""
+
+## Seçim gecesi yayını sürüyor mu (tur durur)?
+func election_hold_active() -> bool:
+	if _is_authority():
+		return election_hold_left > 0.0
+	return Time.get_ticks_msec() < _election_hold_until_ms
+
+## Host: seçim gecesi yayını boyunca turu durdurur.
+func _start_election_hold(seconds: float) -> void:
+	if election_hold_enabled:
+		election_hold_left = maxf(election_hold_left, seconds)
+
+## Seçim gecesi ekranı kapandı (yerel). Yalnız TEK KİŞİLİK oyunda beklemeyi
+## bitirir: çok oyunculuda başkaları hâlâ izliyor olabilir.
+func release_election_hold() -> void:
+	if not _is_local_only() or election_hold_left <= 0.0:
+		return
+	election_hold_left = 0.0
+	_push_state({"type": "election_hold_end"})
 
 func is_my_turn() -> bool:
 	return current_turn_peer_id() == multiplayer.get_unique_id()
@@ -2743,6 +2782,8 @@ func init_game() -> void:
 	final_ranking = []
 	game_end_reason = ""
 	_turn_time_left = GameRules.TURN_TIMEOUT
+	election_hold_left = 0.0
+	_election_hold_until_ms = 0
 	_round_end_pending = false
 	president = -1
 	protocols.clear()
@@ -4690,6 +4731,8 @@ func _finish_round() -> void:
 	if nominations_reopened or not finalists.is_empty():
 		_count_presidential()
 		_begin_round_turn()
+		_start_election_hold(GameRules.RUNOFF_NIGHT_SECONDS + GameRules.ELECTION_NIGHT_HOLD
+			+ GameRules.ELECTION_NIGHT_PAPER * 2.0 + 3.0)
 		# 0.0.371: ikinci turun da seçim gecesi var (yalnız başkanlık ekranı).
 		_push_state({"type": "runoff"})
 		if not nominations_reopened and finalists.is_empty():
@@ -4825,6 +4868,8 @@ func _hold_election(finished_round: int, early: bool) -> void:
 		presidential_result.clear()
 		presidential_night = {}
 		protocols.clear()
+	_start_election_hold(GameRules.ELECTION_NIGHT_SECONDS + GameRules.ELECTION_NIGHT_HOLD + GameRules.ELECTION_NIGHT_PAPER
+		* (2.0 if presidential_ballot() else 1.0) + ElectionBriefing.SHOW_SECONDS + 3.0)
 	_push_state({"type": "election"}, true)
 	if nominations_reopened or not finalists.is_empty():
 		return
@@ -5279,6 +5324,7 @@ func _pack_state(include_results: bool) -> Dictionary:
 		"national_list": national_list,
 		"round": round_number,
 		"turn_time_left": _turn_time_left,
+		"election_hold": election_hold_left,
 		"last_election_round": last_election_round,
 		"elections_held": elections_held,
 		"early": last_election_was_early,
@@ -5356,6 +5402,7 @@ func _apply_state(state: Dictionary) -> void:
 	round_number = int(state["round"])
 	_turn_deadline_ms = Time.get_ticks_msec() + int(float(state["turn_time_left"]) * 1000.0)
 	_turn_time_synced = float(state["turn_time_left"])
+	_election_hold_until_ms = Time.get_ticks_msec() + int(float(state.get("election_hold", 0.0)) * 1000.0)
 	last_election_round = int(state["last_election_round"])
 	elections_held = int(state.get("elections_held", 0))
 	last_election_was_early = bool(state["early"])

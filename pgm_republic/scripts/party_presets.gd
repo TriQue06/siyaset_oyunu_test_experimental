@@ -130,39 +130,26 @@ func get_icon_texture(index: int, target_pixel_size: int = 128, display: float =
 		return null
 	if icon_paths[index].get_extension().to_lower() == ICON_EXTENSION and not icon_paths[index].begins_with(ContentPacks.ICON_SCHEME):
 		return SvgRaster.crisp_file(icon_paths[index], target_pixel_size, display)
+	if icon_paths[index].begins_with(ContentPacks.ICON_SCHEME):
+		return _load_mod_icon(icon_paths[index], target_pixel_size, display)
 	var key := "%d_%d" % [index, target_pixel_size]
 	if _texture_cache.has(key):
 		return _texture_cache[key]
-	var tex: Texture2D = null
-	if icon_paths[index].begins_with(ContentPacks.ICON_SCHEME):
-		tex = _load_mod_icon(icon_paths[index], target_pixel_size)
-	else:
-		tex = _load_bitmap_icon(icon_paths[index])
+	var tex: Texture2D = _load_bitmap_icon(icon_paths[index])
 	if tex != null:
 		_texture_cache[key] = tex
 	return tex
 
-## Mod ikonu (zipten SVG): kendi viewBox'ına göre istenen boyutta çizilir.
-func _load_mod_icon(path: String, target_pixel_size: int) -> Texture2D:
+## Mod ikonu (zipten SVG). 0.0.390: yerleşik logolar gibi ekranın gerçek piksel
+## boyunda, kenarları kırpılıp kareye ortalanarak doğrudan çizilir (eskiden iki
+## kat büyük çizilip Lanczos ile küçültülüyor, logonun çevresinde koyu halka ve
+## siyah pikseller kalıyordu).
+func _load_mod_icon(path: String, target_pixel_size: int, display: float) -> Texture2D:
 	var text := ContentPacks.icon_svg(path)
 	if text == "":
 		return null
-	# İki kat büyük çizilir, boş kenarları kırpılır ve yerleşik ikonlar gibi
-	# karenin tamamını kaplayacak şekilde ortalanır: modların kendi iç boşlukları farklı.
-	var image := Image.new()
-	if image.load_svg_from_string(text, float(target_pixel_size * 2) / ContentPacks.svg_view_size(text)) != OK or image.is_empty():
-		return null
-	var used := image.get_used_rect()
-	if used.size.x <= 0 or used.size.y <= 0:
-		return null
-	image = image.get_region(used)
-	var fit := float(target_pixel_size) * MOD_ICON_FILL / float(maxi(used.size.x, used.size.y))
-	image.resize(maxi(1, int(round(used.size.x * fit))), maxi(1, int(round(used.size.y * fit))), Image.INTERPOLATE_LANCZOS)
-	var canvas := Image.create_empty(target_pixel_size, target_pixel_size, false, Image.FORMAT_RGBA8)
-	canvas.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()),
-		(Vector2i(target_pixel_size, target_pixel_size) - image.get_size()) / 2)
-	canvas.generate_mipmaps()
-	return ImageTexture.create_from_image(canvas)
+	return SvgRaster.crisp_fit("mod:%s@%d@%.1f" % [path, target_pixel_size, display], text,
+		ContentPacks.svg_view_size(text), target_pixel_size, display * MOD_ICON_FILL)
 
 ## Mod ikonunun kareyi kaplama oranı (yerleşik Material ikonlarına yakın).
 const MOD_ICON_FILL := 1.0
@@ -172,7 +159,7 @@ func _load_bitmap_icon(path: String) -> Texture2D:
 	var image := Image.load_from_file(path)
 	if image == null or image.is_empty():
 		return null
-	image.generate_mipmaps()
+	SvgRaster.finish(image)
 	return ImageTexture.create_from_image(image)
 
 ## Kalıcı logo kimliği ("base:icon_05", "<mod>:<dosya>"): ayar paketleri ve

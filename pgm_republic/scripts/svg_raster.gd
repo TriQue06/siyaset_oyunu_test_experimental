@@ -79,6 +79,57 @@ static func crisp(key: String, svg_text: String, view: float, logical: float, di
 	_watch()
 	return tex
 
+## Kenarları kırpılıp px x px kareye ortalanmış keskin doku (mod logoları:
+## her modun kendi iç boşluğu farklı). Ekran ölçeği değişince yeniden çizilir.
+static func crisp_fit(key: String, svg_text: String, view: float, logical: float, display: float) -> ImageTexture:
+	if _live.has(key):
+		return _live[key]["tex"]
+	var entry := {"svg": svg_text, "view": maxf(1.0, view), "logical": maxf(1.0, logical), "display": maxf(1.0, display), "fit": true}
+	var tex := ImageTexture.new()
+	entry["tex"] = tex
+	if not _render(entry, screen_scale()):
+		return null
+	_live[key] = entry
+	_watch()
+	return tex
+
+## 0.0.390: SVG çizimi tamamen saydam pikselleri SİYAH (0,0,0,0) bırakır;
+## doğrusal süzme ve mipmap bu siyahı kenara karıştırıp logoların çevresinde
+## koyu pikseller bırakıyordu. Saydam piksellere komşu rengin yayılması
+## (fix_alpha_edges) bunu giderir; ardından mipmap üretilir.
+static func finish(image: Image) -> void:
+	if image.get_format() != Image.FORMAT_RGBA8:
+		image.convert(Image.FORMAT_RGBA8)
+	image.fix_alpha_edges()
+	image.generate_mipmaps()
+
+## SVG'yi dolu kısmı px karesini tam kaplayacak ölçekte DOĞRUDAN çizer
+## (büyük çizip küçültmek kenarlarda koyu halka / dalgalanma bırakıyordu).
+static func _render_fit(svg_text: String, view: float, px: int) -> Image:
+	var scale := float(px) / maxf(1.0, view)
+	var probe := Image.new()
+	if probe.load_svg_from_string(svg_text, scale) != OK or probe.is_empty():
+		return null
+	var used := probe.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return null
+	scale *= clampf(float(px) / float(maxi(used.size.x, used.size.y)), 0.05, 64.0)
+	var image := Image.new()
+	if image.load_svg_from_string(svg_text, scale) != OK or image.is_empty():
+		return null
+	used = image.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return null
+	# Yuvarlama yüzünden bir piksel taşarsa ortadan kırpılır.
+	var w := mini(used.size.x, px)
+	var h := mini(used.size.y, px)
+	used = Rect2i(used.position + (used.size - Vector2i(w, h)) / 2, Vector2i(w, h))
+	var canvas := Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
+	if image.get_format() != Image.FORMAT_RGBA8:
+		image.convert(Image.FORMAT_RGBA8)
+	canvas.blit_rect(image, used, (Vector2i(px, px) - used.size) / 2)
+	return canvas
+
 ## Dosyadaki SVG için keskin doku (bkz. crisp).
 static func crisp_file(path: String, logical: float, display: float) -> ImageTexture:
 	var text := read_text(path)
@@ -88,10 +139,16 @@ static func crisp_file(path: String, logical: float, display: float) -> ImageTex
 
 static func _render(entry: Dictionary, scale: float) -> bool:
 	var px := maxf(2.0, ceilf(float(entry["display"]) * scale))
-	var image := Image.new()
-	if image.load_svg_from_string(String(entry["svg"]), px / float(entry["view"])) != OK or image.is_empty():
+	var image: Image = null
+	if bool(entry.get("fit", false)):
+		image = _render_fit(String(entry["svg"]), float(entry["view"]), int(px))
+	else:
+		image = Image.new()
+		if image.load_svg_from_string(String(entry["svg"]), px / float(entry["view"])) != OK or image.is_empty():
+			image = null
+	if image == null:
 		return false
-	image.generate_mipmaps()
+	finish(image)
 	var tex: ImageTexture = entry["tex"]
 	tex.set_image(image)
 	# Düzendeki boy değişmez (oran korunur).

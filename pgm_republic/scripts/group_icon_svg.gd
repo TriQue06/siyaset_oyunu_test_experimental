@@ -35,7 +35,7 @@ static func texture(icon_name: String) -> Texture2D:
 	var image := Image.new()
 	# 0.0.253: 256 px + mipmap (her çözünürlükte keskin).
 	image.load_svg_from_string(String(SVGS[icon_name]), 2.0)
-	image.generate_mipmaps()
+	SvgRaster.finish(image)
 	var tex := ImageTexture.create_from_image(image)
 	_cache[icon_name] = tex
 	return tex
@@ -52,6 +52,7 @@ static func texture_px(icon_name: String, px: int) -> Texture2D:
 		return null
 	var image := Image.new()
 	image.load_svg_from_string(String(SVGS[icon_name]), float(px) / 128.0)
+	image.fix_alpha_edges()
 	var tex := ImageTexture.create_from_image(image)
 	_cache[key] = tex
 	return tex

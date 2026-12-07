@@ -17,7 +17,7 @@ extends RefCounted
 ##      sınırlar doğal çizgilere oturur, iller vadiler boyunca uzar.
 ##   4. Çizim (geometry, 0.0.387): her il kendi merkezinden büyüyen düz
 ##      kenarlı bir hücredir; kıyı illerin dış kenarlarından oluşur (küçük il
-##      4, orta 5, büyük 6 kenar; bkz. _cellmap).
+##      beşgen, büyük il altıgen; bkz. _cellmap).
 ##
 ## AĞDA GİDEN VERİ: noktalar (0,01'e yuvarlanmış), her noktanın ili (-1 deniz)
 ## ve il listesi. Üçgenleme ve yumuşatma herkesin cihazında aynı girdiden,
@@ -705,11 +705,12 @@ static func _geometry(map_data: Dictionary) -> Dictionary:
 ## serpilir, kıyı çizgisi illerin dış kenarlarından kendiliğinden oluşur.
 ##   1. İl tohumları: ilin en geniş yeri; iki tur hücre ağırlık merkezine
 ##      doğru yarı yarıya kaydırılır (daha düzgün, petek gibi hücreler).
-##   2. Kenar sayısı ilin boyuna göre hedeflenir (küçük 4, orta 5, büyük 6):
+##   2. Kenar sayısı ilin boyuna göre hedeflenir (küçük beşgen, büyük altıgen):
 ##      fazlaysa en kısa kenarlar noktaya çekilir, azsa bir kenar (önce kıyı)
 ##      ortasından kırılır.
 ## Komşu iller aynı köşeleri paylaşır; her cihazda aynı girdiden aynı sonuç.
-const SIDES_BY_SIZE := [4, 5, 6]
+## 0.0.389: dörtgen il yok; küçük yarı beşgen, büyük yarı altıgen.
+const SIDES_BY_SIZE := [5, 6]
 const RELAX_STEPS := 2
 
 static func _cellmap(points: PackedVector2Array, cell_labels: PackedInt32Array, count: int, topo: Dictionary, deep: Array) -> Dictionary:
@@ -821,7 +822,7 @@ static func _cellmap(points: PackedVector2Array, cell_labels: PackedInt32Array, 
 	var target := PackedInt32Array()
 	target.resize(count)
 	for k in count:
-		target[order[k]] = SIDES_BY_SIZE[mini(2, k * 3 / maxi(1, count))]
+		target[order[k]] = SIDES_BY_SIZE[mini(1, k * 2 / maxi(1, count))]
 	var parent := {}
 	var npos := {}
 	var sides := PackedInt32Array()
@@ -839,85 +840,22 @@ static func _cellmap(points: PackedVector2Array, cell_labels: PackedInt32Array, 
 			sides[int(e["rb"])] += 1
 	var by_length: Array = range(edges.size())
 	by_length.sort_custom(func(a, b): return float(edges[a]["length"]) < float(edges[b]["length"]) or (edges[a]["length"] == edges[b]["length"] and a < b))
-	var changed := true
-	while changed:
-		changed = false
-		for ei in by_length:
-			var e: Dictionary = edges[ei]
-			if e["collapsed"]:
-				continue
-			var ra: int = e["ra"]
-			var rb: int = e["rb"]
-			if sides[ra] <= maxi(3, target[ra]):
-				continue
-			if rb >= 0 and sides[rb] <= maxi(3, target[rb]):
-				continue
-			var a := _find(parent, int(e["a"]))
-			var b := _find(parent, int(e["b"]))
-			if a == b or npos[a].distance_to(npos[b]) > spacing * 0.6:
-				continue
-			var blocked := false
-			for oi in by_length:
-				var o: Dictionary = edges[oi]
-				if oi == ei or o["collapsed"]:
-					continue
-				var oa := _find(parent, int(o["a"]))
-				var ob := _find(parent, int(o["b"]))
-				if (oa == a and ob == b) or (oa == b and ob == a):
-					blocked = true
-					break
-			if blocked:
-				continue
-			parent[b] = a
-			npos[a] = (npos[a] + npos[b]) * 0.5
-			e["collapsed"] = true
-			sides[ra] -= 1
-			if rb >= 0:
-				sides[rb] -= 1
-			changed = true
-			break
-	# Eksik kenar: en uzun kenar ortasından kırılır (kıyı dışa, iç kenar
-	# komşuya doğru hafifçe).
-	changed = true
-	while changed:
-		changed = false
+	# Kenar düzeltme turları: önce yumuşak (yalnız hedefin üstündekiler, kısa
+	# kenarlar), sonra her il 5..6 kenara girene kadar daha kararlı.
+	for round_i in 8:
+		for level in [0, 1, 2]:
+			while _collapse_once(edges, by_length, parent, npos, sides, target, spacing, level):
+				pass
+		var guard := 0
+		while _bend_once(edges, parent, npos, sides, target, seeds, count, round_i >= 2) and guard < 400:
+			guard += 1
+		var ok := true
 		for r in count:
-			if sides[r] >= target[r]:
-				continue
-			var best_i := -1
-			var best_len := 0.0
-			for pass_kind in [0, 1]:
-				for ei in edges.size():
-					var e: Dictionary = edges[ei]
-					if e["collapsed"] or not (e["mid"] as PackedVector2Array).is_empty():
-						continue
-					if int(e["ra"]) != r and int(e["rb"]) != r:
-						continue
-					var other: int = int(e["rb"]) if int(e["ra"]) == r else int(e["ra"])
-					if pass_kind == 0 and other >= 0:
-						continue
-					if pass_kind == 1 and (other < 0 or sides[other] >= target[other]):
-						continue
-					var elen: float = (npos[_find(parent, int(e["a"]))] as Vector2).distance_to(npos[_find(parent, int(e["b"]))])
-					if elen > best_len:
-						best_len = elen
-						best_i = ei
-				if best_i >= 0:
-					break
-			if best_i < 0 or best_len < SPACING * 2.0:
-				continue
-			var e: Dictionary = edges[best_i]
-			var pa: Vector2 = npos[_find(parent, int(e["a"]))]
-			var pb: Vector2 = npos[_find(parent, int(e["b"]))]
-			var mid := (pa + pb) * 0.5
-			var other: int = int(e["rb"]) if int(e["ra"]) == r else int(e["ra"])
-			var away := (mid - seeds[r]).normalized()
-			mid += away * best_len * (0.2 if other < 0 else 0.12)
-			e["mid"] = PackedVector2Array([mid])
-			sides[r] += 1
-			if other >= 0:
-				sides[other] += 1
-			changed = true
+			if sides[r] < SIDES_BY_SIZE[0] or sides[r] > SIDES_BY_SIZE[-1]:
+				ok = false
+				break
+		if ok:
+			break
 	# Çizgiler ve il çokgenleri.
 	var segments: Array = []
 	var pieces: Array = []
@@ -960,6 +898,119 @@ static func _cellmap(points: PackedVector2Array, cell_labels: PackedInt32Array, 
 		list.sort()
 		neighbors.append(list)
 	return {"tris": region_tris, "segments": segments, "boxes": boxes, "centers": centers, "neighbors": neighbors}
+
+## Bir kenarı noktaya çeker (ilk uygun, en kısadan). level 0: iki yan da
+## hedefin üstünde, kısa kenar; 1: 6'yı aşan il, karşısı deniz ya da 5'in
+## üstünde; 2: 6'yı aşan il, karşısı ne olursa olsun.
+static func _collapse_once(edges: Array, by_length: Array, parent: Dictionary, npos: Dictionary, sides: PackedInt32Array,
+		target: PackedInt32Array, spacing: float, level: int) -> bool:
+	var top: int = SIDES_BY_SIZE[-1]
+	var low: int = SIDES_BY_SIZE[0]
+	for ei in by_length:
+		var e: Dictionary = edges[ei]
+		if e["collapsed"]:
+			continue
+		var ra: int = e["ra"]
+		var rb: int = e["rb"]
+		var a := _find(parent, int(e["a"]))
+		var b := _find(parent, int(e["b"]))
+		if a == b:
+			continue
+		var dist: float = (npos[a] as Vector2).distance_to(npos[b])
+		match level:
+			0:
+				if sides[ra] <= target[ra] or (rb >= 0 and sides[rb] <= target[rb]) or dist > spacing * 0.6:
+					continue
+			1:
+				var over_a := sides[ra] > top
+				var over_b := rb >= 0 and sides[rb] > top
+				if not (over_a or over_b):
+					continue
+				if sides[ra] <= low or (rb >= 0 and sides[rb] <= low):
+					continue
+			_:
+				if not (sides[ra] > top or (rb >= 0 and sides[rb] > top)):
+					continue
+				if sides[ra] <= 3 or (rb >= 0 and sides[rb] <= 3):
+					continue
+		var blocked := false
+		for oi in by_length:
+			var o: Dictionary = edges[oi]
+			if oi == ei or o["collapsed"]:
+				continue
+			var oa := _find(parent, int(o["a"]))
+			var ob := _find(parent, int(o["b"]))
+			if (oa == a and ob == b) or (oa == b and ob == a):
+				blocked = true
+				break
+		if blocked:
+			continue
+		parent[b] = a
+		npos[a] = (npos[a] + npos[b]) * 0.5
+		e["collapsed"] = true
+		sides[ra] -= 1
+		if rb >= 0:
+			sides[rb] -= 1
+		return true
+	return false
+
+## Kenarı eksik bir ilin en uzun kenarını ortasından kırar (kıyı dışa, iç
+## kenar komşuya doğru hafifçe). overflow: komşu 7 kenara çıkabilir (sonraki
+## tur onu düzeltir).
+static func _bend_once(edges: Array, parent: Dictionary, npos: Dictionary, sides: PackedInt32Array, target: PackedInt32Array,
+		seeds: PackedVector2Array, count: int, overflow: bool) -> bool:
+	for r in count:
+		if sides[r] >= target[r]:
+			continue
+		var best_i := -1
+		var best_len := 0.0
+		for pass_kind in [0, 1, 2, 3]:
+			if pass_kind == 3 and not (overflow and sides[r] < SIDES_BY_SIZE[0]):
+				break
+			for ei in edges.size():
+				var e: Dictionary = edges[ei]
+				if e["collapsed"] or (e["mid"] as PackedVector2Array).size() >= 2:
+					continue
+				if int(e["ra"]) != r and int(e["rb"]) != r:
+					continue
+				var other: int = int(e["rb"]) if int(e["ra"]) == r else int(e["ra"])
+				if pass_kind == 0 and other >= 0:
+					continue
+				if pass_kind == 1 and (other < 0 or sides[other] >= target[other]):
+					continue
+				if pass_kind == 2 and (other < 0 or sides[other] >= SIDES_BY_SIZE[-1]):
+					continue
+				if pass_kind == 3 and other < 0:
+					continue
+				var elen: float = (npos[_find(parent, int(e["a"]))] as Vector2).distance_to(npos[_find(parent, int(e["b"]))])
+				if elen > best_len:
+					best_len = elen
+					best_i = ei
+			if best_i >= 0:
+				break
+		if best_i < 0 or best_len < SPACING * 0.5:
+			continue
+		var e: Dictionary = edges[best_i]
+		var pa: Vector2 = npos[_find(parent, int(e["a"]))]
+		var pb: Vector2 = npos[_find(parent, int(e["b"]))]
+		var other: int = int(e["rb"]) if int(e["ra"]) == r else int(e["ra"])
+		var mids: PackedVector2Array = e["mid"]
+		var bump := 0.2 if other < 0 else 0.12
+		if mids.is_empty():
+			var mid := (pa + pb) * 0.5
+			mids = PackedVector2Array([mid + (mid - seeds[r]).normalized() * best_len * bump])
+		else:
+			# İkinci kırık: kenar üçe bölünür.
+			var m0 := pa.lerp(pb, 1.0 / 3.0)
+			var m1 := pa.lerp(pb, 2.0 / 3.0)
+			var out := ((m0 + m1) * 0.5 - seeds[r]).normalized() * best_len * bump
+			mids = PackedVector2Array([m0 + out, m1 + out])
+		e["mid"] = mids
+		sides[r] += 1
+		if other >= 0:
+			sides[other] += 1
+		return true
+	return false
 
 ## Delaunay üçgenlemesi -> Voronoi köşeleri (çevrel merkezler), nokta -> üçgen
 ## yelpazesi ve kenar -> iki üçgen.

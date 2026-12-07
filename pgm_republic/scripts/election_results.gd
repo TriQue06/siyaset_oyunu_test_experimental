@@ -164,6 +164,11 @@ func _ready() -> void:
 			return int(electorate.get(a, 0)) > int(electorate.get(b, 0))
 		return String(a) < String(b))
 	_largest = _largest.slice(0, 3)
+	# 0.0.392 KESKİN YAZI: tuval ve sayfalar ölçeklenerek çizilir; Godot yazıyı
+	# normalde ölçeksiz boyda rasterleştirip sonra küçülttüğü için seçim
+	# gecesinin bütün yazıları yumuşak / bulanık çıkıyordu. Açıkken glifler
+	# ekrandaki gerçek boyunda çizilir (alt öğeler kökten devralır).
+	oversampling_with_scale = CanvasItem.OVERSAMPLING_WITH_SCALE_ENABLED
 	_build_ui()
 	_event_fx = EventFx.new()
 	add_child(_event_fx)

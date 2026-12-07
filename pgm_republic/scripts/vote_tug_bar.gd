@@ -99,11 +99,19 @@ func _fit() -> void:
 	var width: float = diagram.arc_width() if diagram != null and diagram.has_method("arc_width") else size.x
 	if width <= 0.0:
 		return
-	var ratio := width / BAR_REF_WIDTH
-	if not is_equal_approx(custom_minimum_size.x, width):
+	# 0.0.391: yazı ve çubuk boyu (şeridin YÜKSEKLİĞİ) diyagramın genişliğinden
+	# gelir, yay genişliğinden değil. Büyük oylama görünümünde yay yüksekliğe
+	# bağlı: şerit büyüyünce diyagram kısalıyor, yay daralıyor, şerit küçülüyor,
+	# diyagram yine uzuyordu; meclis her karede 3 piksel titriyordu (anayasa).
+	# Yan sütunda yay zaten genişliğe bağlı (aynı değer); büyük görünümde boylar tavanda.
+	var basis: float = maxf(width, diagram.size.x) if diagram != null else width
+	var ratio := basis / BAR_REF_WIDTH
+	var bar_h := clampf(roundf(10.0 * ratio), 8.0, 16.0)
+	var font := clampi(roundi(10.0 * ratio), 10, 15)
+	if not is_equal_approx(custom_minimum_size.x, width) or bar_h != _bar.custom_minimum_size.y or font != _font_size:
 		custom_minimum_size.x = width
-		_bar.custom_minimum_size.y = clampf(roundf(10.0 * ratio), 8.0, 16.0)
-		_font_size = clampi(roundi(10.0 * ratio), 10, 15)
+		_bar.custom_minimum_size.y = bar_h
+		_font_size = font
 		refresh()
 
 func _draw_bar() -> void:

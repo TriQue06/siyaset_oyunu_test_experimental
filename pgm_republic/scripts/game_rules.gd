@@ -39,12 +39,12 @@ const ROUNDS_PER_YEAR := 2
 ## Aralık YIL cinsinden ve BUÇUKLU olabilir (0.0.239): bir tur yarım yıl
 ## olduğu için 2,5 yıl = 5 tur. Adım ELECTION_INTERVAL_STEP.
 const DEFAULT_ELECTION_INTERVAL := 2.0
-const DEFAULT_ELECTION_COUNT := 5
+const DEFAULT_ELECTION_COUNT := 6
 const ELECTION_INTERVAL_MIN := 1.5  # 0.0.300: yılda bir seçim yok
 const ELECTION_INTERVAL_MAX := 8.0
 const ELECTION_INTERVAL_STEP := 0.5
 const ELECTION_COUNT_MIN := 2
-const ELECTION_COUNT_MAX := 12
+const ELECTION_COUNT_MAX := 16
 ## Seçim aralığı YIL cinsinden (lobi ayarı).
 static var ELECTION_INTERVAL_YEARS: float = DEFAULT_ELECTION_INTERVAL
 ## Aynı aralığın TUR cinsinden karşılığı (oyun içi hesaplar bunu kullanır).
@@ -205,7 +205,12 @@ const MIN_PLAYERS_TO_CONTINUE := 2
 ## Tur sonunda sandıktan çıkan meclis bir sonraki dönemin meclisidir; bu yüzden
 ## seçim, biten turun DEĞİL onu izleyen yılın adıyla anılır (varsayılan 4 yıllık
 ## aralıkla 2004, 2008, 2012 ...).
-const START_YEAR := 2000
+## 0.0.393: lobi ayarı (world_settings["start_year"]); her cihazda ayar
+## senkronlanınca MultiplayerManager günceller.
+const DEFAULT_START_YEAR := 2000
+const START_YEAR_MIN := 1900
+const START_YEAR_MAX := 2100
+static var START_YEAR: int = DEFAULT_START_YEAR
 
 ## Bu turun takvim yılı.
 static func year_of_round(round_number: int) -> int:

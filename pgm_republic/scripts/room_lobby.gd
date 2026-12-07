@@ -48,7 +48,10 @@ var count_minus: Button
 var count_plus: Button
 var game_length_summary: Label
 ## Hükümet sisteminin kısa açıklaması (seçime göre değişir, 0.0.371).
-var system_note: Label
+var year_minus: Button
+var year_plus: Button
+var year_edit: LineEdit
+var _rules_scroll: ScrollContainer
 var threshold_slider: HSlider
 var threshold_value_label: Label
 var map_seed_edit: LineEdit
@@ -190,7 +193,11 @@ func _build_country() -> Control:
 	_seed_note = head[1]
 	var frame := PanelContainer.new()
 	var sea := BoardBox.new()
-	sea.fill = SEA
+	# 0.0.393: çerçevenin kendisi deniz (oyundaki deniz rengi); harita kendi
+	# deniz dikdörtgeni aynı renkte olduğu için görünmez. Eskiden çerçeve
+	# başka renkti; haritanın tohuma / boyuta göre değişen deniz dikdörtgeni
+	# çerçevenin içinde ayrı bir kutu gibi duruyordu.
+	sea.fill = UiTheme.SEA
 	sea.set_radius(14)
 	sea.rings = [[0.0, 3.0, UiTheme.TEAL]]
 	sea.set_content_margin_all(3)
@@ -275,10 +282,23 @@ func _build_map_placeholder() -> Control:
 func _build_rules() -> Control:
 	var board := _board()
 	board.custom_minimum_size.x = 360
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 9)
+	board.add_child(outer)
+	outer.add_child(_section_header(L.t("Kurallar"))[0])
+	# 0.0.393: bölümler kaydırılır. Eskiden uzun bir bölüm (Seçimler) açılınca
+	# bütün orta satır uzuyor, ülke paneli büyüyor ve sağ alttaki "Oyunu
+	# başlat" düğmesi ekranın dışına itiliyordu.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.y = 1
+	outer.add_child(scroll)
+	_rules_scroll = scroll
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 9)
-	board.add_child(box)
-	box.add_child(_section_header(L.t("Kurallar"))[0])
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
 
 	# HARİTA VE MECLİS
 	var map_body := _rule_section(box, "map", "map", L.t("Harita ve meclis"))
@@ -305,6 +325,44 @@ func _build_rules() -> Control:
 
 	# SEÇİMLER
 	var vote_body := _rule_section(box, "elections", "ballot", L.t("Seçimler"))
+	# 0.0.393: SEÇİM BAŞLANGIÇ YILI: artı / eksi ya da tıklayıp doğrudan yazılır.
+	var year_row := HBoxContainer.new()
+	year_row.add_theme_constant_override("separation", 6)
+	var year_name := _row_name(L.t("Başlangıç yılı"))
+	year_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	year_row.add_child(year_name)
+	year_minus = _step_button("−")
+	year_minus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	year_minus.pressed.connect(func(): _change_start_year(-1))
+	year_row.add_child(year_minus)
+	year_edit = LineEdit.new()
+	year_edit.max_length = 4
+	year_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	year_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	year_edit.custom_minimum_size = Vector2(72, 30)
+	year_edit.select_all_on_focus = true
+	year_edit.add_theme_font_override("font", UiTheme.mono(true))
+	year_edit.add_theme_font_size_override("font_size", 18)
+	year_edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for state in ["normal", "focus", "read_only"]:
+		var slot := BoardBox.new()
+		slot.fill = UiTheme.SLOT if state != "focus" else UiTheme.PANEL
+		slot.set_radius(9)
+		if state == "focus":
+			slot.rings = [[0.0, 2.0, UiTheme.TEAL]]
+		slot.content_margin_left = 4
+		slot.content_margin_right = 4
+		slot.content_margin_top = 1
+		slot.content_margin_bottom = 1
+		year_edit.add_theme_stylebox_override(state, slot)
+	year_edit.text_submitted.connect(func(_text: String): _commit_start_year())
+	year_edit.focus_exited.connect(_commit_start_year)
+	year_row.add_child(year_edit)
+	year_plus = _step_button("+")
+	year_plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	year_plus.pressed.connect(func(): _change_start_year(1))
+	year_row.add_child(year_plus)
+	vote_body.add_child(year_row)
 	vote_body.add_child(_row_name(L.t("Hükümet sistemi")))
 	var systems := _seg_row()
 	vote_body.add_child(systems)
@@ -315,10 +373,6 @@ func _build_rules() -> Control:
 		button.pressed.connect(func(): MultiplayerManager.set_world_setting("presidential", mode))
 		systems.add_child(button)
 		world_choice_buttons["presidential"].append(button)
-	system_note = _small("", UiTheme.TEXT_MUTED, 12)
-	system_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	system_note.custom_minimum_size.x = 1
-	vote_body.add_child(system_note)
 	var interval_row := _stepper_row(vote_body, L.t("Seçimler kaç yılda bir"))
 	interval_minus = interval_row[0]
 	interval_value_label = interval_row[1]
@@ -474,7 +528,7 @@ func _build_footer() -> Control:
 	info_label = Label.new()
 	info_label.add_theme_font_override("font", UiTheme.body_black())
 	info_label.add_theme_font_size_override("font_size", 14)
-	info_label.add_theme_color_override("font_color", MINT)
+	info_label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -534,8 +588,6 @@ func _refresh_settings_display() -> void:
 	for key in world_choice_buttons:
 		for button in world_choice_buttons[key]:
 			_mark_seg(button, button.get_meta("value") == settings[key], not owner)
-	if system_note != null:
-		system_note.text = L.t("Başkanlık: genel seçimle birlikte başkan da seçilir. Partiler protokol kurar: aday, ortaklarına kabinesinden makam verir, ortağın tabanı adaya gider. %50'yi geçen olmazsa ilk iki aday bir sonraki tur ikinci tura kalır. Kazanan protokolün kabinesi kendiliğinden göreve başlar, gensoru yoktur.") 			if int(settings.get("presidential", 0)) == 1 else 			L.t("Parlamenter: en çok vekili olan parti hükümeti kurmakla görevlendirilir, kabine meclisin güvenoyunu alır ve gensoruyla düşürülebilir.")
 	for button in vote_time_buttons:
 		_mark_seg(button, int(button.get_meta("seconds")) == MultiplayerManager.vote_timeout, not owner)
 	for button in bot_funds_buttons:
@@ -552,6 +604,11 @@ func _refresh_settings_display() -> void:
 	var t := MultiplayerManager.election_threshold
 	var interval := MultiplayerManager.election_interval
 	var count := MultiplayerManager.election_count
+	if not year_edit.has_focus():
+		year_edit.text = str(GameRules.START_YEAR)
+	year_edit.editable = owner
+	year_minus.disabled = not owner or GameRules.START_YEAR <= GameRules.START_YEAR_MIN
+	year_plus.disabled = not owner or GameRules.START_YEAR >= GameRules.START_YEAR_MAX
 	interval_value_label.text = GameRules.years_text(interval)
 	count_value_label.text = str(count)
 	var years: Array = []
@@ -660,7 +717,7 @@ func _fit_map() -> void:
 	if _map == null or _map_clip == null:
 		return
 	var native := GameMap.map_size()
-	var space := _map_clip.size - Vector2(12, 12)
+	var space := _map_clip.size - Vector2(36, 36)
 	if native.x <= 0.0 or native.y <= 0.0 or space.x <= 0.0 or space.y <= 0.0:
 		return
 	var s := minf(space.x / native.x, space.y / native.y)
@@ -836,6 +893,20 @@ func _apply_open_section() -> void:
 		(_sections[id]["plus"] as Control).visible = not open
 
 # --- Etkileşim ------------------------------------------------------------------
+
+func _change_start_year(delta: int) -> void:
+	MultiplayerManager.set_world_setting("start_year", clampi(GameRules.START_YEAR + delta,
+		GameRules.START_YEAR_MIN, GameRules.START_YEAR_MAX))
+
+## Yazılan yıl sınırlara çekilip uygulanır; geçersizse eski değer geri yazılır.
+func _commit_start_year() -> void:
+	var text := year_edit.text.strip_edges()
+	if text.is_valid_int():
+		MultiplayerManager.set_world_setting("start_year", clampi(int(text),
+			GameRules.START_YEAR_MIN, GameRules.START_YEAR_MAX))
+	year_edit.text = str(GameRules.START_YEAR)
+	if year_edit.has_focus():
+		year_edit.release_focus()
 
 func _change_game_length(interval_delta: float, count_delta: int) -> void:
 	MultiplayerManager.set_game_length(MultiplayerManager.election_interval + interval_delta,

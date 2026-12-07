@@ -26,7 +26,7 @@ func run() -> void:
 	lobby._on_section_pressed("timing")
 	await process_frame
 	check((lobby._sections["timing"]["body"] as Control).visible and not (lobby._sections["map"]["body"] as Control).visible, "accordion switches section")
-	check(not lobby.world_controls.has("turn_seconds") and lobby.world_choice_buttons["turn_seconds"].size() == 5, "turn duration uses buttons (60-120)")
+	check(not lobby.world_controls.has("turn_seconds") and lobby.world_choice_buttons["turn_seconds"].size() == 3, "turn duration uses buttons (60/90/120)")
 	check(not lobby.world_choice_buttons.has("action_limit"), "0.0.323: no action limit setting")
 	for f in 3:
 		await process_frame
@@ -58,8 +58,8 @@ func run() -> void:
 				equal = false
 		check(equal, "adding bot keeps rows equal")
 	check(leave.get_global_rect().end.y <= lobby.size.y, "full lobby still fits")
-	(lobby.world_choice_buttons["turn_seconds"][3] as Button).pressed.emit()  # 105
-	check(int(mm.world_settings["turn_seconds"]) == 105, "button changes server setting")
+	(lobby.world_choice_buttons["turn_seconds"][2] as Button).pressed.emit()  # 120
+	check(int(mm.world_settings["turn_seconds"]) == 120, "button changes server setting")
 	var skin = load("res://scripts/ui_skin.gd")
 	var panel := Panel.new()
 	var flat := StyleBoxFlat.new()

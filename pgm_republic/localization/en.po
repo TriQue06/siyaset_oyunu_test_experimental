@@ -7505,3 +7505,6 @@ msgstr "Vice Presidents"
 
 msgid "Başbakan yardımcıları"
 msgstr "Deputy PMs"
+
+msgid "Başlangıç yılı"
+msgstr "Start year"

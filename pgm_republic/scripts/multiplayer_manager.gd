@@ -82,11 +82,22 @@ var election_threshold: float = THRESHOLD_DEFAULT
 ## Oyun süresi: seçimler kaç turda bir ve kaç seçim olacak (bkz. GameRules.configure).
 var election_interval: float = GameRules.DEFAULT_ELECTION_INTERVAL
 ## Her oyun için rastgele ülke, il yoğunluğu, vekil sayıları ve tur kuralları.
-const WORLD_DEFAULTS := {"presidential": 0, "province_scale": 1.0, "province_seats": 300, "national_seats": 0, "turn_seconds": 90}
-const WORLD_OPTIONS := {"presidential": [0, 1], "province_scale": [0.75, 1.0, 1.25], "province_seats": [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750], "national_seats": [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600], "turn_seconds": [60, 75, 90, 105, 120]}
+const WORLD_DEFAULTS := {"presidential": 0, "province_scale": 1.0, "province_seats": 300, "national_seats": 0, "turn_seconds": 90, "start_year": GameRules.DEFAULT_START_YEAR}
+const WORLD_OPTIONS := {"presidential": [0, 1], "province_scale": [0.75, 1.0, 1.25], "province_seats": [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750], "national_seats": [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600], "turn_seconds": [60, 90, 120], "start_year": [GameRules.START_YEAR_MIN, GameRules.START_YEAR_MAX]}
+## Seçenek listesi yerine [en az, en çok] aralığı olan ayarlar (tam sayı).
+const WORLD_RANGES := ["start_year"]
+
+## Ayar değeri geçerli mi (liste üyeliği ya da aralık).
+static func world_option_valid(key: String, value: Variant) -> bool:
+	if not WORLD_OPTIONS.has(key):
+		return false
+	var options: Array = WORLD_OPTIONS[key]
+	if WORLD_RANGES.has(key):
+		return value is int and int(value) >= int(options[0]) and int(value) <= int(options[1])
+	return options.has(value)
 var world_settings: Dictionary = WORLD_DEFAULTS.duplicate()
 var vote_timeout: int = 30
-const VOTE_TIME_OPTIONS := [15, 30, 45, 60]
+const VOTE_TIME_OPTIONS := [15, 30, 45]
 
 var election_count: int = GameRules.DEFAULT_ELECTION_COUNT
 ## HARİTA TOHUMU (lobi ayarı): "" = her oyunda rastgele. Aynı tohum her zaman
@@ -375,8 +386,9 @@ func _on_room_closed_any(reason: String) -> void:
 		return
 	get_tree().change_scene_to_file.call_deferred("res://scenes/Lobby.tscn")
 
+## 0.0.393: "birkaç dk sürebilir" notu kaldırıldı; durum "Oda kuruluyor..." kalır.
 func _on_relay_connecting_slow() -> void:
-	connection_status.emit("Sunucu uyanıyor olabilir (ücretsiz sunucu uykudan kalkarken ~1 dk sürebilir)…")
+	pass
 
 static func snap_threshold(value: float) -> float:
 	value = clampf(value, THRESHOLD_MIN, THRESHOLD_MAX)
@@ -1145,7 +1157,7 @@ func _request_vote_timeout(seconds: int) -> void:
 		_apply_vote_timeout(seconds)
 
 func set_world_setting(key: String, value: Variant) -> void:
-	if not is_local_owner() or not WORLD_OPTIONS.has(key) or not (WORLD_OPTIONS[key] as Array).has(value):
+	if not is_local_owner() or not world_option_valid(key, value):
 		return
 	if not seats_valid(_world_with(key, value)):
 		settings_updated.emit()  # kaydırıcı eski değere döner
@@ -1173,7 +1185,9 @@ func _apply_world_settings(values: Dictionary) -> void:
 		# Kart pazarı zammı ondalıklıdır: JSON / ağdan tam sayı gelse de eşleşsin.
 		if WORLD_DEFAULTS[key] is float and (value is int or value is float):
 			value = float(value)
-		world_settings[key] = value if (WORLD_OPTIONS[key] as Array).has(value) else WORLD_DEFAULTS[key]
+		elif WORLD_DEFAULTS[key] is int and value is float and is_equal_approx(value, roundf(value)):
+			value = int(value)
+		world_settings[key] = value if world_option_valid(key, value) else WORLD_DEFAULTS[key]
 	if not seats_valid(world_settings):
 		world_settings["province_seats"] = WORLD_DEFAULTS["province_seats"]
 	# Mevcut haritanın il vekilleri yeni toplama göre dağılır (anayasa / lobi).
@@ -1181,6 +1195,7 @@ func _apply_world_settings(values: Dictionary) -> void:
 	if map != null:
 		map.reseat(int(world_settings["province_seats"]))
 	GameRules.TURN_TIMEOUT = float(world_settings["turn_seconds"])
+	GameRules.START_YEAR = int(world_settings["start_year"])
 	ElectionModel.NATIONAL_LIST_SEATS = int(world_settings["national_seats"])
 	var cards := get_node_or_null("/root/CardManager")
 	if cards != null:
@@ -1193,7 +1208,7 @@ func _sync_world_settings(values: Dictionary) -> void:
 
 @rpc("any_peer", "reliable")
 func _request_world_setting(key: String, value: Variant) -> void:
-	if is_host and multiplayer.get_remote_sender_id() == owner_id and WORLD_OPTIONS.has(key) and (WORLD_OPTIONS[key] as Array).has(value) \
+	if is_host and multiplayer.get_remote_sender_id() == owner_id and world_option_valid(key, value) \
 			and seats_valid(_world_with(key, value)):
 		_apply_world_settings(_world_with(key, value))
 		_sync_world_settings.rpc(world_settings)

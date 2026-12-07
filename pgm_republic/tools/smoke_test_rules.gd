@@ -151,8 +151,8 @@ func _initialize() -> void:
 
 	print("")
 	print("=== 3) SECIM TAKVIMI ===")
-	check("varsayilan: 2 yilda bir (4 tur), 5 secim = 20 tur", GameRules.ELECTION_INTERVAL == 4 and GameRules.MAX_ROUNDS == 20 \
-		and GameRules.is_election_round(4) and GameRules.is_election_round(20) and not GameRules.is_election_round(22))
+	check("varsayilan: 2 yilda bir (4 tur), 6 secim = 24 tur", GameRules.ELECTION_INTERVAL == 4 and GameRules.MAX_ROUNDS == 24 \
+		and GameRules.is_election_round(4) and GameRules.is_election_round(24) and not GameRules.is_election_round(26))
 	# Bu testin geri kalanı 5 YILDA bir (10 tur), 6 seçimlik (60 tur) takvimle yazıldı.
 	GameRules.configure(5, 6)
 	check("secim turlari 10,20,30 (5,15,25 degil)", GameRules.is_election_round(10) and GameRules.is_election_round(20) \

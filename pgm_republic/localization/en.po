@@ -384,9 +384,6 @@ msgstr "Disaster aid is paid from the party treasury; the state treasury is only
 msgid "Sıran gelince önce kartını çekersin. Teşkilat, miting ve yatırım için haritada bir ile dokun. MECLİS düğmesi gensoru, grup toplantısı ve yasayı sırayla açar; istersen hiç girmeden turu bitirebilirsin."
 msgstr "When your turn comes, you draw your card first. Tap a province on the map for organization, rallies and investment. The PARLIAMENT button opens the censure motion, group meeting and law in order; you can also end your turn without entering."
 
-msgid "Hükümettesin: vergi kademesini meclise sunabilir, devlet hazinesinden il yatırımı yapabilirsin. Vergi indirimi seçmene yavaş yansır, seçimden birkaç dönem önce yap. Hazineden payın bakanlıklarına göredir; miting ve yardım parti kasasından ödenir."
-msgstr "You are in government: you can bring the tax level to parliament and invest in provinces from the state treasury. Tax cuts reach voters slowly, so do them a few terms before the election. Your share of the treasury follows your ministries; rallies and aid are paid from the party treasury."
-
 msgid "Meclis akışı: uygunsa gensoru, sonra grup toplantısı ve yasa. Her aşamayı yap ya da geç."
 msgstr "Parliament flow: a censure motion if possible, then the group meeting and a law. Do each stage or skip it."
 
@@ -1272,9 +1269,6 @@ msgstr "Constitutional amendment %s (YES %d / needed %d)."
 msgid "Anket · şimdi seçim olsa"
 msgstr "Poll · if the election were today"
 
-msgid "Anladım"
-msgstr "Got it"
-
 msgid "Arka Plan Rengi"
 msgstr "Background Color"
 
@@ -1502,9 +1496,6 @@ msgstr "MPs can't be stolen from this party"
 
 msgid "Bu renk başka bir oyuncuda"
 msgstr "Another player has this color"
-
-msgid "Bu senin partinin parası: sıran geldikçe dolar, hamleler buradan ödenir. Sağdaki EKONOMİ'de görünen DEVLET HAZİNESİ ayrıdır; onu sadece hükümet, yatırım için kullanır."
-msgstr "This is your party's money: it fills up each turn and pays for your moves. The STATE TREASURY shown under ECONOMY on the right is separate; only the government uses it, for investments."
 
 msgid "Burada miting yaparsan:"
 msgstr "If you hold a rally here:"
@@ -1926,9 +1917,6 @@ msgstr "NO: lose strength in provinces close to the law, gain in opposed ones"
 msgid "HAZİNE"
 msgstr "TREASURY"
 
-msgid "Hamleler"
-msgstr "Moves"
-
 msgid "Harcamalarımı Denetlet…"
 msgstr "Audit My Spending…"
 
@@ -1995,14 +1983,8 @@ msgstr "Gov %d · maj %d · Opp %d"
 msgid "Hükümet Kurma Görevi"
 msgstr "Mandate to Form a Government"
 
-msgid "Hükümet kuruldu. Makamlar (başbakanlık, bakanlıklar) puan yazar; küçük ortak olmak da değerlidir. Muhalefet gensoruyla hükümeti düşürmeye, ortaklar koalisyondan çekilmeye karar verebilir."
-msgstr "A government has been formed. Posts (prime minister, ministries) score points; being a junior partner is valuable too. The opposition can try to bring the government down with a motion of no confidence, and partners can leave the coalition."
-
 msgid "Hükümet teklifi reddedildi: "
 msgstr "The government proposal was rejected: "
-
-msgid "Hükümet ve koalisyon"
-msgstr "Government and coalition"
 
 msgid "Hükümet yatırımı — %s getirdi (%s; etkisi %d dönemde tamamlanır)"
 msgstr "Government investment — brought by %s (%s; full effect within %d terms)"
@@ -2097,9 +2079,6 @@ msgstr "Regional voters who want decisions made locally."
 msgid "Karta dokun, ne yaptığını oku; hedef isterse bir parti ya da il seç. İstemediğin kartı KART BOZDUR yuvasına sürükle: bedelinin yarısı kasana döner."
 msgstr "Tap a card to read what it does; if it needs a target, pick a party or a province. Drag a card you don't want onto the CASH IN CARD slot: half its cost returns to your funds."
 
-msgid "Kartlar"
-msgstr "Cards"
-
 msgid "Kaset / İtibar Suikastı"
 msgstr "Tape / Character Assassination"
 
@@ -2135,9 +2114,6 @@ msgstr "Continue Saved Game"
 
 msgid "Kazanan hepsini alır"
 msgstr "Winner takes all"
-
-msgid "Kazanan oy oranıyla değil PUANLA belirlenir: hükümette makam, geçen yasa ve başarılı gensoru puan yazar. Sıralamayı PUAN sekmesinden izle."
-msgstr "The winner is decided by POINTS, not vote share: government posts, passed laws and successful no-confidence motions score points. Follow the ranking on the POINTS tab."
 
 msgid "Kaç seçim olacak"
 msgstr "How many elections"
@@ -2319,9 +2295,6 @@ msgstr "Music"
 msgid "MİTİNG"
 msgstr "RALLY"
 
-msgid "Nasıl kazanılır?"
-msgstr "How do you win?"
-
 msgid "Nefret Saldırıları"
 msgstr "Hate Attacks"
 
@@ -2402,9 +2375,6 @@ msgstr "Partners: %s\nTotal %d/%d seats — %s"
 
 msgid "Oylama tamamlandı — EVET %d / ÇEKİMSER %d / HAYIR %d · sonuç açıklanıyor…"
 msgstr "Voting complete — YES %d / ABSTAIN %d / NO %d · announcing the result…"
-
-msgid "Oylar 8 seçmen grubundan gelir. Haritanın yanındaki panelden bir seçmen spektrumu (ör. EMEK) seçersen, teşkilatlı illerde hangi grubun %50'yi aştığını görürsün; partin hangi gruplara yakınsa o illerde güçlüdür. Bir ile tıkla: oradaki durumunu görürsün."
-msgstr "Votes come from 8 voter groups. Pick a voter spectrum (e.g. LABOR) in the panel beside the map to see which group passes 50% in your organized provinces; your party is strong where its groups are. Click a province to see your standing there."
 
 msgid "Oyun Ayarları"
 msgstr "Game Settings"
@@ -2508,9 +2478,6 @@ msgstr "The party gains credibility with the public."
 msgid "Parti kasası"
 msgstr "Party funds"
 
-msgid "Parti kasası ve devlet hazinesi"
-msgstr "Party funds and state treasury"
-
 msgid "Parti kasası ve devlet hazinesi birlikte yetmiyor."
 msgstr "Party funds and the state treasury together aren't enough."
 
@@ -2591,9 +2558,6 @@ msgstr "Random"
 
 msgid "Rehberi Baştan Göster"
 msgstr "Show the Guide Again"
-
-msgid "Rehberi kapat"
-msgstr "Turn off guide"
 
 msgid "Renk"
 msgstr "Color"
@@ -2709,9 +2673,6 @@ msgstr "Election Threshold: 0%"
 msgid "Seçim barajı"
 msgstr "Election threshold"
 
-msgid "Seçim yapıldı"
-msgstr "Election held"
-
 msgid "Seçimler kaç yılda bir"
 msgstr "Elections every how many years"
 
@@ -2742,9 +2703,6 @@ msgstr "Internal turmoil breaks out in the chosen party: %s. If turmoil builds u
 msgid "Seçtiğin partinin itibarını sarsan bir kaset sızar: %s ve parti içi karışıklık.\nSeç, sonra soldaki bir partiye tıkla."
 msgstr "A tape damaging the chosen party's reputation leaks: %s and internal turmoil.\nSelect it, then click a party on the left."
 
-msgid "Siyaset stüdyosuna hoş geldin"
-msgstr "Welcome to the politics studio"
-
 msgid "Siyasetçi"
 msgstr "Politician"
 
@@ -2756,9 +2714,6 @@ msgstr "Politicians' points and their parties' national standing"
 
 msgid "Skandal partiyi %s baskı altına sokuyor."
 msgstr "The scandal puts the party under %s pressure."
-
-msgid "Solda partiler ve vekilleri, ortada ülke haritası, sağda hükümet, haber akışı (LOG) ve seçtiğin il. Altta elindeki kartlar, hamleler ve parti kasan. Sıran gelince hamlelerini yap, sonra Turu Bitir'e bas."
-msgstr "On the left: parties and their MPs. In the middle: the map. On the right: government, news feed (LOG) and the selected province. Below: your cards, moves and party funds. Make your moves on your turn, then press End Turn."
 
 msgid "Son kongreden beri seçim olmadı."
 msgstr "No election since the last congress."
@@ -2934,9 +2889,6 @@ msgstr "TAX POLICY  ›"
 msgid "Vazgeç"
 msgstr "Cancel"
 
-msgid "Vekil sayıları solda. En çok vekili olan parti hükümeti kurmaya çalışır; güvenoyu için meclisin çoğunluğu (251) gerekir. Gerekirse ortak bulunur."
-msgstr "Seat counts are on the left. The party with the most seats tries to form a government; a confidence vote needs a majority of parliament (251). Partners are found if needed."
-
 msgid "Vekil Çalma"
 msgstr "Steal MPs"
 
@@ -2969,9 +2921,6 @@ msgstr "A law that changes the tax level: no agenda needed, only governing parti
 
 msgid "Vergi ve Bürokrasi Yükü"
 msgstr "Tax and Red Tape"
-
-msgid "Vergi ve yatırım"
-msgstr "Taxes and investment"
 
 msgid "Vergi yasasını sadece hükümet partileri sunabilir."
 msgstr "Only governing parties can propose a tax law."
@@ -4038,9 +3987,6 @@ msgstr "ESC · Resume\n\nF11 · Fullscreen"
 msgid "AYARLARI SIFIRLA"
 msgstr "RESET SETTINGS"
 
-msgid "Oyuna dön"
-msgstr "Resume game"
-
 msgid "Kaldığın yerden devam et. Kısayol: ESC"
 msgstr "Continue where you left off. Shortcut: ESC"
 
@@ -4061,12 +4007,6 @@ msgstr "Map seed"
 
 msgid "Aynı ülke haritasını yeniden oluşturmak için."
 msgstr "Use this to recreate the same country map."
-
-msgid "REHBERİ AÇ"
-msgstr "OPEN GUIDE"
-
-msgid "İlk oyun rehberi"
-msgstr "First game guide"
 
 msgid "Oynanışı anlatan rehberi yeniden başlat."
 msgstr "Restart the guide explaining how to play."
@@ -4500,9 +4440,6 @@ msgstr "INSTANT: a fundraising drive, %s goes straight into your treasury."
 msgid "Sıran gelince önce kartını çekersin. Teşkilat, miting ve yatırım için haritada bir ile dokun. MECLİS düğmesi gensoru, grup toplantısı, yasa ve soruşturmayı sırayla açar; istersen hiç girmeden turu bitirebilirsin."
 msgstr "When your turn comes you first draw a card. Tap a province on the map for offices, rallies and investment. The PARLIAMENT button opens censure, group meeting, law and inquiry in order; you may end your turn without entering it."
 
-msgid "Bir ile dokun, TEŞKİLAT'ı seç: ilde kalıcı oy, anket ve yerel bağış getirir; mitingte gruplara hitap etmeni sağlar. Beş ilden sonra her yeni teşkilat biraz daha pahalıdır: nerede kuracağını seç."
-msgstr "Tap a province and choose OFFICE: it brings lasting votes, polling and local donations, and lets you address groups at rallies. After five provinces each new office costs a bit more: choose where to build."
-
 msgid "Elindeki kartlar saklanabilir kartlardır: karta dokun, ne yaptığını oku; hedef isterse bir parti seç. Karalama kartı miting hazırlarken kullanılır. İstemediğin kartı KART BOZDUR yuvasına sürükle: bedelinin yarısı kasana döner."
 msgstr "Cards in your hand are keepable: tap one to read what it does; pick a party if it needs a target. The smear card is used while preparing a rally. Drag an unwanted card onto CASH IN: half its cost returns to your treasury."
 
@@ -4878,9 +4815,6 @@ msgstr "NEGATIVE, INSTANT: turmoil breaks out in your own party; your national s
 msgid "SAKLANABİLİR: miting hazırlarken kullanılır. Mitingin yapıldığı ilde seçtiğin partiyi karalarsın: ona eksi, sana artı. İlde güçlü olan partiye az işler; ayrı miting hakkı harcamaz, bedeli yok."
 msgstr "KEEPABLE: used while preparing a rally. You smear a party of your choice in the rally's province: minus for them, plus for you. Works less on a party strong there; uses no separate rally and costs nothing."
 
-msgid "Elindeki kartlar saklanabilir kartlardır: karta dokun, ne yaptığını oku; hedef isterse bir parti seç. Karalama kartı miting hazırlarken kullanılır. Kartların fiyatı yok."
-msgstr "Cards in your hand are keepable: tap one to read what it does; pick a party if it needs a target. The smear card is used while preparing a rally. Cards cost nothing."
-
 msgid "TURU BİTİR"
 msgstr "END TURN"
 
@@ -4916,9 +4850,6 @@ msgstr "Your rallies are a bit stronger."
 
 msgid "Çekirdek gruplarda %%%d, diğerlerinde %%%d hitapla başlarsın; çekirdek gruplarda kazancın %d katıdır. Hitap yasa ve mitingle büyür, rakipler senden seçmen çalabilir."
 msgstr "You start with %%%d appeal in your core groups and %%%d in the others; gains in core groups are %dx. Appeal grows with laws and rallies, and rivals can steal voters from you."
-
-msgid "Sıran gelince önce kartını çekersin. Teşkilat, miting ve yatırım için haritada bir ile dokun. MECLİS düğmesi gensoru ve yasayı açar; istersen hiç girmeden turu bitirebilirsin."
-msgstr "When your turn comes, you draw your card first. Tap a province on the map for organization, rallies and investment. The PARLIAMENT button opens the censure motion and law; you can also end your turn without entering."
 
 msgid "Hükümeti Kur"
 msgstr "Form the Government"

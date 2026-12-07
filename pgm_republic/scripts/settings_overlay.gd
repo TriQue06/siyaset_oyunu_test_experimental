@@ -23,7 +23,6 @@ var _status: Label
 var _leave_button: Button
 var _seed_copy: Button
 var _save_button: Button
-var _tutorial_button: Button
 var _leave_armed := false
 var _display_buttons: Array[Button] = []
 var _rows: Array[BoxContainer] = []
@@ -311,7 +310,6 @@ func _range(value: float, minimum: float, maximum: float, step: float, formatter
 func _build_category(key: String, box: VBoxContainer) -> void:
 	match key:
 		"game":
-			_row(box, "Oyuna dön", _button("DEVAM ET", close_menu, "gold"))
 			_save_button = _button("OYUNU KAYDET", _save_game)
 			_row(box, "Oyun kaydı", _save_button)
 			_seed_copy = _button("— · KOPYALA", func():
@@ -321,8 +319,6 @@ func _build_category(key: String, box: VBoxContainer) -> void:
 			_row(box, "Oyun günlüğü", _button("LOG İNDİR", func():
 				var path: String = GameLog.export_file()
 				_notice.text = (L.t("Günlük kaydedildi: %s") % path) if path != "" else L.t("Günlük yazılamadı.")))
-			_tutorial_button = _button("REHBERİ AÇ", _restart_tutorial)
-			_row(box, "İlk oyun rehberi", _tutorial_button)
 			_leave_button = _button("OYUNDAN AYRIL", _on_leave_pressed, "danger")
 			_row(box, "Oyundan ayrıl", _leave_button)
 		"display":
@@ -388,7 +384,6 @@ func open_menu() -> void:
 	_seed_copy.disabled = not in_game
 	_seed_copy.text = (str(GameMap.seed_value()) if in_game else "—") + " · " + L.t("KOPYALA")
 	_save_button.disabled = path != "res://scenes/GameScreen.tscn" or not MultiplayerManager.offline_mode or SaveGame.block_reason() != ""
-	_tutorial_button.disabled = path != "res://scenes/GameScreen.tscn"
 	_status.text = L.t("Çevrim dışı · Oyun duraklatıldı") if MultiplayerManager.offline_mode and in_game else L.t("Çevrim içi · Oyun devam ediyor") if in_game else L.t("PGM: REPUBLIC")
 	_select_category("game")
 	_pause.hide()
@@ -507,12 +502,6 @@ func _sync_pause() -> void:
 func _save_game() -> void:
 	var err := SaveGame.save(SaveGame.MANUAL_SLOT)
 	_notice.text = L.t("Oyun kaydedildi. Ana menüden \"Kayıtlı Oyuna Devam Et\" ile dönebilirsin.") if err == "" else err
-
-func _restart_tutorial() -> void:
-	var scene := get_tree().current_scene
-	if scene != null and scene.get("_tutorial") != null: scene._tutorial.restart()
-	else: TutorialGuide.reset()
-	close_menu()
 
 func _on_leave_pressed() -> void:
 	if not _leave_armed:

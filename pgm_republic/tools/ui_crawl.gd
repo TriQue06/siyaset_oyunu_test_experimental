@@ -348,7 +348,7 @@ func stage_lobby() -> void:
 	print("DBG click")
 	await click(find_button(scene_now(), "Botlarla Oyna"), "botlarla")
 
-## Ayarlar / oyun menüsü: her kategori, kaydırma, sonra DEVAM ET ile kapanış.
+## Ayarlar / oyun menüsü: her kategori, kaydırma, sonra ESC ile kapanış.
 func stage_settings(tag: String) -> void:
 	if fast:
 		return
@@ -373,7 +373,7 @@ func stage_settings(tag: String) -> void:
 	await _wait(0.4)
 	if (overlay.get("panel") as Control).visible:
 		note("ESC", "%s: Esc oyun menüsünü kapatmadı" % tag)
-		await click(find_button(overlay, "DEVAM ET"), "devam")
+		overlay.close_menu()
 		await _wait(0.4)
 	if (overlay.get("panel") as Control).visible:
 		note("KAPANMIYOR", "%s: oyun menüsü kapanmadı" % tag)

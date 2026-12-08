@@ -877,7 +877,7 @@ static func miting_focus(bot: int, province_id: String, slots: int) -> Array:
 			continue
 		if ideological and not lean.has(group):
 			continue
-		var value := VoterGroups.group_count(profile, group) * (3.0 if core.has(group) else (2.0 if lean.has(group) else 1.0))
+		var value := VoterGroups.group_count(profile, group) * (3.0 if core.has(group) else (2.0 if lean.has(group) else 1.0)) 			* CardManager.miting_identity_mult(CardManager.party_of(bot), group)
 		ranked.append({"group": String(group), "value": value})
 	ranked.sort_custom(func(a, b): return float(a["value"]) > float(b["value"]))
 	var focus: Array = []

@@ -11,10 +11,10 @@ config_version=5
 [application]
 
 config/name="PGM: Republic"
-config/version="0.0.397"
+config/version="0.0.398"
+run/main_scene="res://scenes/Lobby.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="PGMRepublic"
-run/main_scene="res://scenes/Lobby.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
@@ -66,8 +66,7 @@ locale/fallback="tr"
 [rendering]
 
 textures/canvas_textures/default_texture_filter=3
-anti_aliasing/quality/msaa_2d=3
 rendering_device/driver.windows="d3d12"
-textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="mobile"
-renderer/rendering_method.web="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_2d=3

@@ -2175,6 +2175,14 @@ func miting_focus_slots(_peer_id: int, province_id: String) -> int:
 
 func miting_preset_focus(peer_id: int, province_id: String, reinforce: bool) -> Array:
 	var groups := VoterGroups.groups_by_population(province_profile(province_id))
+	if not reinforce:
+		# 0.0.398: "yeni seçmen" de ideolojiye yaslanır: ildeki seçmen ×
+		# partinin o gruptaki kimlik çarpanı (zıt gruba miting az tutar).
+		var profile := province_profile(province_id)
+		var value := {}
+		for group in groups:
+			value[group] = VoterGroups.group_count(profile, group) * miting_identity_mult(party_of(peer_id), group)
+		groups.sort_custom(func(a, b): return float(value[a]) > float(value[b]))
 	if reinforce:
 		var affinities := effective_groups(peer_id)
 		var by_population := groups.duplicate()
@@ -2229,8 +2237,13 @@ func miting_group_gains(peer_id: int, province_id: String, focus: Array = [], ti
 	for effect in PublicOpinion.miting_gains(province_profile(province_id), national_group_counts(),
 			_miting_mult(peer_id, province_id) * tier_mult, focus):
 		var group := String(effect["group"])
-		result.append({"group": group, "gain": float(effect["gain"]) * PublicOpinion.miting_fatigue_mult(float(fatigue.get(group, 0.0)))})
+		result.append({"group": group, "gain": float(effect["gain"]) * PublicOpinion.miting_fatigue_mult(float(fatigue.get(group, 0.0)))
+			* miting_identity_mult(pid, group)})
 	return result
+
+## Mitingin bu gruptaki ideolojik kimlik çarpanı (PublicOpinion.identity_mult).
+func miting_identity_mult(pid: int, group: String) -> float:
+	return PublicOpinion.identity_mult(PartyManager.groups_of(pid), group, PartyManager.data_of(pid).get("core", []))
 
 func _miting_mult(peer_id: int, province_id: String) -> float:
 	var mult := PublicOpinion.miting_org_mult(organization_level(province_id, peer_id))
@@ -4085,7 +4098,7 @@ func _vb_miting(pid: int, province_id: String, focus: Array, mult: float) -> Dic
 	var fatigue: Dictionary = miting_fatigue.get(pid, {})
 	for gi in VB_GROUPS:
 		var group := String(VoterGroups.GROUP_IDS[gi])
-		var amount: float = total * float(weights[gi]) / weight_total * PublicOpinion.miting_fatigue_mult(float(fatigue.get(group, 0.0)))
+		var amount: float = total * float(weights[gi]) / weight_total * PublicOpinion.miting_fatigue_mult(float(fatigue.get(group, 0.0))) 			* miting_identity_mult(pid, group)
 		result[group] = _vb_pull(pid, pi, gi, amount, MITING_STEAL, MITING_DEMOTE)
 	# 0.0.316: önce bütün kazançlar, sonra zıt grup kayıpları: zıt iki grup
 	# birlikte hedeflenince sıra fark etmez (işveren 5 / işçi 5 -> ikisinde +2).

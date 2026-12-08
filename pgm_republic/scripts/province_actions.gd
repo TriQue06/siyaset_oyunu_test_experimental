@@ -547,7 +547,8 @@ func _build_miting() -> void:
 	var profile := CardManager.province_profile(province_id)
 	var ranked := VoterGroups.groups_by_population(profile)
 	if not _focus_initialized:
-		_focus = ranked.slice(0, slots)
+		# 0.0.398: varsayılan odak ideolojiye yaslı "yeni seçmen" önerisi.
+		_focus = CardManager.miting_preset_focus(me, province_id, false)
 		_focus_initialized = true
 	var presets := HBoxContainer.new()
 	presets.add_theme_constant_override("separation", 5)

@@ -36,7 +36,8 @@ const TAX_REVENUE := [90.0, 150.0, 210.0]
 ## düşük vergi artı, normal yok, yüksek eksi. Seçim döngüsündeki tur sırasıyla
 ## çarpılır (1., 2., 3., 4. tur: 1x..4x) ve hükümet partileri arasında
 ## bakanlık puanı payına göre bölünür (CardManager._apply_tax_tick).
-const TAX_TURN_NATIONAL := [0.08, 0.0, -0.08]
+## 0.0.398: etki ×1,4 (kullanıcı isteği).
+const TAX_TURN_NATIONAL := [0.11, 0.0, -0.11]
 
 # --- Yatırım ----------------------------------------------------------------------
 ## Yatırım DEVLET HAZİNESİNDEN ödenir (+ partiden GameRules.INVEST_FUNDS_COST).

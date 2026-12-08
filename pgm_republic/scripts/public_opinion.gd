@@ -45,6 +45,16 @@ const MITING_FOCUS_MULT := 2.5
 ## 0.0.217: çok kısık (miting art arda yapılabilmeli; sadece hafif dengeleme).
 const MITING_FATIGUE_SCALE := 25.0
 const MITING_FATIGUE_DECAY := 0.6
+## İDEOLOJİK KİMLİK (0.0.398): miting her ilde bağımsız "en kalabalık gruba"
+## hitapla kazanılmasın; parti ülke genelinde hangi grupta güçlüyse (o
+## grubun bağlı seçmen payı zıt grubundakinden ne kadar fazlaysa) o gruba
+## mitingi daha çok tutar, zıt grubuna daha az. Çarpan = 1 + (grupta pay −
+## zıt grupta pay) / IDENTITY_SCALE, [IDENTITY_MIN, IDENTITY_MAX] aralığında.
+## Çekirdek gruplar baştan IDENTITY_CORE_BONUS kadar ek kimlik sayılır.
+const IDENTITY_SCALE := 30.0
+const IDENTITY_MIN := 0.6
+const IDENTITY_MAX := 1.45
+const IDENTITY_CORE_BONUS := 6.0
 
 # --- Yatırım (sadece hükümet partileri) ---------------------------------------
 ## Yatırım partinin siyasi kimliğine (grup yakınlığına) dokunmaz; ildeki BÜTÜN
@@ -131,13 +141,14 @@ const ORG_ACTION_MULT := [1.0, 1.5, 1.5, 2.0]  # Miting dışındaki il hamleler
 ## (0.0.213: yüzde hitap ölçeğinde, mitinge oranla.)
 ## 0.0.362: bütün grup yasası etkileri iki katı; karşıt gruptan giden seçmen
 ## gelenle BİREBİR (5 işçi gelirse 5 işveren gider; "5 kazan 3 kaybet" yalnız mitingde).
-const LAW_GROUP_GAIN_PASSED := 6.8
-const LAW_GROUP_GAIN_REJECTED := 2.3
+## 0.0.398: grup yasası etkileri ×1,25 (kullanıcı isteği).
+const LAW_GROUP_GAIN_PASSED := 8.5
+const LAW_GROUP_GAIN_REJECTED := 2.9
 ## Oy veren parti (genel başkanın oyu): EVET → hedef grupta +YES, karşıtta
 ## YES × backlash kayıp; HAYIR → karşıt grupta +NO, hedefte NO × backlash
 ## kayıp; çekimser etkisiz.
-const LAW_VOTE_YES_GAIN := 1.1
-const LAW_VOTE_NO_GAIN := 0.9
+const LAW_VOTE_YES_GAIN := 1.4
+const LAW_VOTE_NO_GAIN := 1.1
 ## İktidar partisi muhalefetin yasasına EVET: gündemi kaptırdı (ulusal puan).
 const LAW_GOV_YES_ON_OPPOSITION := -1.0
 ## KOALİSYON UYUMU (ulusal puan, kısmi): başbakanın partisinin yasasına ortak
@@ -224,6 +235,17 @@ const TURMOIL_EASE_GOVERNMENT := 1.5
 ## Grup uyumunun (0..100) 0..1 karşılığı (il menüsü ve güç hesabı için).
 static func appeal_closeness(appeal: float) -> float:
 	return clampf((appeal - APPEAL_LOW) / (APPEAL_HIGH - APPEAL_LOW), 0.0, 1.0)
+
+## Mitingin bu gruptaki ideolojik kimlik çarpanı (bkz. IDENTITY_SCALE).
+## affinities: partinin grup payları (PartyManager.groups_of), core: çekirdek.
+static func identity_mult(affinities: Dictionary, group: String, core: Array = []) -> float:
+	var opposite := VoterGroups.opposite(group)
+	var lead := float(affinities.get(group, 0.0)) - float(affinities.get(opposite, 0.0))
+	if core.has(group):
+		lead += IDENTITY_CORE_BONUS
+	if core.has(opposite):
+		lead -= IDENTITY_CORE_BONUS
+	return clampf(1.0 + lead / IDENTITY_SCALE, IDENTITY_MIN, IDENTITY_MAX)
 
 ## Miting yorgunluğunun kazanç çarpanı.
 static func miting_fatigue_mult(fatigue: float) -> float:

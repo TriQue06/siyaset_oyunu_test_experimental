@@ -906,8 +906,6 @@ var _band_crisis_title: RichTextLabel
 var _band_crisis_text: Label
 ## Krizin seçmen grubu simgesi (kutunun solunda).
 var _band_crisis_icon: VoterGroupIcon
-## Afetin resmi (afet turunda simgenin yerine).
-var _band_disaster_art: TextureRect
 var _timer_bar_bg: ColorRect
 var _timer_bar: ColorRect
 
@@ -951,28 +949,24 @@ func _place_date_chip(_map_rect: Rect2) -> void:
 		# kırmızı "KRİZ", altında tek satır etki.
 		_band_crisis = PanelContainer.new()
 		_band_crisis.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_band_crisis.add_theme_stylebox_override("panel", _band_plate())
+		# 0.0.396: iki satır Menü / sıra kutusunun 44 px boyuna sığsın diye
+		# üst/alt iç boşluk yok (içerik dikeyde ortalı).
+		var crisis_plate := _band_plate()
+		crisis_plate.content_margin_top = 0.0
+		crisis_plate.content_margin_bottom = 0.0
+		_band_crisis.add_theme_stylebox_override("panel", crisis_plate)
 		var crisis_row := HBoxContainer.new()
 		crisis_row.add_theme_constant_override("separation", int(UiTheme.d(14)))
 		crisis_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_band_crisis.add_child(crisis_row)
-		_band_crisis_icon = VoterGroupIcon.make("isci", UiTheme.d(44))
-		# 0.0.268: sıra kutusundaki parti logosu gibi grubun renginde 3B pul.
+		# 0.0.396: kriz grubu ya da afet aynı pulda (sıra kutusundaki parti
+		# logosuyla aynı boy: 36 px); afetin kart resmi yerine afet simgesi.
+		_band_crisis_icon = VoterGroupIcon.make("isci", 36.0)
 		_band_crisis_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		crisis_row.add_child(_band_crisis_icon)
-		# 0.0.321: afet turunda aynı kutu afetin resmini gösterir.
-		_band_disaster_art = TextureRect.new()
-		_band_disaster_art.custom_minimum_size = Vector2(UiTheme.d(44), UiTheme.d(44))
-		_band_disaster_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_band_disaster_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		_band_disaster_art.clip_contents = true
-		_band_disaster_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_band_disaster_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_band_disaster_art.hide()
-		crisis_row.add_child(_band_disaster_art)
 		var crisis_texts := VBoxContainer.new()
 		crisis_texts.alignment = BoxContainer.ALIGNMENT_CENTER
-		crisis_texts.add_theme_constant_override("separation", int(UiTheme.d(4)))
+		crisis_texts.add_theme_constant_override("separation", -5)
 		crisis_texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		crisis_texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		crisis_row.add_child(crisis_texts)
@@ -983,12 +977,12 @@ func _place_date_chip(_map_rect: Rect2) -> void:
 		_band_crisis_title.scroll_active = false
 		_band_crisis_title.clip_contents = false
 		_band_crisis_title.add_theme_font_override("normal_font", UiTheme.mono(true))
-		_band_crisis_title.add_theme_font_size_override("normal_font_size", UiTheme.fs(22))
+		_band_crisis_title.add_theme_font_size_override("normal_font_size", 15)
 		_band_crisis_title.add_theme_color_override("default_color", UiTheme.TEXT)
 		_band_crisis_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		crisis_texts.add_child(_band_crisis_title)
 		_band_crisis_text = Label.new()
-		_band_crisis_text.add_theme_font_size_override("font_size", UiTheme.fs(15))
+		_band_crisis_text.add_theme_font_size_override("font_size", 12)
 		_band_crisis_text.add_theme_color_override("font_color", UiTheme.TEXT_MUTED2)
 		_band_crisis_text.clip_text = true
 		_band_crisis_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1103,11 +1097,9 @@ func _refresh_band_crisis() -> void:
 	_band_crisis.visible = agenda != "" or not active.is_empty()
 	if not _band_crisis.visible:
 		return
-	_band_disaster_art.visible = agenda == ""
-	_band_crisis_icon.visible = agenda != ""
 	if agenda == "":
 		var kind := String(active.get("kind", ""))
-		_band_disaster_art.texture = Disaster.art(kind)
+		_band_crisis_icon.set_disaster(kind)
 		var names: Array = []
 		for province_id in active.get("provinces", []):
 			names.append(ElectionNightSim.province_name(String(province_id)))

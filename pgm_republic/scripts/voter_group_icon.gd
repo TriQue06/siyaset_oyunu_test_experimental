@@ -9,6 +9,8 @@ var bare: bool = false
 ## Pul ve sembol rengi değiştirilebilir (bantta kriz: koyu pul, hardal sembol).
 var tile_override := Color(0, 0, 0, 0)
 var ink_override := Color(0, 0, 0, 0)
+## Grup yerine başka bir simge (GroupIconSvg anahtarı; afet simgeleri).
+var icon_override := ""
 
 static func make(group_id: String, size_px: float = 22.0, bare_icon: bool = false) -> VoterGroupIcon:
 	var icon := VoterGroupIcon.new()
@@ -21,25 +23,36 @@ static func make(group_id: String, size_px: float = 22.0, bare_icon: bool = fals
 
 func set_group(group_id: String) -> void:
 	group = group_id
+	icon_override = ""
+	tile_override = Color(0, 0, 0, 0)
+	ink_override = Color(0, 0, 0, 0)
+	queue_redraw()
+
+## Seçmen grubu pulu gibi afet pulu: afetin renginde daire + afet simgesi.
+func set_disaster(kind: String) -> void:
+	icon_override = "d_" + kind
+	tile_override = Disaster.icon_color(kind)
+	ink_override = UiSkin.text_on(tile_override)
 	queue_redraw()
 
 func _draw() -> void:
 	var side := minf(size.x, size.y)
-	if side <= 0.0 or group == "":
+	if side <= 0.0 or (group == "" and icon_override == ""):
 		return
+	var icon_name := icon_override if icon_override != "" else VoterGroups.icon(group)
 	var c := Vector2(size.x * 0.5, size.y * 0.5)
 	var r := side * 0.5
 	var ink := Color.WHITE
 	if bare:
 		ink = ink_override if ink_override.a > 0.0 else VoterGroups.color(group)
-		draw_symbol(self, VoterGroups.icon(group), c, r * 0.9, ink)
+		draw_symbol(self, icon_name, c, r * 0.9, ink)
 		return
 	if ink_override.a > 0.0:
 		ink = ink_override
 	var tile := tile_override if tile_override.a > 0.0 else VoterGroups.color(group)
 	# Konsept A: düz pul.
 	draw_style_box(pawn_style(tile, side), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0))
-	draw_symbol(self, VoterGroups.icon(group), c - Vector2(0, side * 0.03), r * 0.58, ink)
+	draw_symbol(self, icon_name, c - Vector2(0, side * 0.03 if icon_override == "" else 0.0), r * 0.58, ink)
 
 ## Parti logosunun pulu (konsept A, PartyBadge ile aynı): düz renkli daire;
 ## geçiş, iç koyuluk, kalınlık ve gölge YOK (eskiden 3B pul).

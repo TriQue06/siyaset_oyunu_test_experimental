@@ -5989,7 +5989,6 @@ func _build_layer_bar() -> void:
 func _rail_button(tip: String) -> Button:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
-	button.tooltip_text = tip
 	button.custom_minimum_size = Vector2(0, MAP_RAIL_BUTTON)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -2184,14 +2184,17 @@ func miting_preset_focus(peer_id: int, province_id: String, reinforce: bool) -> 
 			value[group] = VoterGroups.group_count(profile, group) * miting_identity_mult(party_of(peer_id), group)
 		groups.sort_custom(func(a, b): return float(value[a]) > float(value[b]))
 	if reinforce:
-		var affinities := effective_groups(peer_id)
-		var by_population := groups.duplicate()
-		groups.sort_custom(func(a, b):
-			var a_appeal := float(affinities.get(a, 0.0))
-			var b_appeal := float(affinities.get(b, 0.0))
-			if a_appeal == b_appeal:
-				return by_population.find(a) < by_population.find(b)
-			return a_appeal > b_appeal)
+		_vb_ensure()
+		var pid := party_of(peer_id)
+		var pi := int(_vb_index.get(province_id, -1))
+		if pi >= 0 and voter_base.has(pid):
+			var arr: PackedFloat32Array = voter_base[pid]
+			var value := {}
+			for group in groups:
+				var i := _vb_i(pi, VoterGroups.GROUP_IDS.find(group), 0)
+				var rates := miting_loyalty_rates(pid, province_id, group, miting_focus_slots(peer_id, province_id))
+				value[group] = arr[i] * rates.x + arr[i + 1] * rates.y * 2.0
+			groups.sort_custom(func(a, b): return float(value[a]) > float(value[b]))
 	return groups.slice(0, miting_focus_slots(peer_id, province_id))
 
 func average_province_seats() -> int:
@@ -2445,11 +2448,11 @@ func tax_cycle_mult() -> int:
 	var left := maxi(0, next_election_round() - round_number)
 	return clampi(interval - left, 1, interval)
 
-## Bu turda bir sırada hükümete yazılan toplam vergi etkisi (ulusal puan).
+## Tur sonunda hükümete yazılan toplam vergi etkisi (ulusal puan).
 func tax_turn_effect(level: int = -1) -> float:
 	return Economy.tax_turn_effect(tax_level() if level < 0 else level, tax_cycle_mult())
 
-## Bu partinin bir sıradaki vergi payı (hükümette değilse 0): bakanlık puanı
+## Bu partinin tur sonundaki vergi payı (hükümette değilse 0): bakanlık puanı
 ## payı.
 func tax_turn_effect_of(peer_id: int, level: int = -1) -> float:
 	var pid := party_of(peer_id)
@@ -2457,7 +2460,7 @@ func tax_turn_effect_of(peer_id: int, level: int = -1) -> float:
 		return 0.0
 	return tax_turn_effect(level) * quota_share(pid)
 
-## Her sıranın başında (host): vergi hükümet partilerine yazılır.
+## Tur sonunda, seçimden önce, vergi hükümet partilerine bir kez yazılır.
 func _apply_tax_tick() -> void:
 	if not GovernmentManager.has_government():
 		return
@@ -3250,7 +3253,7 @@ func _apply_miting_positioning(peer_id: int, province_id: String, focus: Array =
 		return _apply_miting_positioning_legacy(peer_id, province_id, focus, tier_mult)
 	var fatigue: Dictionary = miting_fatigue.get(pid, {})
 	# SEÇMEN TABANI (0.0.228): ildeki seçmenin bir kısmı çekilir (bkz. _vb_miting).
-	var gains := _vb_miting(pid, province_id, focus, _miting_mult(peer_id, province_id) * tier_mult * _own_effect(pid, 1.0))
+	var gains := _vb_miting(pid, province_id, focus, _miting_mult(peer_id, province_id) * tier_mult * _own_effect(pid, 1.0), tier_mult)
 	var national := national_group_counts()
 	for group in gains.keys():
 		var points := float(gains[group]) / maxf(1.0, float(national.get(group, 1.0))) * 100.0
@@ -3457,12 +3460,13 @@ func apply_law_result(proposer: int, law_type: String, votes: Dictionary, passed
 	var proposer_in_gov := gov_ids.has(proposer_party)
 	var party_votes := _party_vote_shares(votes)
 	var gain := (PublicOpinion.LAW_GROUP_GAIN_PASSED if passed else PublicOpinion.LAW_GROUP_GAIN_REJECTED)
-	# GÜNDEM: gündemdeki gruba yasa sunana daha güçlü yazar (karşıt kayıp da büyür).
+	var loss := gain
+	# GÜNDEM: gündemdeki gruba yasa sunanın kazancı büyür, kaybı aynı (+9 / −7).
 	if crisis_group() == group:
-		gain *= PublicOpinion.AGENDA_LAW_MULT
+		gain = PublicOpinion.LAW_CRISIS_GAIN_PASSED if passed else PublicOpinion.LAW_CRISIS_GAIN_REJECTED
 	var changes: Array = [
 		{"peer": proposer_party, "group": group, "amount": _own_effect(proposer_party, gain)},
-		{"peer": proposer_party, "group": opposite, "amount": _own_effect(proposer_party, -gain * backlash)},
+		{"peer": proposer_party, "group": opposite, "amount": -loss * backlash},
 	]
 	var crisis_parties: Array = []
 	if crisis_group() == group:
@@ -3484,7 +3488,7 @@ func apply_law_result(proposer: int, law_type: String, votes: Dictionary, passed
 			GovernmentManager.VOTE_NO:
 				changes.append({"peer": voter_party, "group": opposite, "amount": _own_effect(voter_party, PublicOpinion.LAW_VOTE_NO_GAIN)})
 				changes.append({"peer": voter_party, "group": group, "amount": _own_effect(voter_party, -PublicOpinion.LAW_VOTE_NO_GAIN * backlash)})
-	_shift_groups(changes, LAW_OPPOSITE_LOSS)
+	_shift_law_groups(changes)
 	# KOALİSYON UYUMU: başbakanın partisinin yasasına hükümet ortağının oyu
 	# ulusal puana yansır (kısmi).
 	var pm_party := GovernmentManager.main_gov_peer_id
@@ -3550,8 +3554,7 @@ func _apply_tax_stance(proposer: int, level: int, votes: Dictionary) -> void:
 			_add_national(int(pid), amount)
 
 ## VERGİ YASASI sonucu. Kabul: kademe değişir; gelir bir sonraki tur sonundan
-## itibaren yeni kademeyle, seçmen etkisi bir sonraki sıradan itibaren
-## (_apply_tax_tick: her sırada hükümete, seçime yaklaştıkça artarak).
+## itibaren yeni kademeyle; seçmen etkisi de tur sonunda hükümete yazılır.
 func _apply_tax_result(proposer: int, level: int, passed: bool) -> void:
 	var old := tax_level()
 	var title := CardPresets.card_title(CardPresets.tax_law_type(level))
@@ -3725,8 +3728,8 @@ func _add_local(province_id: String, peer_id: int, amount: float, own: bool = fa
 ##   puan > 0: her (il, grup) hücresinde grubun seçmeninin puan × VOTER_GAIN
 ##             kadarı kararsızlardan partiye 1. seviyeden bağlanır (kararsız
 ##             yetmezse yettiği kadar).
-##   puan < 0: partinin her hücredeki seçmeninin |puan| × VOTER_LOSS kadarı
-##             kararsızlara döner; önce en zayıf bağlılar (1. seviye) gider.
+##   puan < 0: aynı hücredeki seçmene |puan| × VOTER_LOSS oranında baskı.
+##             Etkilenen seçmen bir seviye düşer.
 ## province_id "" = bütün iller.
 func _shift_voters(peer_id: int, province_id: String, points: float, own: bool = false) -> void:
 	if own:
@@ -3745,14 +3748,10 @@ func _shift_voters(peer_id: int, province_id: String, points: float, own: bool =
 			var i := _vb_i(pi, gi, 0)
 			if points > 0.0:
 				arr[i] += minf(_vb_count(pi, gi) * points * PublicOpinion.VOTER_GAIN, _vb_undecided(pi, gi))
+				voter_base[pid] = arr
 			else:
-				var lose := (arr[i] + arr[i + 1] + arr[i + 2]) * minf(1.0, -points * PublicOpinion.VOTER_LOSS)
-				lose *= _vb_upgrade_loss_mult(pid, pi)
-				for level in VB_LEVELS:
-					var take := minf(arr[i + level], lose)
-					arr[i + level] -= take
-					lose -= take
-			voter_base[pid] = arr
+				var pressure := _vb_cell(arr, pi, gi) * minf(1.0, -points * PublicOpinion.VOTER_LOSS)
+				_vb_demote_own(pid, pi, gi, pressure)
 	_vb_sync_groups(pid)
 
 func _log_province(province_id: String, text: String) -> void:
@@ -3768,27 +3767,14 @@ func _log_province(province_id: String, text: String) -> void:
 ## seçmen 0. seviye = KARARSIZ (oyuncuya gösterilmez). Seçimde bağlı seçmen
 ## partisine oy verir; kararsızların UNDECIDED_TURNOUT'u sandığa gider ve
 ## partilere kamuoyu (ulusal + il puanı) ağırlığıyla dağılır.
-##   MİTİNG  : ildeki seçmenin MITING_PULL'u kadarını çeker (teşkilat çarpanı);
-##             odak gruplar bileşimi değiştirir, TOPLAM DEĞİŞMEZ. Çekilen
-##             seçmenin VB_FROM_UNDECIDED'ı kararsızlardan, kalanı rakiplerden
-##             (1. seviye kolay, 2. zor, 3. çok zor çalınır; çalınamayan
-##             baskı seviye düşürür). Kendi seçmenini de bir üst seviyeye
-##             taşır (odakta daha çok).
-##   YATIRIM : ideolojiye bakmaz; daha çok çeker ve 2./3. seviyeyi daha kolay çalar.
-##   ZIT GRUP: "5 KAZAN 3 KAYBET" (0.0.300, istisnasız): bir gruba kazanılan
-##             her 5 seçmene karşılık AYNI İLDE zıt gruptaki kendi seçmeninden 3
-##             kişi kararsızlara döner (önce en zayıf bağlılar). O ilde zıt
-##             grupta seçmenin yoksa kayıp da yoktur. Miting, yasa ve yasaya
-##             HAYIR (zıt grubun yasası gibi) bu kuralla işler; yatırım bütün
-##             gruplardan kazandırır, bu kurala girmez. İki zıt grupta aynı
-##             ilde aynı anda 3. seviye tutulamaz (yeni 3. seviye diğerini 2'ye indirir).
-##   KASET   : hedef partinin bütün seçmeni bir seviye düşer (ilahiyatçı: yarısı);
-##   KARALAMA: aynısı yalnız hedef ilde.
-##   YASA    : ülke genelinde grubun seçmeninden çeker ve kendi
-##             seçmenini yükseltir.
-##   İTTİFAK : ortaklar birbirinin seçmenini çalmaz, seviyesini düşürmez.
-## Kendiliğinden seviye kaybı yok: düşüş rakiplerin baskısıyla olur; teşkilat
-## kendi seçmeninin seviye düşüşünü yavaşlatır (VB_ORG_SHIELD).
+## Miting, yatırım ve grup yasaları yeni seçmeni 1. seviyeden bağlar.
+## Rakip baskısı yalnız 1. seviyeyi transfer eder; daha bağlı seçmen bir
+## kademe düşebilir. 3. seviye baskıya karşı ayrıca dirençlidir.
+## Miting, hedef gruptaki mevcut tabanı yerel kitle büyüklüğü ve parti
+## çekirdeğine göre yükseltir. İlde karşıt gruba gelen tepki de kademelidir.
+## Grup yasası ve kabine ülke genelinde benzer grup etkileri yaratır.
+## Genel destek kayıpları, skandal ve karşıt tepki bir kademe düşürür.
+## Seçmen kendiliğinden seviye kaybetmez.
 ## Saklama: party -> PackedFloat32Array, indeks ((il * 8 + grup) * 3 + seviye-1).
 ## Partinin eski "hitap" değeri (groups) artık bundan TÜRETİLİR: grubun ülke
 ## genelindeki bağlı payı (bkz. _vb_sync_groups).
@@ -3797,10 +3783,10 @@ const VB_LEVELS := 3
 const MITING_PULL := 0.04
 const MITING_FOCUS_WEIGHT := 3.0
 const VB_FROM_UNDECIDED := 0.5
-## Mitingin rakip seviyelerine etkisi: çalma [1., 2., 3. seviye], düşürme [2., 3. seviye].
+## İlk değer 1. seviye transferi, kalan ikisi 2. ve 3. seviye için ek baskı.
 const MITING_STEAL := [1.0, 0.12, 0.03]
 const MITING_DEMOTE := [1.5, 1.2]
-## Miting kendi seçmenini yükseltir: [1->2, 2->3]; odakta tam, diğer gruplarda üçte bir.
+## Mitingin hedefteki mevcut tabanı yükseltme oranları: [1->2, 2->3].
 const MITING_PROMOTE := [0.25, 0.1]
 const INVEST_PULL := 0.14
 const INVEST_STEAL := [1.0, 0.5, 0.15]
@@ -3810,12 +3796,9 @@ const NATIONAL_PULL_MULT := 1.5
 const NATIONAL_STEAL := [1.0, 0.1, 0.02]
 const NATIONAL_DEMOTE := [0.4, 0.1]
 const NATIONAL_PROMOTE := [0.15, 0.05]
-## ZIT GRUP KAYBI — "5 KAZAN 3 KAYBET" (0.0.300): bir gruba kazanılan her 5
-## seçmen için aynı ildeki zıt gruptaki kendi seçmeninden 3'ü partiyi bırakır
-## (kararsızlaşır). İstisna yok: kriz, teşkilat ya da il büyüklüğü oranı
-## değiştirmez. (0.0.268–0.0.299: birebir, seçmen yalnız bir seviye düşüyordu.)
+## Kazanılan seçmen başına karşıt gruba uygulanan temel baskı. Yasa
+## etkisi daha yüksek; mevcut tabanın sadakati gerçek kaybı belirler.
 const OPPOSITE_LOSS := 3.0 / 5.0
-## GRUP YASASI (0.0.362): karşıt gruptan giden seçmen gelenle birebir.
 const LAW_OPPOSITE_LOSS := 1.0
 ## KEMİK KİTLE (0.0.362): 3. seviye seçmenin çalınması ve seviye düşmesi
 ## bu kadarına iner (yaklaşık üç kat zor kaybedilir).
@@ -3971,18 +3954,18 @@ func _vb_press_rivals(pid: int, pi: int, gi: int, pressure: float, steal: Array,
 		var s1 := minf(arr[i], p * float(steal[0]) * _vb_upgrade_loss_mult(other, pi))
 		arr[i] -= s1
 		var left := maxf(0.0, p - s1)
+		# 0.0.399 SENTEZ: 2. seviye seçmen az da olsa doğrudan çalınır (eski
+		# kural); kalan baskı bir seviye düşürür. 3. seviye (kemik kitle)
+		# çalınmaz, yalnız ağır baskıyla 2'ye iner.
 		var s2 := minf(arr[i + 1], left * float(steal[1]) * (1.0 - shield))
 		arr[i + 1] -= s2
 		var d2 := minf(arr[i + 1], left * float(demote[0]) * (1.0 - shield) * size)
-		arr[i + 1] -= d2
+		var d3 := minf(arr[i + 2], left * (float(demote[1]) + float(steal[2])) * (1.0 - shield) * size * VB_CORE_HOLD)
 		arr[i] += d2
-		var s3 := minf(arr[i + 2], left * float(steal[2]) * (1.0 - shield) * VB_CORE_HOLD)
-		arr[i + 2] -= s3
-		var d3 := minf(arr[i + 2], left * float(demote[1]) * (1.0 - shield) * size * VB_CORE_HOLD)
+		arr[i + 1] += d3 - d2
 		arr[i + 2] -= d3
-		arr[i + 1] += d3
 		voter_base[other] = arr
-		stolen += s1 + s2 + s3
+		stolen += s1 + s2
 	return stolen
 
 ## Bir il-grup hücresinden amount seçmen çeker (önce kısmen kararsızlardan,
@@ -4036,8 +4019,7 @@ func _vb_demote_fraction(pid: int, pi: int, gi: int, frac: float) -> void:
 	var i := _vb_i(pi, gi, 0)
 	_vb_demote_own(pid, pi, gi, (arr[i] + arr[i + 1] + arr[i + 2]) * frac * _vb_upgrade_loss_mult(pid, pi), false)
 
-## Kendi seçmenini yükseltir: r1 kadar 1->2, r2 kadar 2->3. Yeni 3. seviye,
-## zıt gruptaki 3. seviyeyi 2'ye indirir (iki zıt grupta aynı anda tutulamaz).
+## Kendi seçmenini bir kademe yükseltir: r1 kadar 1->2, r2 kadar 2->3.
 func _vb_promote(pid: int, pi: int, gi: int, r1: float, r2: float) -> void:
 	if not voter_base.has(pid):
 		return
@@ -4050,34 +4032,19 @@ func _vb_promote(pid: int, pi: int, gi: int, r1: float, r2: float) -> void:
 	arr[i] -= up1
 	arr[i + 1] += up1 - up2
 	arr[i + 2] += up2
-	if up2 > 0.0:
-		var oi := _vb_i(pi, _vb_opposite(gi), 0)
-		arr[oi + 1] += arr[oi + 2]
-		arr[oi + 2] = 0.0
 	voter_base[pid] = arr
 
 func _vb_opposite(gi: int) -> int:
 	return VoterGroups.GROUP_IDS.find(VoterGroups.opposite(String(VoterGroups.GROUP_IDS[gi])))
 
-## 5 KAZAN 3 KAYBET: kazanılan seçmenin OPPOSITE_LOSS'u kadar, AYNI İLDEKİ
-## zıt gruptaki kendi seçmeni partiyi bırakır (önce 1. seviye, sonra 2., 3.).
-## Zıt grupta o ilde seçmen yoksa kayıp yok. Teşkilat kalkanı ve il büyüklüğü
-## uygulanmaz.
+## Karşıt gruba baskı: bağlı seçmen bir defada en çok bir kademe düşer.
 func _vb_opposite_loss(pid: int, pi: int, gi: int, gained: float, ratio: float = OPPOSITE_LOSS) -> void:
-	var oi := _vb_opposite(gi)
-	if oi < 0 or gained <= 0.0 or not voter_base.has(pid):
-		return
-	var arr: PackedFloat32Array = voter_base[pid]
-	var i := _vb_i(pi, oi, 0)
-	var lose := gained * ratio
-	for level in VB_LEVELS:
-		var take := minf(arr[i + level], lose)
-		arr[i + level] -= take
-		lose -= take
-	voter_base[pid] = arr
+	var opposite := _vb_opposite(gi)
+	if opposite >= 0:
+		_vb_demote_own(pid, pi, opposite, gained * ratio)
 
 ## MİTİNG. mult: teşkilat × geçmiş × popülizm. Dönüş: grup -> çekilen seçmen.
-func _vb_miting(pid: int, province_id: String, focus: Array, mult: float) -> Dictionary:
+func _vb_miting(pid: int, province_id: String, focus: Array, mult: float, tier_mult: float = 1.0) -> Dictionary:
 	_vb_ensure()
 	var pi: int = _vb_index.get(province_id, -1)
 	var result := {}
@@ -4094,6 +4061,13 @@ func _vb_miting(pid: int, province_id: String, focus: Array, mult: float) -> Dic
 		weight_total += w
 	if weight_total <= 0.0:
 		return result
+	# Önce mevcut tabanı güçlendir. Bu mitingde kazanılanlar 1. seviyede başlar.
+	for group in focus:
+		var gi := VoterGroups.GROUP_IDS.find(group)
+		if gi < 0:
+			continue
+		var rates := miting_loyalty_rates(pid, province_id, String(group), focus.size(), tier_mult)
+		_vb_promote(pid, pi, gi, rates.x * vb_size_factor(pi), rates.y * vb_size_factor(pi))
 	var total := electorate * MITING_PULL * mult
 	var fatigue: Dictionary = miting_fatigue.get(pid, {})
 	for gi in VB_GROUPS:
@@ -4104,33 +4078,24 @@ func _vb_miting(pid: int, province_id: String, focus: Array, mult: float) -> Dic
 	# birlikte hedeflenince sıra fark etmez (işveren 5 / işçi 5 -> ikisinde +2).
 	for gi in VB_GROUPS:
 		_vb_opposite_loss(pid, pi, gi, float(result[String(VoterGroups.GROUP_IDS[gi])]))
-	var org_level := organization_level(province_id, pid)
-	var promo_mult := 1.0 + 0.3 * float(org_level)
-	# ODAK TOPLAMI DEĞİŞTİRMEZ (0.0.268): grup seçilse de seçilmese de ildeki
-	# yükselen seçmen sayısı aynı; odak yalnızca dağılımı odak gruplara kaydırır.
-	var shares := miting_promote_shares(pid, pi, focus)
-	for gi in VB_GROUPS:
-		_vb_promote(pid, pi, gi, float(MITING_PROMOTE[0]) * float(shares[0][gi]) * promo_mult,
-			float(MITING_PROMOTE[1]) * float(shares[1][gi]) * promo_mult)
 	_vb_sync_all()
 	return result
 
-## Mitingin seviye yükseltme payları [[1->2 payları], [2->3 payları]] (grup
-## başına). Odaklı mitingde payların seçmenle ağırlıklı toplamı odaksızla aynı.
-func miting_promote_shares(pid: int, pi: int, focus: Array) -> Array:
-	var arr: PackedFloat32Array = voter_base[pid]
-	var shares := [[], []]
-	for level in 2:
-		var base := 0.0
-		var focused := 0.0
-		for gi in VB_GROUPS:
-			var n := arr[_vb_i(pi, gi, level)]
-			base += n / 3.0
-			focused += n * (1.0 if focus.has(VoterGroups.GROUP_IDS[gi]) else 0.15)
-		var k := base / focused if focused > 0.0 else 0.0
-		for gi in VB_GROUPS:
-			(shares[level] as Array).append(1.0 / 3.0 if focus.is_empty() 				else (1.0 if focus.has(VoterGroups.GROUP_IDS[gi]) else 0.15) * k)
-	return shares
+## Eşit konuşma süresi, küçük grubun daha büyük bir bölümüne erişir.
+## Parti kurulurken seçilen çekirdek, yeni seçmen sayısından bağımsız bir
+## sadakat avantajıdır. Çekirdek dışındaki grupları yasalar da güçlendirebilir.
+func miting_loyalty_rates(pid: int, province_id: String, group: String, slots: int, tier_mult: float = 1.0) -> Vector2:
+	var profile := province_profile(province_id)
+	var population := VoterGroups.group_count(profile, group)
+	if population <= 0.0 or PartyManager.is_independent(pid):
+		return Vector2.ZERO
+	var mean := float(profile.get("_electorate", 0.0)) / VB_GROUPS
+	var reach := clampf(mean / population, 0.35, 2.5) / maxi(1, slots)
+	var core: Array = PartyManager.data_of(pid).get("core", [])
+	var alignment := 1.5 if core.has(group) else (0.25 if core.has(VoterGroups.opposite(group)) else 0.65)
+	var promotion := reach * alignment * (1.0 + 0.3 * organization_level(province_id, pid))
+	promotion *= tier_mult / vb_size_factor(int(_vb_index.get(province_id, -1)))
+	return Vector2(minf(0.85, promotion * MITING_PROMOTE[0]), minf(0.55, promotion * MITING_PROMOTE[1]))
 
 ## YATIRIM: ideolojiden bağımsız, ildeki bütün gruplardan nüfusla orantılı.
 ## parts: party -> pay (0..1, toplam 1). Dönüş: çekilen toplam seçmen.
@@ -4282,6 +4247,44 @@ func _shift_groups(changes: Array, loss_ratio: float = OPPOSITE_LOSS) -> Array:
 			continue
 		result.append({"peer": pid, "group": group, "delta": _vb_national_group(pid, group, amount, NATIONAL_PROMOTE, true, loss_ratio)})
 	return result
+
+## GRUP YASASI etkileri (0.0.399): artı kazanç (zıt gruba otomatik kayıp
+## YOK), eksi aynı ölçekte GERÇEK kayıp: hedef ve karşıt grup eşit değişir.
+func _shift_law_groups(changes: Array) -> Array:
+	var result: Array = []
+	for change in changes:
+		var pid := party_of(int(change["peer"]))
+		var group := String(change["group"])
+		var amount := float(change["amount"])
+		if PartyManager.is_independent(pid) or not PartyManager.parties.has(pid):
+			result.append_array(PartyManager.apply_group_deltas([change]))
+			continue
+		if amount > 0.0:
+			result.append({"peer": pid, "group": group, "delta": _vb_national_group(pid, group, amount, NATIONAL_PROMOTE, false)})
+		elif amount < 0.0:
+			result.append({"peer": pid, "group": group, "delta": _vb_national_loss(pid, group, -amount)})
+	return result
+
+## Ülke genelinde grubun seçmeninin amount × NATIONAL_PULL_MULT yüzdesi kadar
+## kendi seçmeni partiyi bırakır (önce 1., sonra 2., 3. seviye). Kazançla
+## aynı ölçek (_vb_national_group). Dönüş: grubun ülke payındaki değişim.
+func _vb_national_loss(pid: int, group: String, amount: float) -> float:
+	_vb_ensure()
+	var gi := VoterGroups.GROUP_IDS.find(group)
+	if gi < 0 or not voter_base.has(pid) or amount <= 0.0:
+		return 0.0
+	var before := float(PartyManager.groups_of(pid).get(group, 0.0))
+	var arr: PackedFloat32Array = voter_base[pid]
+	for pi in _province_ids.size():
+		var i := _vb_i(pi, gi, 0)
+		var lose := _vb_count(pi, gi) * amount / 100.0 * NATIONAL_PULL_MULT
+		for level in VB_LEVELS:
+			var take := minf(arr[i + level], lose)
+			arr[i + level] -= take
+			lose -= take
+	voter_base[pid] = arr
+	_vb_sync_groups(pid)
+	return float(PartyManager.groups_of(pid).get(group, 0.0)) - before
 
 ## Tur sonu: miting yorgunluğu söner.
 func _decay_group_effects(next_round: int) -> void:
@@ -4512,7 +4515,6 @@ func _grant_turn_income() -> void:
 	_start_turn_flow(peer_id)
 	if peer_id == -1:
 		return
-	_apply_tax_tick()
 	funds[peer_id] = funds_of(peer_id) + turn_income(peer_id)
 	if not inventories.has(peer_id):
 		inventories[peer_id] = []
@@ -4723,6 +4725,7 @@ func _finish_round() -> void:
 	# Makam puanları yeni turun BAŞINDA, seçim yoksa yazılır (0.0.374, bkz.
 	# GovernmentManager.award_round_scores).
 	var finished_round := round_number
+	_apply_tax_tick()
 	round_number += 1
 
 	# Tur sonu: ham karışıklık 0'a kırpılır (turmoil_of) ve söner.

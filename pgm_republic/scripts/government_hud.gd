@@ -115,7 +115,6 @@ static func _deputies_card(title: String, deputies: Array) -> Control:
 		cell.custom_minimum_size.x = 1
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var medal := PartyBadge.medal(PartyManager.data_of(int(pid)), 34.0)
-		medal.tooltip_text = party_name_of(int(pid))
 		cell.add_child(medal)
 		var name := _label(party_name_of(int(pid)), 10)
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

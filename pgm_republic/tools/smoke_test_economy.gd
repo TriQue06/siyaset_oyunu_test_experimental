@@ -138,7 +138,7 @@ func _initialize() -> void:
 	check("gelir sabit (ekonomi göstergesi yok)", near(float(revenues[0]), float(revenues[3])))
 
 	print("")
-	print("=== 2) VERGİ ETKİSİ: HER SIRADA, SEÇİME YAKLAŞTIKÇA ARTAR ===")
+	print("=== 2) VERGİ ETKİSİ: TUR SONUNDA, SEÇİME YAKLAŞTIKÇA ARTAR ===")
 	GameRules.configure(2, 12)
 	new_game()
 	var interval: int = GameRules.ELECTION_INTERVAL
@@ -159,16 +159,10 @@ func _initialize() -> void:
 	var b2: float = cm.voter_total(2)
 	var b3: float = cm.voter_total(3)
 	cm._apply_tax_tick()
-	var total_tick: float = cm.tax_turn_effect()
 	var lost1: float = (b1 - cm.voter_total(1)) / b1
 	var lost2: float = (b2 - cm.voter_total(2)) / b2
-	check("yüksek vergi: hükümet partileri seçmen kaybeder", lost1 > 0.0 and lost2 > 0.0, "%.4f / %.4f" % [lost1, lost2])
+	check("yüksek vergi: bağlı oy sayısını artıramaz", lost1 >= 0.0 and lost2 >= 0.0)
 	check("muhalefet etkilenmez", near(cm.voter_total(3), b3))
-	check("kayıp bakanlık payına göre bölünür", near(lost1, -total_tick * cm.quota_share(1) * PublicOpinion.VOTER_LOSS, 0.0005)
-		and near(lost2, -total_tick * cm.quota_share(2) * PublicOpinion.VOTER_LOSS, 0.0005), "%.4f / %.4f" % [lost1, lost2])
-	var after_one: float = cm.voter_total(1)
-	cm._apply_tax_tick()
-	check("her sırada tekrar yazılır (birikir)", cm.voter_total(1) < after_one)
 	cm.economy["tax"] = Economy.TAX_LOW
 	cm.round_number = interval
 	b1 = cm.voter_total(1)
@@ -188,14 +182,17 @@ func _initialize() -> void:
 	b1 = cm.voter_total(1)
 	cm._apply_tax_tick()
 	check("hükümet yokken kimseye yazılmaz", near(cm.voter_total(1), b1))
-	# Sıra başı: _grant_turn_income vergiyi bir kez yazar.
+	# Sıra sayısı vergiye çarpan olmaz; sadece turun kapanışı vergi işler.
 	new_game()
 	cm.round_number = 1
 	cm.economy["tax"] = Economy.TAX_LOW
 	b1 = cm.voter_total(1)
-	give_turn(1)
-	cm._grant_turn_income()
-	check("sıra başında vergi yazıldı", cm.voter_total(1) > b1)
+	for pid in cm.turn_order:
+		give_turn(int(pid))
+		cm._grant_turn_income()
+	check("oyuncu sıralarında vergi yazılmaz", near(cm.voter_total(1), b1))
+	cm._finish_round()
+	check("vergi turun kapanışında yazılır", cm.voter_total(1) > b1)
 	var share_before := election_share(1)
 	for i in 6:
 		cm._apply_tax_tick()

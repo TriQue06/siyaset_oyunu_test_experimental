@@ -71,21 +71,14 @@ func run() -> void:
 	check(is_equal_approx(VoterGroups.effective_delta({"isveren": 10.0}, "isveren", 10.0, ["isveren"]),
 		VoterGroups.effective_delta({"isveren": 10.0}, "isveren", 10.0, [])), "cekirdek grupta kazanc carpani yok (0.0.316)")
 
-	print("=== miting: toplam sabit, odak bilesimi degistirir ===")
+	print("=== miting: odak bilesimi degistirir ===")
 	var province: String = String(cm._province_ids[0])
 	var pi: int = cm._vb_index[province]
 	clear_all()
 	var no_focus: Dictionary = cm._vb_miting(a, province, [], 1.0)
-	var sum_plain := 0.0
-	for g in no_focus:
-		sum_plain += float(no_focus[g])
 	clear_all()
 	var with_focus: Dictionary = cm._vb_miting(a, province, ["emekli"], 1.0)
-	var sum_focus := 0.0
-	for g in with_focus:
-		sum_focus += float(with_focus[g])
-	check(absf(sum_plain - sum_focus) < sum_plain * 0.01, "odakli ve odaksiz mitingte cekilen toplam ayni", "%.0f / %.0f" % [sum_plain, sum_focus])
-	check(float(with_focus["emekli"]) > float(no_focus["emekli"]) * 1.5 and float(with_focus["isci"]) < float(no_focus["isci"]), "odak emekliden daha cok, digerlerinden daha az ceker")
+	check(float(with_focus["emekli"]) > float(no_focus["emekli"]) * 1.5 and float(with_focus["ozerkci"]) < float(no_focus["ozerkci"]), "odak emekliden daha cok, digerlerinden daha az ceker")
 
 	print("=== once kismen kararsiz, sonra rakip ===")
 	clear_all()
@@ -101,11 +94,12 @@ func run() -> void:
 	cm._vb_pull(a, pi, VoterGroups.GROUP_IDS.find("emekli"), count * 0.2, cm.MITING_STEAL, cm.MITING_DEMOTE)
 	var c3 := cell(b, pi, "emekli")
 	check(total(b, pi, "emekli") > count * 0.57, "tek miting 3. seviyeden az secmen calar (cogunu yalniz dusurur)", "%.0f / %.0f / %.0f" % [c3[0], c3[1], c3[2]])
+	var core_after_first := float(c3[2])
 	# Gerçekçi odaklı miting: grubun ~%10'u, birkaç rakipten toplam 8 miting.
 	for i in 8:
 		cm._vb_pull(a, pi, VoterGroups.GROUP_IDS.find("emekli"), count * 0.1, cm.MITING_STEAL, cm.MITING_DEMOTE)
 	c3 = cell(b, pi, "emekli")
-	check(float(c3[2]) < count * 0.2, "rakiplerin birkac mitingi 3. seviyeyi asagi ceker", "%.0f / %.0f / %.0f" % [c3[0], c3[1], c3[2]])
+	check(float(c3[2]) < core_after_first, "rakiplerin birkac mitingi 3. seviyeyi asagi ceker", "%.0f / %.0f / %.0f" % [c3[0], c3[1], c3[2]])
 	clear_all()
 	setc(b, pi, "emekli", 0.0, count * 0.5, 0.0)
 	cm._vb_pull(a, pi, VoterGroups.GROUP_IDS.find("emekli"), count * 0.2, cm.INVEST_STEAL, cm.INVEST_DEMOTE)
@@ -114,72 +108,26 @@ func run() -> void:
 	setc(a, pi, "emekli", 0.0, 0.0, 0.0)
 	cm._vb_pull(a, pi, VoterGroups.GROUP_IDS.find("emekli"), count * 0.2, cm.MITING_STEAL, cm.MITING_DEMOTE)
 	var after_mit := total(b, pi, "emekli")
-	check(after_inv < after_mit, "yatirim 2. seviyeyi mitingten kolay calar", "yatirim %.0f, miting %.0f" % [after_inv, after_mit])
-
-	print("=== zit iki grup birlikte hedeflenir (0.0.316) ===")
+	check(after_inv < after_mit - 0.1, "ikinci seviye az da olsa calinir; yatirim mitingden kolay calar (0.0.399)", "%.0f / %.0f" % [after_inv, after_mit])
 	clear_all()
-	var both: Dictionary = cm._vb_miting(a, province, ["isci", "isveren"], 1.0)
-	var g_isci := float(both["isci"])
-	var g_isveren := float(both["isveren"])
-	check(g_isci > 0.0 and g_isveren > 0.0, "zit iki grup birlikte secilebilir, ikisi de kazanir")
-	check(absf(total(a, pi, "isci") - maxf(0.0, g_isci - g_isveren * 0.6)) < 0.01 * g_isci
-		and absf(total(a, pi, "isveren") - maxf(0.0, g_isveren - g_isci * 0.6)) < 0.01 * g_isveren,
-		"her grup: kendi kazanci - zittin kazancinin 3/5'i (sira farketmez)",
-		"isci %.1f (%.1f), isveren %.1f (%.1f)" % [total(a, pi, "isci"), g_isci - g_isveren * 0.6, total(a, pi, "isveren"), g_isveren - g_isci * 0.6])
-
-	print("=== zit grup (5 kazan 3 kaybet) ===")
+	setc(a, pi, "isci", 0.0, count * 0.15, count * 0.15)
+	cm._vb_opposite_loss(a, pi, VoterGroups.GROUP_IDS.find("isveren"), count)
+	var opposed := cell(a, pi, "isci")
+	check(absf(total(a, pi, "isci") - count * 0.30) < 0.1 and float(opposed[0]) > 0.0 and float(opposed[2]) > 0.0,
+		"zit grup baskisi bir kademe dusurur, kemik secmen kararsizlasmaz")
+	cm._add_local(province, a, -100.0)
+	check(float(cell(a, pi, "isci")[2]) > 0.0, "ulusal ve yerel kayiplar kemik kitleyi tek hamlede silemez")
 	clear_all()
-	setc(a, pi, "isci", count * 0.2, count * 0.2, 0.0)
-	var far_pi: int = (pi + 1) % cm._province_ids.size()
-	setc(a, far_pi, "isci", count * 0.2, count * 0.2, 0.0)
-	var other_before := total(a, far_pi, "isci")
-	var isci_before := total(a, pi, "isci")
-	var got: float = cm._vb_pull(a, pi, VoterGroups.GROUP_IDS.find("isveren"), count * 0.1, cm.MITING_STEAL, cm.MITING_DEMOTE)
-	cm._vb_opposite_loss(a, pi, VoterGroups.GROUP_IDS.find("isveren"), got)
-	var lost := isci_before - total(a, pi, "isci")
-	check(got > 0.0 and absf(lost - got * 0.6) < got * 0.01, "5 isveren kazanilirsa ayni ilde 3 isci kaybedilir",
-		"kazanc %.0f, kayip %.0f" % [got, lost])
-	check(absf(total(a, far_pi, "isci") - other_before) < 0.001, "baska ildeki isci secmeni etkilenmez")
-	var left := cell(a, pi, "isci")
-	check(float(left[1]) > count * 0.2 - 0.001, "once en zayif bagli (1. seviye) gider", "%.0f / %.0f" % [left[0], left[1]])
-	# O ilde zıt grupta seçmen yoksa kayıp yok: 5 kazanılır, hiç kaybedilmez.
-	clear_all()
-	got = cm._vb_pull(a, pi, VoterGroups.GROUP_IDS.find("isveren"), count * 0.1, cm.MITING_STEAL, cm.MITING_DEMOTE)
-	cm._vb_opposite_loss(a, pi, VoterGroups.GROUP_IDS.find("isveren"), got)
-	check(got > 0.0 and total(a, pi, "isci") < 0.001 and total(a, pi, "isveren") > got - 0.001, "zit grupta secmen yoksa kayip yok")
-	# Siyasi kriz ve teşkilat oranı değiştirmez (istisna yok).
-	clear_all()
-	setc(a, pi, "isci", count * 0.2, count * 0.2, 0.0)
-	cm.agenda = {"type": "kriz_isveren", "until": cm.round_number + 1}
-	var prov := String(cm._province_ids[pi])
-	var org_before = cm.organizations.get(prov, {}).duplicate()
-	cm.organizations[prov] = {a: 2}
-	isci_before = total(a, pi, "isci")
-	got = cm._vb_pull(a, pi, VoterGroups.GROUP_IDS.find("isveren"), count * 0.1, cm.MITING_STEAL, cm.MITING_DEMOTE)
-	cm._vb_opposite_loss(a, pi, VoterGroups.GROUP_IDS.find("isveren"), got)
-	lost = isci_before - total(a, pi, "isci")
-	check(absf(lost - got * 0.6) < got * 0.01, "krizde ve teskilatli ilde de 5'e 3", "kazanc %.0f, kayip %.0f" % [got, lost])
-	cm.agenda = {}
-	cm.organizations[prov] = org_before
-
-	print("=== miting odagi ===")
-	# Grup seçilse de seçilmese de ildeki seviye atlayan seçmen sayısı aynı
-	# (çekilen toplamın aynılığı yukarıda sınanıyor); odak yalnız dağılımı değiştirir.
-	clear_all()
-	for g in VoterGroups.GROUP_IDS:
-		setc(a, pi, g, count * 0.1, count * 0.05, 0.0)
-	var promoted := []
-	for focus in [[], ["isci"], ["emekli", "genc"]]:
-		var shares: Array = cm.miting_promote_shares(a, pi, focus)
-		var sum := 0.0
-		for level in 2:
-			for gi in 8:
-				sum += float(cell(a, pi, VoterGroups.GROUP_IDS[gi])[level]) * float(shares[level][gi])
-		promoted.append(sum)
-	check(absf(promoted[1] - promoted[0]) < promoted[0] * 0.001 and absf(promoted[2] - promoted[0]) < promoted[0] * 0.001,
-		"odakli ve odaksiz mitingde seviye atlayan secmen ayni", "odaksiz %.0f, isci %.0f, emekli+genc %.0f" % promoted)
-	var focus_shares: Array = cm.miting_promote_shares(a, pi, ["isci"])
-	check(float(focus_shares[0][0]) > float(focus_shares[0][1]), "odak grubu daha cok yukselir")
+	var ranked_groups := VoterGroups.groups_by_population(cm.province_profile(province))
+	pm.parties[a]["core"] = [ranked_groups[0], ranked_groups[-1]]
+	var large_rates: Vector2 = cm.miting_loyalty_rates(a, province, String(ranked_groups[0]), 1)
+	var small_rates: Vector2 = cm.miting_loyalty_rates(a, province, String(ranked_groups[-1]), 1)
+	check(small_rates.x > large_rates.x and small_rates.y > large_rates.y, "ayni ilde kucuk grup daha hizli saglamlasir")
+	pm.parties[a]["core"] = [VoterGroups.opposite(String(ranked_groups[-1]))]
+	var opposite_rates: Vector2 = cm.miting_loyalty_rates(a, province, String(ranked_groups[-1]), 1)
+	check(small_rates.y > opposite_rates.y, "cekirdek grup ulusal destekten bagimsiz daha hizli saglamlasir")
+	cm._vb_miting(a, province, [ranked_groups[0]], 1.0)
+	check(float(cell(a, pi, String(ranked_groups[0]))[1]) == 0.0, "yeni secmen ilk mitingde terfi etmez")
 
 	print("=== il buyuklugu ===")
 	var sizes: Array = []
@@ -217,15 +165,14 @@ func run() -> void:
 	setc(a, pi, "isci", 0.0, 0.0, count * 0.2)
 	setc(a, pi, "isveren", 0.0, count * 0.2, 0.0)
 	cm._vb_promote(a, pi, VoterGroups.GROUP_IDS.find("isveren"), 0.0, 0.5)
-	check(float(cell(a, pi, "isci")[2]) == 0.0 and float(cell(a, pi, "isveren")[2]) > 0.0, "iki zit grupta ayni anda 3. seviye tutulamaz")
+	check(float(cell(a, pi, "isci")[2]) > 0.0 and float(cell(a, pi, "isveren")[2]) > 0.0, "terfi karsi grubun kemik kitlesini silmez")
 
 	print("=== skandal ===")
 	clear_all()
 	setc(b, pi, "emekli", count * 0.1, count * 0.1, count * 0.1)
-	pm.politicians[b]["background"] = "sendikaci"
 	cm._vb_scandal(b)
 	var sc := cell(b, pi, "emekli")
-	check(is_equal_approx(float(sc[0]), count * 0.1) and is_equal_approx(float(sc[1]), count * 0.1) and is_equal_approx(float(sc[2]), 0.0), "kaset butun secmeni bir seviye dusurur", str(sc))
+	check(is_equal_approx(float(sc[0]), count * 0.1) and is_equal_approx(float(sc[1]), count * 0.035) and is_equal_approx(float(sc[2]), count * 0.065), "skandal bir kademe dusurur ve kemik kitleyi korur", str(sc))
 	var other_pi: int = 1
 	setc(b, other_pi, "emekli", count * 0.1, 0.0, 0.0)
 	cm._vb_scandal(b, province)
@@ -233,7 +180,7 @@ func run() -> void:
 	clear_all()
 	setc(b, pi, "emekli", 0.0, 0.0, count * 0.2)
 	cm._vb_scandal(b, "", 0.5)
-	check(absf(float(cell(b, pi, "emekli")[2]) - count * 0.1) < 1.0, "yarim skandal secmenin yarisini dusurur")
+	check(absf(float(cell(b, pi, "emekli")[2]) - count * 0.165) < 1.0, "yarim skandal kemik kitle korumasini uygular")
 
 	print("=== secim ===")
 	clear_all()

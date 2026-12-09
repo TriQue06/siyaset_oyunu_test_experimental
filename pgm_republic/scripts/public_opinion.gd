@@ -120,7 +120,7 @@ const APPROVAL_REQUEST_DONE := 2.0
 const APPROVAL_REQUEST_MISSED := -1.5
 const REQUEST_MISSED_LOCAL := -4.0
 ## Gündemdeki gruba sunulan yasanın grup etkisi (sunana) bu kadar büyür.
-const AGENDA_LAW_MULT := 1.3
+const AGENDA_LAW_MULT := 9.0 / 7.0
 
 # --- Teşkilat ------------------------------------------------------------------
 ## Seviyeye göre toplam seçmen kazancı (puan): teşkilat kurulunca ya da
@@ -141,14 +141,19 @@ const ORG_ACTION_MULT := [1.0, 1.5, 1.5, 2.0]  # Miting dışındaki il hamleler
 ## (0.0.213: yüzde hitap ölçeğinde, mitinge oranla.)
 ## 0.0.362: bütün grup yasası etkileri iki katı; karşıt gruptan giden seçmen
 ## gelenle BİREBİR (5 işçi gelirse 5 işveren gider; "5 kazan 3 kaybet" yalnız mitingde).
-## 0.0.398: grup yasası etkileri ×1,25 (kullanıcı isteği).
-const LAW_GROUP_GAIN_PASSED := 8.5
-const LAW_GROUP_GAIN_REJECTED := 2.9
+## 0.0.399: GRUP YASASI KİMLİK ŞEKİLLENDİRİR: kazanç ile karşıt gruptaki
+## kayıp EŞİT (+7 / −7; reddedilen yasa +3 / −3). Kayıp gerçek kayıptır
+## (seçmen kararsızlaşır), seviye düşmesi değil. Gündemdeki (krizli) grupta
+## yalnız kazanç büyür: +9 / −7.
+const LAW_GROUP_GAIN_PASSED := 7.0
+const LAW_GROUP_GAIN_REJECTED := 3.0
+const LAW_CRISIS_GAIN_PASSED := 9.0
+const LAW_CRISIS_GAIN_REJECTED := 3.0 * 9.0 / 7.0
 ## Oy veren parti (genel başkanın oyu): EVET → hedef grupta +YES, karşıtta
 ## YES × backlash kayıp; HAYIR → karşıt grupta +NO, hedefte NO × backlash
 ## kayıp; çekimser etkisiz.
 const LAW_VOTE_YES_GAIN := 1.4
-const LAW_VOTE_NO_GAIN := 1.1
+const LAW_VOTE_NO_GAIN := 1.4
 ## İktidar partisi muhalefetin yasasına EVET: gündemi kaptırdı (ulusal puan).
 const LAW_GOV_YES_ON_OPPOSITION := -1.0
 ## KOALİSYON UYUMU (ulusal puan, kısmi): başbakanın partisinin yasasına ortak

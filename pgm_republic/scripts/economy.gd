@@ -32,12 +32,13 @@ const START_TREASURY := 200.0
 const TAX_REVENUE := [90.0, 150.0, 210.0]
 
 # --- Vergi ve seçmen (0.0.259) ------------------------------------------------------
-## Her SIRADA (her oyuncunun sırası başında) hükümete yazılan ulusal puan:
-## düşük vergi artı, normal yok, yüksek eksi. Seçim döngüsündeki tur sırasıyla
-## çarpılır (1., 2., 3., 4. tur: 1x..4x) ve hükümet partileri arasında
-## bakanlık puanı payına göre bölünür (CardManager._apply_tax_tick).
-## 0.0.398: etki ×1,4 (kullanıcı isteği).
-const TAX_TURN_NATIONAL := [0.11, 0.0, -0.11]
+## Her TUR SONUNDA bir kez hükümete yazılan ulusal puan (0.0.399: oyuncu
+## sayısından bağımsız; eskiden her sırada yazıldığı için 8 oyunculu oyunda
+## 3 oyunculunun yaklaşık üç katıydı): düşük vergi artı, normal yok, yüksek
+## eksi. Seçim döngüsündeki tur sırasıyla çarpılır (1x..4x) ve hükümet
+## partileri arasında bakanlık puanı payına göre bölünür (_apply_tax_tick).
+## Değer eski 4 oyunculu oyundaki tur toplamından (4 × 0,08) yüksek.
+const TAX_TURN_NATIONAL := [0.45, 0.0, -0.45]
 
 # --- Yatırım ----------------------------------------------------------------------
 ## Yatırım DEVLET HAZİNESİNDEN ödenir (+ partiden GameRules.INVEST_FUNDS_COST).

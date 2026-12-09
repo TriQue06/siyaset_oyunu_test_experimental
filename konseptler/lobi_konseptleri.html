@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lobi Konseptleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--slot:#eadfc4;--line:#e3d5b0;--lip:#c9b689;
+  --edge:#b79a68;--edge2:#8f744a;--teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;
+  --ink:#2d2a26;--muted:#7a7166;--muted2:#9a9082;--green:#1f8a4c;--green2:#14603a;--red:#c42b2b;
+  --wood:#a8693a;--wood2:#8a5129;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed}
+.page{max-width:1340px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 44px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.45 "Nunito";color:#d8efe2;margin:10px 0 30px;max-width:980px}
+.concept{margin:0 0 64px}
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.chead .n{font:400 22px/1 "Lilita One";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 32px/1 "Lilita One";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1060px;margin-bottom:18px}
+.cap{font:800 13px/1 "Nunito";color:#bfe0cf;letter-spacing:.06em;text-transform:uppercase;margin:18px 0 8px}
+.fit{position:relative;width:100%;overflow:hidden;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#2f7d57,#1f5f41 60%,#123f2b);display:flex;flex-direction:column;padding:18px 22px}
+
+/* ortak */
+.top{display:flex;align-items:center;gap:14px;height:52px;flex:none}
+.ttl{font:400 34px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.sp{flex:1}
+.menu{font:400 18px/1 "Lilita One";color:#fff;background:var(--teal);border-radius:14px;padding:13px 22px;box-shadow:0 5px 0 var(--teal2),0 7px 0 #0d3a3c}
+.ticket{display:flex;align-items:center;gap:10px;background:var(--board);border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 4px 0 var(--edge)}
+.ticket .k{font:900 11px/1 "Nunito";color:var(--muted);letter-spacing:.08em}
+.ticket .code{font:400 26px/1 "Lilita One";letter-spacing:.14em;color:var(--ink)}
+.ticket .copy{font:400 14px/1 "Lilita One";background:var(--teal);color:#fff;border-radius:10px;padding:9px 12px;box-shadow:0 3px 0 var(--teal2)}
+.board{background:linear-gradient(var(--board),var(--board2));border-radius:18px;
+  box-shadow:inset 0 0 0 5px var(--board),inset 0 0 0 8px var(--teal),0 7px 0 var(--edge),0 9px 0 var(--edge2),0 16px 24px rgba(0,0,0,.35)}
+.cardx{background:var(--card);border-radius:14px;box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip)}
+.pawn{flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font:400 1em/1 "Lilita One";text-shadow:0 2px 0 rgba(0,0,0,.2);
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 62%);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 color-mix(in srgb,var(--c) 55%,#000),0 5px 7px rgba(0,0,0,.22)}
+.pawn svg{width:56%;height:56%;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sech{display:flex;align-items:center;gap:8px;font:400 18px/1 "Lilita One";color:var(--teal)}
+.sech::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--mus);box-shadow:0 2px 0 var(--mus2);flex:none}
+.sech small{margin-left:auto;font:800 12px/1 "Nunito";color:var(--muted2)}
+.lbl{font:800 11px/1 "Nunito";color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.muted{font:700 12.5px/1.35 "Nunito";color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font:400 20px/1 "Lilita One";padding:0 24px;height:54px}
+.btn.ok{background:var(--green);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 5px 0 var(--green2),0 8px 12px rgba(0,0,0,.25)}
+.btn.back{background:var(--board);color:var(--teal);box-shadow:0 5px 0 var(--edge),0 8px 12px rgba(0,0,0,.2)}
+.btn.go{background:var(--mus);color:#4a3203;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 5px 0 var(--mus2),0 8px 12px rgba(0,0,0,.25)}
+.tag{display:inline-flex;align-items:center;font:400 12px/1 "Lilita One";border-radius:7px;padding:4px 7px;white-space:nowrap}
+.tag.host{background:var(--mus);color:#4a3203;box-shadow:0 2px 0 var(--mus2)}
+.tag.you{background:var(--teal);color:#fff;box-shadow:0 2px 0 var(--teal2)}
+.tag.bot{background:var(--slot);color:var(--muted);box-shadow:0 2px 0 var(--lip)}
+.mini{font:400 12px/1 "Lilita One";border-radius:8px;padding:6px 8px;background:var(--slot);color:var(--muted);box-shadow:0 2px 0 var(--lip)}
+.mini.red{background:#f3d7d2;color:var(--red);box-shadow:0 2px 0 #d9a9a0}
+/* kontroller */
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rname{font:400 15px/1.1 "Lilita One";color:var(--ink)}
+.rval{font:400 15px/1 "Lilita One";color:var(--teal)}
+.seg{display:flex;gap:6px}
+.seg span{flex:1;text-align:center;font:400 14px/1 "Lilita One";padding:9px 6px;border-radius:10px;background:var(--slot);color:#5d6b6b;box-shadow:0 3px 0 var(--lip)}
+.seg span.on{background:var(--mus);color:#4a3203;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 var(--mus2)}
+.step{display:flex;align-items:center;gap:6px}
+.step b{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:400 20px/1 "Lilita One";background:var(--teal);color:#fff;box-shadow:0 3px 0 var(--teal2)}
+.step i{font:400 18px/1 "Lilita One";font-style:normal;min-width:56px;text-align:center}
+.slider{position:relative;height:26px}
+.slider .tr{position:absolute;left:0;right:0;top:10px;height:8px;border-radius:4px;background:var(--slot);box-shadow:inset 0 2px 0 rgba(0,0,0,.08)}
+.slider .fl{position:absolute;left:0;top:10px;height:8px;border-radius:4px;background:var(--mus)}
+.slider .kn{position:absolute;top:2px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,var(--mus) 62%);box-shadow:0 3px 0 var(--mus2),0 4px 6px rgba(0,0,0,.2)}
+.slider .ticks{position:absolute;left:0;right:0;top:22px;display:flex;justify-content:space-between}
+.sw{width:46px;height:26px;border-radius:13px;background:var(--slot);box-shadow:inset 0 2px 0 rgba(0,0,0,.1);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fffaf0;box-shadow:0 2px 0 var(--lip)}
+.sw.on{background:var(--green)}
+.sw.on::after{left:23px;box-shadow:0 2px 0 var(--green2)}
+.field{height:38px;border-radius:10px;background:var(--slot);box-shadow:inset 0 2px 0 rgba(0,0,0,.08);display:flex;align-items:center;padding:0 12px;font:400 16px/1 "Lilita One";color:var(--muted2)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:400 13px/1 "Lilita One";border-radius:9px;padding:6px 9px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line),0 2px 0 var(--lip);color:var(--ink)}
+.chip .ic{width:15px;height:15px;color:var(--teal)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ===== A · YUVARLAK MASA ===== */
+.A .body{flex:1;display:grid;grid-template-columns:1fr 400px;gap:20px;margin-top:14px;min-height:0}
+.A .tablebox{position:relative;padding:16px}
+.A .tablebox svg.tbl{position:absolute;left:0;top:0;width:100%;height:100%}
+.A .seat{position:absolute;width:150px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.A .seat .nm{font:400 16px/1 "Lilita One"}
+.A .seat .tags{display:flex;gap:4px;justify-content:center}
+.A .seat .acts{display:flex;gap:4px}
+.A .seat.empty .chair{width:58px;height:58px;border-radius:50%;border:3px dashed var(--edge);display:grid;place-items:center;color:var(--edge);font:400 26px/1 "Lilita One";background:rgba(255,250,240,.35)}
+.A .seat.empty .nm{color:var(--muted2);font-size:14px}
+.A .center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);text-align:center;color:#fff6e0}
+.A .center .big{font:400 46px/1 "Lilita One";text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.A .center .s{font:800 13px/1.3 "Nunito";color:#fbe7c8}
+.A .rules{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.A .rrow{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.A .rrow .ic{color:var(--teal);width:24px;height:24px}
+.A .rrow .t{font:400 15px/1 "Lilita One"}
+.A .rrow .v{margin-left:auto;font:400 15px/1 "Lilita One";color:var(--teal)}
+.A .foot{display:flex;gap:14px;align-items:center;margin-top:16px;flex:none}
+.A .foot .hint{flex:1;font:800 14px/1.35 "Nunito";color:#d8efe2}
+/* A2 · çekmece */
+.A2 .body{flex:1;display:grid;grid-template-columns:330px 1fr;gap:20px;margin-top:14px;min-height:0}
+.A2 .side{padding:16px;display:flex;flex-direction:column;gap:8px}
+.A2 .pl{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.A2 .pl .nm{font:400 15px/1 "Lilita One"}
+.A2 .drawer{display:flex;flex-direction:column;padding:16px 20px}
+.A2 .tabs{display:flex;gap:8px}
+.A2 .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px 12px 6px 6px;font:400 16px/42px "Lilita One";color:#5d6b6b;background:#e3d5b0;box-shadow:0 3px 0 var(--lip)}
+.A2 .tab .ic{width:18px;height:18px}
+.A2 .tab.on{background:var(--mus);color:#4a3203;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 4px 0 var(--mus2)}
+.A2 .pane{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;align-content:start}
+.A2 .set{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.A2 .set.wide{grid-column:span 2}
+.A2 .summary{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* ===== B · KART DESTESİ ===== */
+.B .body{flex:1;display:flex;flex-direction:column;gap:14px;margin-top:12px;min-height:0}
+.B .players{display:grid;grid-template-columns:repeat(8,1fr);gap:12px;height:250px}
+.B .pc{border-radius:16px;position:relative;display:flex;flex-direction:column;align-items:center;padding:12px 8px 10px;gap:6px;
+  background:var(--card);box-shadow:inset 0 0 0 2px var(--line),0 5px 0 var(--lip),0 10px 16px rgba(0,0,0,.22)}
+.B .pc .band{position:absolute;left:0;right:0;top:0;height:50px;border-radius:16px 16px 0 0;background:var(--c)}
+.B .pc .pawn{position:relative;z-index:1;margin-top:16px;width:56px;height:56px;font-size:24px;box-shadow:0 0 0 4px var(--card),0 5px 0 4px color-mix(in srgb,var(--c) 55%,#000)}
+.B .pc .nm{font:400 17px/1 "Lilita One";margin-top:4px}
+.B .pc .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.B .pc .acts{margin-top:auto;display:flex;gap:4px}
+.B .pc.me{box-shadow:inset 0 0 0 4px var(--c),0 5px 0 color-mix(in srgb,var(--c) 60%,#000),0 10px 16px rgba(0,0,0,.22)}
+.B .pc.empty{background:rgba(255,250,240,.12);box-shadow:inset 0 0 0 3px rgba(255,250,240,.35);justify-content:center;gap:10px}
+.B .pc.empty .n{font:400 30px/1 "Lilita One";color:rgba(255,250,240,.55)}
+.B .pc.empty .add{font:400 14px/1 "Lilita One";background:var(--board);color:var(--teal);border-radius:10px;padding:9px 12px;box-shadow:0 3px 0 var(--edge)}
+.B .rulesrow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;flex:1;min-height:0}
+.B .rc{padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px;position:relative}
+.B .rc .h{display:flex;align-items:center;gap:8px;font:400 18px/1 "Lilita One";color:var(--teal)}
+.B .rc .h .ic{width:24px;height:24px}
+.B .rc .kv{display:flex;justify-content:space-between;font:800 13px/1.2 "Nunito";color:var(--muted)}
+.B .rc .kv b{font:400 15px/1 "Lilita One";color:var(--ink)}
+.B .rc .edit{margin-top:auto;align-self:flex-end;font:400 13px/1 "Lilita One";color:var(--teal);background:var(--slot);border-radius:8px;padding:6px 10px;box-shadow:0 2px 0 var(--lip)}
+.B .foot{display:flex;gap:14px;align-items:center;margin-top:14px;flex:none}
+.B .foot .hint{flex:1;font:800 14px/1.35 "Nunito";color:#d8efe2}
+.B .veil{position:absolute;inset:0;z-index:5;background:rgba(6,30,20,.55);display:grid;place-items:center}
+.B .modal{width:620px;padding:22px 26px;display:flex;flex-direction:column;gap:14px}
+.B .modal .mh{display:flex;align-items:center;gap:10px}
+.B .modal .mh .ic{width:30px;height:30px;color:var(--teal)}
+.B .modal .mh .t{font:400 28px/1 "Lilita One"}
+.B .modal .mh .x{margin-left:auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--slot);color:var(--muted);font:400 20px/1 "Lilita One";box-shadow:0 3px 0 var(--lip)}
+.B .modal .set{padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+
+/* ===== C · KOMUTA PANOSU ===== */
+.C .body{flex:1;display:grid;grid-template-columns:300px 1fr 360px;gap:16px;margin-top:12px;min-height:0}
+.C .col{padding:14px 14px;display:flex;flex-direction:column;gap:7px}
+.C .pl{display:flex;align-items:center;gap:9px;padding:7px 9px;min-height:50px}
+.C .pl .nm{font:400 15px/1 "Lilita One"}
+.C .pl .sub{font:700 11.5px/1 "Nunito";color:var(--muted);margin-top:3px}
+.C .pl .acts{margin-left:auto;display:flex;gap:4px}
+.C .pl.empty{background:transparent;box-shadow:none;border:2px dashed var(--edge)}
+.C .pl.empty .nm{color:var(--muted2)}
+.C .pl.empty .chair{width:34px;height:34px;border-radius:50%;border:2.5px dashed var(--edge);flex:none}
+.C .map{position:relative;flex:1;border-radius:14px;overflow:hidden;background:#93d2d7;box-shadow:inset 0 0 0 3px var(--teal)}
+.C .map svg{position:absolute;inset:0;width:100%;height:100%}
+.C .mapbar{display:flex;gap:8px;align-items:center}
+.C .mid{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.C .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.C .fact{padding:9px 6px 8px;text-align:center}
+.C .fact .v{font:400 24px/1 "Lilita One"}
+.C .fact .lbl{margin-top:5px}
+.C .acc{padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.C .acc .ah{display:flex;align-items:center;gap:8px;font:400 16px/1 "Lilita One";color:var(--teal)}
+.C .acc .ah .ic{width:20px;height:20px}
+.C .acc .ah em{margin-left:auto;font:800 12px/1 "Nunito";color:var(--muted2);font-style:normal}
+.C .acc.closed{padding:11px 14px}
+.C .acc.closed .ah em::after{content:"  +";font:400 16px/1 "Lilita One";color:var(--teal)}
+.C .foot{display:flex;gap:14px;align-items:center;margin-top:14px;flex:none}
+.C .foot .hint{flex:1;font:800 14px/1.35 "Nunito";color:#d8efe2}
+.A .body,.A2 .body{flex:none;height:536px}
+.A .body>.board,.A2 .body>.board{min-height:0;overflow:hidden}
+.A2 .side{gap:6px}.A2 .pl{padding:6px 10px}
+.B .body{flex:none;height:532px}.C .body{flex:none;height:532px}
+.C .body>.board{min-height:0;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Oyuncu lobisi ve lobi ayarları · konseptler</h1>
+  <p class="lead">Üç farklı yerleşim; hepsinde aynı oda (kod ABCDE, oda sahibi Barış, bir arkadaş, iki bot, dört boş yer) ve bugünkü lobinin bütün ayarları var: harita, il sayısı, il ve ulusal milletvekilleri, harita tohumu, seçim aralığı ve sayısı, seçim barajı, meclis oylama süresi, tur süresi, sıradaki miting ve yatırım sınırı, ittifaklar, yeni partiler, düşen oyuncunun yerine bot ve bot gelir zayıflatması. Kaydırıcıların hepsi tekerlekle değişmez. Çevrim dışında oda kodu yerine "Çevrim dışı" etiketi çıkar, boş yerler yalnız "Bot ekle" der.</p>
+
+  <section class="concept">
+    <div class="chead"><span class="n">A</span><h2>Yuvarlak masa</h2></div>
+    <p class="cdesc">Oyuncular yukarıdan görülen bir masanın çevresindeki sekiz sandalyede oturur: dolu sandalyede oyuncunun pulu, adı ve rozetleri; boş sandalyede kesik çizgili daire ve "+". Masanın ortasında kaç kişi olduğunuz yazar. Sağda kuralların özeti; "Kuralları düzenle" ayarları çekmece olarak açar (ikinci ekran): dört sekme (Harita, Seçim, Süre, Botlar), her sekmede iki sütun ayar kartı, altta oyunun tek satırlık özeti.</p>
+    <div class="cap">Lobi</div>
+    <div class="fit"><div class="stage A" id="a1"></div></div>
+    <div class="cap">Kurallar çekmecesi · Seçim sekmesi</div>
+    <div class="fit"><div class="stage A2" id="a2"></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">B</span><h2>Kart destesi</h2></div>
+    <p class="cdesc">Hükümet ekranındaki pazarlık kartlarının devamı. Sekiz oyuncu yeri büyük oyun kartı: renkli bant, pul, ad, rozetler ve kartın dibinde işlemler (Devret, At, Çıkar). Boş yerler çuhaya çizilmiş kesik çerçeve ve "Bot ekle". Altta beş kural kartı (Harita, Meclis, Seçim, Süre, Botlar) seçili değerleri özetler; kartın "Düzenle"si o kartı ortada büyütür (ikinci ekran). Konuk oyuncular aynı kartları "Düzenle" olmadan görür.</p>
+    <div class="cap">Lobi</div>
+    <div class="fit"><div class="stage B" id="b1"></div></div>
+    <div class="cap">Kural kartı açık · Seçim ve süre</div>
+    <div class="fit"><div class="stage B" id="b2"></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">C</span><h2>Komuta panosu · tek ekran</h2></div>
+    <p class="cdesc">Her şey tek ekranda, kaydırma yok. Solda sekiz satırlık oyuncu listesi. Ortada oyunun haritası (tohuma göre önizleme, "Yeni harita" ile değişir) ve dört büyük rakamla oyunun özeti. Sağda katlanır kural bölümleri: biri açıkken diğerleri tek satırda seçili değeri gösterir.</p>
+    <div class="fit"><div class="stage C" id="c1"></div></div>
+  </section>
+</div>
+
+<script>
+const ICON = {
+  bot:'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
+  map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  hall:'<path d="M3 20h18M5 20v-8M9 20v-8M15 20v-8M19 20v-8M3 12l9-7 9 7z"/>',
+  ballot:'<rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V5h8v6M10 8h4"/>',
+  clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+  dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 1.5 4.5 4.5"/>',
+  link:'<path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1"/><path d="M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/>',
+};
+const ic = (k,cls="ic")=>`<svg class="${cls}" viewBox="0 0 24 24">${ICON[k]}</svg>`;
+const PL = [
+  {name:"Barış", c:"#e0283a", ab:"B", host:true, you:true},
+  {name:"Ayşe", c:"#2bb5a8", ab:"A"},
+  {name:"Bot 1", c:"#2b8fd9", bot:true},
+  {name:"Bot 2", c:"#f08a24", bot:true},
+  null,null,null,null
+];
+const pawn=(p,s,fs)=>`<span class="pawn" style="--c:${p.c};width:${s}px;height:${s}px;font-size:${fs||s*.42}px">${p.bot?`<svg viewBox="0 0 24 24">${ICON.bot}</svg>`:p.ab}</span>`;
+const tags=p=>[p.host?`<span class="tag host">Oda sahibi</span>`:"",p.you?`<span class="tag you">Sen</span>`:"",p.bot?`<span class="tag bot">Bot</span>`:""].join("");
+const acts=p=>p.you?"":p.bot?`<span class="mini red">Çıkar</span>`:`<span class="mini">Devret</span><span class="mini red">At</span>`;
+const topBar=(extra="")=>`<div class="top"><span class="ttl">Oda</span><span class="sp"></span>${extra}<span class="ticket"><span class="k">ODA KODU</span><span class="code">ABCDE</span><span class="copy">Kopyala</span></span><span style="width:8px"></span><span class="menu">Menü</span></div>`;
+const seg=(opts,on)=>`<div class="seg">${opts.map((o,i)=>`<span class="${i===on?"on":""}">${o}</span>`).join("")}</div>`;
+const step=v=>`<div class="step"><b>−</b><i>${v}</i><b>+</b></div>`;
+const slider=(f,ticks)=>`<div class="slider"><span class="tr"></span><span class="fl" style="width:${f*100}%"></span><span class="kn" style="left:${f*100}%"></span></div>${ticks?`<div class="row"><span class="lbl">${ticks[0]}</span><span class="lbl">${ticks[1]}</span></div>`:""}`;
+const sw=on=>`<span class="sw ${on?"on":""}"></span>`;
+const SUM="2000'de başlar · 5 seçim, 2 yılda bir · 10 yıl";
+
+// ---------- A1 ----------
+(function(){
+  const W=820,H=508,cx=W/2,cy=H/2+6,rx=230,ry=140;
+  let svg=`<svg class="tbl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><ellipse cx="${cx}" cy="${cy+12}" rx="${rx}" ry="${ry}" fill="#6a3b18" opacity=".55"/><ellipse cx="${cx}" cy="${cy+8}" rx="${rx}" ry="${ry}" fill="#8a5129"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#a8693a"/><ellipse cx="${cx}" cy="${cy}" rx="${rx-16}" ry="${ry-16}" fill="#c88a4d"/><ellipse cx="${cx}" cy="${cy}" rx="${rx-60}" ry="${ry-50}" fill="none" stroke="#e7b77d" stroke-width="2" stroke-dasharray="4 7"/></svg>`;
+  const pos=[[-90,1.42],[-38,1.5],[0,1.48],[38,1.5],[90,1.42],[142,1.5],[180,1.48],[218,1.5]];
+  const seats=pos.map(([deg,k],i)=>{const a=deg*Math.PI/180;const x=(cx+Math.cos(a)*rx*k)/W*100,y=(cy+Math.sin(a)*ry*k)/H*100;const p=PL[i];
+    if(!p) return `<div class="seat empty" style="left:${x}%;top:${y}%"><span class="chair">+</span><span class="nm">${i+1} · Bot ekle</span></div>`;
+    return `<div class="seat" style="left:${x}%;top:${y}%">${pawn(p,58)}<span class="nm">${p.name}</span><span class="tags">${tags(p)}</span><span class="acts">${acts(p)}</span></div>`}).join("");
+  const rules=[["map","Harita","Rastgele · Ortalama il"],["hall","Meclis","300 il + 0 ulusal"],["ballot","Seçim","5 seçim · baraj %0"],["clock","Süre","Tur 90 sn · oylama 30 sn"],["bot","Botlar","Zayıflatma 5 · ittifak açık"]];
+  document.getElementById("a1").innerHTML = topBar()+`<div class="body">
+    <div class="board tablebox">${svg}${seats}<div class="center"><div class="big">4 / 8</div><div class="s">oyuncu masada<br>en az 2 gerekir</div></div></div>
+    <div class="board rules"><div class="sech">Kurallar<small>oda sahibi değiştirir</small></div>
+      ${rules.map(r=>`<div class="cardx rrow">${ic(r[0])}<span class="t">${r[1]}</span><span class="v">${r[2]}</span></div>`).join("")}
+      <div class="muted" style="margin-top:2px">${SUM}</div>
+      <span class="btn go" style="margin-top:auto;height:48px;font-size:18px">Kuralları düzenle</span></div>
+  </div>
+  <div class="foot"><span class="btn back">Ayrıl</span><span class="hint">Arkadaşına kodu gönder: ana ekranda "ya da koda katıl" kutusuna yazsın.</span><span class="btn ok">Oyunu başlat</span></div>`;
+})();
+
+// ---------- A2 ----------
+(function(){
+  const list=PL.map((p,i)=>p?`<div class="cardx pl">${pawn(p,34)}<span class="nm">${p.name}</span><span class="sp"></span>${p.host?`<span class="tag host">Sahip</span>`:p.bot?`<span class="tag bot">Bot</span>`:""}</div>`
+    :`<div class="cardx pl" style="opacity:.6">${`<span class="pawn" style="--c:#c9b689;width:34px;height:34px;box-shadow:none;background:#eadfc4;color:#9a9082">+</span>`}<span class="nm" style="color:#9a9082">${i+1} · Boş</span></div>`).join("");
+  document.getElementById("a2").innerHTML = topBar()+`<div class="body">
+    <div class="board side"><div class="sech">Masa<small>4 / 8</small></div>${list}</div>
+    <div class="board drawer">
+      <div class="tabs"><span class="tab">${ic("map")}Harita</span><span class="tab on">${ic("ballot")}Seçim</span><span class="tab">${ic("clock")}Süre</span><span class="tab">${ic("bot")}Botlar</span></div>
+      <div class="pane">
+        <div class="cardx set"><div class="row"><span class="rname">Seçimler kaç yılda bir</span></div>${step("2 yıl")}</div>
+        <div class="cardx set"><div class="row"><span class="rname">Kaç seçim olacak</span></div>${step("5")}</div>
+        <div class="cardx set wide"><div class="row"><span class="rname">Seçim barajı</span><span class="rval">%0</span></div>${slider(0,["%0","%10"])}</div>
+        <div class="cardx set"><div class="row"><span class="rname">İttifaklar</span>${sw(true)}</div><span class="muted">Barajda ortak oy sayılır; anayasayla değişebilir.</span></div>
+        <div class="cardx set"><div class="row"><span class="rname">Meclis oylama süresi</span></div>${seg(["15","30","45","60"],1)}</div>
+      </div>
+      <div class="summary"><span class="chip">${ic("clock")}2000 → 2010</span><span class="chip">${ic("ballot")}5 seçim</span><span class="chip">${ic("hall")}baraj %0</span><span class="sp"></span><span class="btn go" style="height:44px;font-size:17px">Tamam</span></div>
+    </div>
+  </div>
+  <div class="foot" style="display:flex;gap:14px;align-items:center;margin-top:16px"><span class="btn back">Ayrıl</span><span style="flex:1"></span><span class="btn ok">Oyunu başlat</span></div>`;
+})();
+
+// ---------- B ----------
+function bPlayers(){
+  return PL.map((p,i)=>p?`<div class="pc ${p.you?"me":""}" style="--c:${p.c}"><span class="band"></span>${pawn(p,56,24)}<span class="nm">${p.name}</span><span class="tags">${tags(p)}</span><span class="acts">${acts(p)}</span></div>`
+    :`<div class="pc empty"><span class="n">${i+1}</span><span class="add">Bot ekle</span></div>`).join("");
+}
+const RC=[
+  ["map","Harita",[["Harita","Rastgele"],["İl sayısı","Ortalama"],["Tohum","rastgele"]]],
+  ["hall","Meclis",[["İl vekili","300"],["Ulusal vekil","0"],["Toplam","300"]]],
+  ["ballot","Seçim",[["Aralık","2 yıl"],["Seçim sayısı","5"],["Baraj","%0"]]],
+  ["clock","Süre",[["Tur","90 sn"],["Oylama","30 sn"],["Miting / yatırım","5"]]],
+  ["bot","Botlar",[["İttifaklar","açık"],["Yeni partiler","kapalı"],["Zayıflatma","5"]]],
+];
+function bRules(){return RC.map(r=>`<div class="board rc"><div class="h">${ic(r[0])}${r[1]}</div>${r[2].map(kv=>`<div class="kv"><span>${kv[0]}</span><b>${kv[1]}</b></div>`).join("")}<span class="edit">Düzenle</span></div>`).join("");}
+document.getElementById("b1").innerHTML = topBar()+`<div class="body"><div class="players">${bPlayers()}</div><div class="rulesrow">${bRules()}</div></div>
+  <div class="foot"><span class="btn back">Ayrıl</span><span class="hint">4 / 8 oyuncu · ${SUM}</span><span class="btn ok">Oyunu başlat</span></div>`;
+document.getElementById("b2").innerHTML = topBar()+`<div class="body"><div class="players">${bPlayers()}</div><div class="rulesrow">${bRules()}</div></div>
+  <div class="foot"><span class="btn back">Ayrıl</span><span class="hint">4 / 8 oyuncu</span><span class="btn ok">Oyunu başlat</span></div>
+  <div class="veil"><div class="board modal">
+    <div class="mh">${ic("ballot")}<span class="t">Seçim</span><span class="x">✕</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="cardx set"><span class="rname">Seçimler kaç yılda bir</span>${step("2 yıl")}</div>
+      <div class="cardx set"><span class="rname">Kaç seçim olacak</span>${step("5")}</div>
+    </div>
+    <div class="cardx set"><div class="row"><span class="rname">Seçim barajı</span><span class="rval">%0</span></div>${slider(0,["%0","%10"])}</div>
+    <div class="cardx set"><div class="row"><span class="rname">İttifaklar</span>${sw(true)}</div><span class="muted">Açıksa partiler ittifak kurabilir; barajda ortak oy sayılır. Oyun içinde anayasayla değişebilir.</span></div>
+    <div class="row"><span class="muted" style="font-weight:800;color:var(--teal)">${SUM}</span><span class="btn go" style="height:46px;font-size:18px">Tamam</span></div>
+  </div></div>`;
+// "✕" yerine çizgi simgesi
+document.querySelectorAll(".B .x").forEach(x=>x.innerHTML='<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>');
+
+// ---------- C ----------
+(function(){
+  const list=PL.map((p,i)=>p?`<div class="cardx pl">${pawn(p,34)}<div><div class="nm">${p.name}</div><div class="sub">${p.host?"Oda sahibi · sen":p.bot?"Bot":"Oyuncu"}</div></div><span class="acts">${acts(p)}</span></div>`
+    :`<div class="cardx pl empty"><span class="chair"></span><span class="nm">${i+1} · Boş</span><span class="acts"><span class="mini" style="display:inline-flex;align-items:center;gap:4px">${ic("bot","ic")}Bot</span></span></div>`).join("");
+  // haritada sahte il parçaları
+  let m=`<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet">`;
+  const shapes=["M40 90L95 55 150 70 140 120 85 135 45 125Z","M150 70L215 45 250 85 220 125 140 120Z","M250 85L310 60 360 95 330 140 265 135 220 125Z","M85 135L140 120 220 125 205 170 120 175Z","M220 125L265 135 330 140 300 185 205 170Z"];
+  const fills=["#f7eed8","#efe2c0","#f3e7c9","#e9dbb5","#f5ebd2"];
+  shapes.forEach((d,i)=>m+=`<path d="${d}" fill="#b08a5a" transform="translate(0,4)"/><path d="${d}" fill="${fills[i]}" stroke="#fffaf0" stroke-width="1.6" stroke-linejoin="round"/>`);
+  m+=`</svg>`;
+  const acc=(k,t,v,inner)=>inner?`<div class="cardx acc"><div class="ah">${ic(k)}${t}<em>${v}</em></div>${inner}</div>`:`<div class="cardx acc closed"><div class="ah">${ic(k)}${t}<em>${v}</em></div></div>`;
+  document.getElementById("c1").innerHTML = topBar()+`<div class="body">
+    <div class="board col"><div class="sech">Oyuncular<small>4 / 8</small></div>${list}</div>
+    <div class="board mid"><div class="sech">Ülke<small>tohum: rastgele</small></div>
+      <div class="map">${m}</div>
+      <div class="mapbar"><span class="mini" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:8px 10px">${ic("dice")}Yeni harita</span><span class="muted">Aynı tohum her zaman aynı ülkeyi üretir.</span></div>
+      <div class="facts"><div class="cardx fact"><div class="v">2000</div><div class="lbl">başlangıç</div></div><div class="cardx fact"><div class="v">5</div><div class="lbl">seçim</div></div><div class="cardx fact"><div class="v">300</div><div class="lbl">vekil</div></div><div class="cardx fact"><div class="v">%0</div><div class="lbl">baraj</div></div></div>
+    </div>
+    <div class="board col" style="gap:9px"><div class="sech">Kurallar</div>
+      ${acc("map","Harita ve meclis","",`<div class="row"><span class="rname">Harita</span></div>${seg(["Rastgele","Türkiye"],0)}<div class="row"><span class="rname">İl sayısı</span></div>${seg(["Az","Ortalama","Fazla"],1)}<div class="row"><span class="rname">İl milletvekilleri</span><span class="rval">300</span></div>${slider(.25)}<div class="row"><span class="rname">Ulusal milletvekilleri</span><span class="rval">0</span></div>${slider(0)}`)}
+      ${acc("ballot","Seçimler","5 seçim · %0")}
+      ${acc("clock","Süreler","90 sn · 30 sn")}
+      ${acc("bot","Botlar ve oda","5 · ittifak açık")}
+    </div>
+  </div>
+  <div class="foot"><span class="btn back">Ayrıl</span><span class="hint">${SUM}</span><span class="btn ok">Oyunu başlat</span></div>`;
+})();
+
+function fit(){document.querySelectorAll(".fit").forEach(f=>{const s=f.clientWidth/1280;f.style.height=720*s+"px";f.firstElementChild.style.transform=`scale(${s})`;});}
+addEventListener("resize",fit); fit(); document.fonts && document.fonts.ready.then(fit);
+</script>
+</body>
+</html>

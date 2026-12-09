@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hükümet Onayı Konseptleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--slot:#eadfc4;--line:#e3d5b0;--lip:#c9b689;
+  --edge:#b79a68;--edge2:#8f744a;--teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;
+  --ink:#2d2a26;--muted:#7a7166;--muted2:#9a9082;--green:#2fa866;--green2:#1f8a4c;--red:#d93636;--red2:#a12424;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed}
+.page{max-width:1240px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 44px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.45 "Nunito";color:#d8efe2;margin:10px 0 26px;max-width:1020px}
+.concept{margin:0 0 54px}
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.chead .n{font:400 22px/1 "Lilita One";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 30px/1 "Lilita One";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1060px;margin-bottom:16px}
+.cdesc b{color:#fff6e0}
+.states{display:flex;gap:26px;flex-wrap:wrap}
+.state{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.state .cap{font:800 13px/1 "Nunito";color:#bfe0cf;letter-spacing:.06em;text-transform:uppercase}
+
+/* sağ sütun maketi (oyundaki 272 px genişlik, 1,3 kat büyütülmüş) */
+.colwrap{width:354px;height:420px;overflow:hidden;border-radius:18px;box-shadow:0 12px 26px rgba(0,0,0,.4)}
+.col{width:272px;height:323px;transform:scale(1.3);transform-origin:0 0;position:relative;padding:14px 22px 0;overflow:hidden;
+  background:linear-gradient(var(--board),var(--board2));border-radius:14px;
+  box-shadow:inset 0 0 0 4px var(--board),inset 0 0 0 6px var(--teal)}
+.col::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(rgba(239,226,192,0),var(--board2))}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs span{flex:1;text-align:center;font:900 9.5px/1 "Nunito";letter-spacing:.06em;padding:6px 0;border-radius:7px;background:var(--slot);color:#5d6b6b;box-shadow:0 2px 0 var(--lip)}
+.tabs span.on{background:var(--teal);color:#fff;box-shadow:0 2px 0 var(--teal2)}
+.ph{display:flex;align-items:baseline;justify-content:space-between}
+.ph b{font:400 13px/1 "Lilita One";color:var(--teal)}
+.ph small{font:800 9.5px/1 "Nunito";color:#6a6258}
+.hemi{display:block;width:228px;height:104px;margin-top:2px}
+.slot{margin:6px 0 8px;position:relative}
+.eco{display:flex;flex-direction:column;gap:6px}
+.eco .row{display:flex;align-items:center;gap:6px;font:400 11px/1 "Lilita One";color:var(--teal)}
+.eco .seg{display:flex;gap:3px;flex:1}
+.eco .seg span{flex:1;text-align:center;font:400 10px/1 "Lilita One";padding:5px 0;border-radius:6px;background:var(--slot);color:#5d6b6b;box-shadow:0 2px 0 var(--lip)}
+.eco .seg span.on{background:var(--mus);color:#4a3203;box-shadow:0 2px 0 var(--mus2)}
+.eco .tr{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:9px;padding:7px 9px;box-shadow:inset 0 0 0 1.5px var(--line),0 2px 0 var(--lip);font:400 13px/1 "Lilita One"}
+.eco .tr em{font:800 9.5px/1 "Nunito";color:var(--muted);font-style:normal}
+
+/* gösterge ortakları */
+.w{position:relative;background:var(--card);border-radius:11px;box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 var(--lip);padding:8px 10px}
+.wl{font:900 8.5px/1 "Nunito";color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.wv{font:400 24px/1 "Lilita One"}
+.chip{display:inline-flex;align-items:center;gap:2px;font:400 10.5px/1 "Lilita One";border-radius:6px;padding:3px 5px;color:#fff;transform-origin:50% 60%}
+.chip.up{background:var(--green2);box-shadow:0 2px 0 #14603a}
+.chip.dn{background:var(--red);box-shadow:0 2px 0 var(--red2)}
+.chip svg{width:8px;height:8px}
+.eff{font:800 9.5px/1.2 "Nunito";color:var(--muted)}
+.eff b{font-weight:900}
+.gp{color:var(--green2)}.rp{color:var(--red)}
+
+/* harita işaretleri */
+.mk{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.mkc{display:flex;flex-direction:column;gap:10px}
+.mkc .t{font:400 20px/1 "Lilita One";color:#fff6e0}
+.mkc .d{font:700 14px/1.4 "Nunito";color:#d8efe2}
+.mapbox{border-radius:16px;overflow:hidden;box-shadow:0 12px 26px rgba(0,0,0,.4);background:#93d2d7}
+.mapbox svg{display:block;width:100%;height:auto}
+
+.rules{background:linear-gradient(var(--board),var(--board2));border-radius:18px;padding:22px 26px;
+  box-shadow:inset 0 0 0 5px var(--board),inset 0 0 0 8px var(--teal),0 7px 0 var(--edge),0 9px 0 var(--edge2)}
+.rules h3{font:400 24px/1 "Lilita One";color:var(--teal);margin:4px 0 12px}
+.rules .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 30px}
+.rules .r{display:flex;justify-content:space-between;gap:14px;font:700 14.5px/1.35 "Nunito";padding:7px 0;border-bottom:1.5px dashed var(--line)}
+.rules .r b{font:400 16px/1.2 "Lilita One";white-space:nowrap}
+.rules p{font:700 14.5px/1.45 "Nunito";color:var(--muted);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Hükümet onayı · konseptler</h1>
+  <p class="lead">Göstergeler oyundaki gerçek boyutta çizildi: sağ sütunun Hükümet sekmesinde meclis diyagramı ile ekonomi özeti arasındaki 228 px genişlik, yaklaşık 50–60 px yükseklik. Okunsun diye 1,3 kat büyütülerek gösteriliyor. Her konseptte üç durum var: düşük, nötr (%50 civarı) ve yüksek onay. Her biri tur sonu güncellemesini oynatır: değer bir önceki turdan yenisine akar, değişim etiketi zıplar. Onay tur içinde değişmez, yalnız tur sonunda güncellenir.</p>
+
+  <div id="concepts"></div>
+
+  <section class="concept">
+    <div class="chead"><span class="n">+</span><h2>Haritada yatırım isteği</h2></div>
+    <p class="cdesc">Her tur birkaç il yatırım ister; istek tam bir tur sürer. Üç işaret seçeneği aşağıda, her birinde üç hal var: yeni istek, turun sonu yaklaşıyor, yatırım yapıldı. Göstergeyi sen seçersin; haritada aynı il aynı tur içinde tek işaret taşır.</p>
+    <div class="mk" id="markers"></div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">=</span><h2>Önerilen sayılar</h2></div>
+    <div class="rules">
+      <h3>Başlangıç ve tur sonu</h3>
+      <div class="grid">
+        <div class="r"><span>Başlangıç onayı</span><b>Σ oy oranı × bakanlık payı</b></div>
+        <div class="r"><span>Güncelleme</span><b>yalnız tur sonunda</b></div>
+        <div class="r"><span>Karşılanan yatırım isteği</span><b class="gp">+2 puan</b></div>
+        <div class="r"><span>Karşılanmayan yatırım isteği</span><b class="rp">−1,5 puan</b></div>
+        <div class="r"><span>Karşılanmayan istek, o ilde ek kayıp</span><b class="rp">ilde −%3 oy</b></div>
+        <div class="r"><span>Her tur istek yapan il</span><b>il sayısı / 12, en az 2</b></div>
+        <div class="r"><span>Afet bitti, hükümet yardımı muhalefetten fazla</span><b class="gp">+4 puan</b></div>
+        <div class="r"><span>Afet bitti, hükümet yardımı daha az</span><b class="rp">−3 puan</b></div>
+        <div class="r"><span>Krizli grubun yasası geçti</span><b class="gp">+4 puan</b></div>
+        <div class="r"><span>Hükümet partisi krizli grubun yasasına HAYIR</span><b class="rp">−22 × bakanlık payı</b></div>
+        <div class="r"><span>Bu yasa hükümetin oylarıyla düştüyse ek</span><b class="rp">−5 puan</b></div>
+        <div class="r"><span>Nötr nokta</span><b>%50</b></div>
+      </div>
+      <h3 style="margin-top:20px">Oya etkisi</h3>
+      <div class="grid">
+        <div class="r"><span>%50 üstü: her 10 puan</span><b class="gp">+0,4 oy puanı</b></div>
+        <div class="r"><span>%50 altı: her 10 puan</span><b class="rp">−0,4 oy puanı</b></div>
+        <div class="r"><span>Kazanç ve kayıp hükümet ortaklarına</span><b>bakanlık payına göre</b></div>
+        <div class="r"><span>En çok etki (onay %100 ya da %0)</span><b>±2 oy puanı</b></div>
+        <div class="r"><span>Seçime %50 üstünde giren koalisyon</span><b class="gp">seçimde +%1 eğilim</b></div>
+        <div class="r"><span>Miting hedefi (ortalama vekilin altı / üstü)</span><b>1 / 2 seçmen grubu</b></div>
+      </div>
+      <p>Örnek: %31 oylu parti bakanlıkların %60'ını, %27 oylu ortağı %40'ını alırsa başlangıç onayı 31 × 0,6 + 27 × 0,4 = %29,4 olur. Tek başına %50 alan parti %50'den başlar. Onay bir bonus: partinin kendi oy hesabını değiştirmez, üstüne ekler ya da düşer. Kriz yasasına hükümetçe HAYIR denirse %62'lik onay tek turda %35'e inebilir (−22 −5).</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const GOV=[{c:"#e0283a",share:.6,name:"Halkın Sesi"},{c:"#2bb5a8",share:.4,name:"Yeni Yol"}];
+const STATES=[
+  {cap:"Düşük onay",hist:[44,41,38,40,36,34],eff:[["Yatırım isteği karşılanmadı","−3"],["Kriz yasası geçti","+1"]]},
+  {cap:"Nötr",hist:[38,42,45,47,49,51],eff:[["Yatırım istekleri","+2"],["Afet yardımı yetersiz","−0"]]},
+  {cap:"Yüksek onay",hist:[52,55,58,61,63,66],eff:[["Afet yardımı","+4"],["Yatırım istekleri","−1"]]},
+];
+const fmt=v=>v.toFixed(1).replace(".",",");
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=clamp(x,0,1);return 1-Math.pow(1-x,3)};
+const back=x=>{x=clamp(x,0,1);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const tone=v=>v<45?"#d93636":v>55?"#1f8a4c":"#1f6e70";
+const UP='<svg viewBox="0 0 10 10"><path d="M5 1L9.5 8.5H.5z" fill="#fff"/></svg>',DN='<svg viewBox="0 0 10 10"><path d="M5 9L9.5 1.5H.5z" fill="#fff"/></svg>';
+const chip=(d,k)=>`<span class="chip ${d>=0?"up":"dn"}" style="transform:scale(${k})">${d>=0?UP:DN}${Math.abs(d)}</span>`;
+const vEff=v=>{const e=(v-50)/10*.4;return Math.abs(e)<.05?`oy etkisi <b>yok</b>`:`oy etkisi <b class="${e>0?"gp":"rp"}">${e>0?"+":"−"}${fmt(Math.abs(e))} puan</b>`};
+const polar=(cx,cy,r,a)=>[cx+Math.cos(a)*r,cy-Math.sin(a)*r];
+function arc(cx,cy,r,p0,p1){const a0=Math.PI*(1-p0),a1=Math.PI*(1-p1);const[x0,y0]=polar(cx,cy,r,a0),[x1,y1]=polar(cx,cy,r,a1);return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}
+function ring(cx,cy,r,p){if(p>=.999)p=.999;const a=-Math.PI/2+p*2*Math.PI;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;return `M${cx} ${cy-r}A${r} ${r} 0 ${p>.5?1:0} 1 ${x.toFixed(2)} ${y.toFixed(2)}`}
+
+/* ---- göstergeler: (v: canlı değer, s: durum, k: değişim etiketi ölçeği, f: 0..1 animasyon) ---- */
+const W={};
+W.gauge={t:"İbre",d:"Küçük bir yarım kadran: kırmızı, kum rengi nötr bant, yeşil. İbre tur sonunda yeni değere yaylanarak döner, yanında büyük yüzde ve değişim etiketi, altında oya etkisi yazar.",
+ f(v,s,k){const a=Math.PI*(1-v/100),[nx,ny]=polar(44,44,30,a);
+  return `<div class="w" style="display:flex;gap:10px;align-items:center;padding:6px 10px"><svg width="88" height="50" viewBox="0 0 88 50">
+   <path d="${arc(44,44,34,0,.4)}" stroke="#ef9a8f" stroke-width="10" fill="none"/><path d="${arc(44,44,34,.4,.6)}" stroke="#e3d5b0" stroke-width="10" fill="none"/><path d="${arc(44,44,34,.6,1)}" stroke="#8fd3a8" stroke-width="10" fill="none"/>
+   <path d="${arc(44,44,34,.495,.505)}" stroke="#2d2a26" stroke-width="12" fill="none"/>
+   <line x1="44" y1="45.5" x2="${nx.toFixed(2)}" y2="${(ny+1.5).toFixed(2)}" stroke="rgba(0,0,0,.2)" stroke-width="4" stroke-linecap="round"/>
+   <line x1="44" y1="44" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}" stroke="#2d2a26" stroke-width="3.6" stroke-linecap="round"/>
+   <circle cx="44" cy="44" r="6.5" fill="${tone(v)}" stroke="#fffaf0" stroke-width="2"/></svg>
+   <div style="display:flex;flex-direction:column;gap:4px"><span class="wl">Hükümet onayı</span><span style="display:flex;align-items:center;gap:6px"><span class="wv" style="color:${tone(v)}">%${Math.round(v)}</span>${chip(s.d,k)}</span><span class="eff">${vEff(v)}</span></div></div>`}};
+W.spark={t:"Tur çizgisi",d:"Son altı turun onayı tek ince çizgide. Kesik çizgi %50; çizginin üstü yeşile, altı kırmızıya boyanır. Yeni tur noktası sağdan çizgiye eklenir ve bir kez nabız atar.",
+ f(v,s,k,fr){const h=s.hist.slice(),n=h.length;h[n-1]=v;const Wd=208,Hd=30,X=i=>4+i*(Wd-8)/(n-1),Y=x=>2+(1-x/100*1.0)*Hd*1-((50-x)/100*0)+0,y=x=>Hd/2+2-clamp((x-50)/18,-1,1)*(Hd/2);
+  const pts=h.map((x,i)=>[X(i),clamp(y(x),2,Hd+2)]);const line=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");const area=line+`L${X(n-1)} ${Hd/2+2}L${X(0)} ${Hd/2+2}Z`;
+  const pr=ease(fr*2);const last=pts[n-1];
+  return `<div class="w" style="padding:7px 10px 5px"><div style="display:flex;align-items:center;gap:6px"><span class="wl">Hükümet onayı</span><span style="flex:1"></span><span class="wv" style="font-size:19px;color:${tone(v)}">%${Math.round(v)}</span>${chip(s.d,k)}</div>
+   <svg width="${Wd}" height="${Hd+4}" viewBox="0 0 ${Wd} ${Hd+4}" style="display:block;margin-top:3px"><defs><clipPath id="up${s.i}"><rect x="0" y="0" width="${Wd}" height="${Hd/2+2}"/></clipPath><clipPath id="dn${s.i}"><rect x="0" y="${Hd/2+2}" width="${Wd}" height="${Hd}"/></clipPath></defs>
+   <path d="${area}" fill="#8fd3a8" opacity=".55" clip-path="url(#up${s.i})"/><path d="${area}" fill="#ef9a8f" opacity=".55" clip-path="url(#dn${s.i})"/>
+   <line x1="0" x2="${Wd}" y1="${Hd/2+2}" y2="${Hd/2+2}" stroke="#9a9082" stroke-width="1.2" stroke-dasharray="3 3"/>
+   <path d="${line}" fill="none" stroke="#2d2a26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+   ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===n-1?3.8:2}" fill="${i===n-1?tone(v):"#2d2a26"}" stroke="#fffaf0" stroke-width="${i===n-1?1.6:0}"/>`).join("")}
+   <circle cx="${last[0]}" cy="${last[1]}" r="${4+pr*9}" fill="none" stroke="${tone(v)}" stroke-width="2" opacity="${fr<.5?1-pr:0}"/></svg>
+   <div class="eff" style="display:flex;justify-content:space-between"><span>6 tur önce</span><span>${vEff(v)}</span></div></div>`}};
+W.mood={t:"Halkın yüzü",d:"Kırmızıdan yeşile uzanan hap şeridinde küçük bir yüz kayar. Onay düştükçe yüz asılır, %50'de düz bakar, yükseldikçe gülümser ve yanakları kızarır. Tur sonunda yüz yeni yerine sekerek gider.",
+ f(v,s,k,fr){const x=10+v/100*188,c=(v-50)/50,bob=fr<.6?Math.sin(fr/.6*Math.PI*3)*-3*(1-fr/.6):0;
+  return `<div class="w" style="padding:7px 10px 6px"><div style="display:flex;align-items:center;gap:6px"><span class="wl">Hükümet onayı</span><span style="flex:1"></span><span class="wv" style="font-size:19px;color:${tone(v)}">%${Math.round(v)}</span>${chip(s.d,k)}</div>
+   <svg width="208" height="32" viewBox="0 0 208 32" style="display:block;margin-top:2px"><defs><linearGradient id="mg${s.i}"><stop offset="0" stop-color="#ef9a8f"/><stop offset=".42" stop-color="#efe2c0"/><stop offset=".58" stop-color="#efe2c0"/><stop offset="1" stop-color="#8fd3a8"/></linearGradient></defs>
+   <rect x="4" y="12" width="200" height="10" rx="5" fill="url(#mg${s.i})"/><rect x="4" y="12" width="200" height="3" rx="1.5" fill="rgba(0,0,0,.06)"/>
+   <line x1="104" x2="104" y1="9" y2="25" stroke="#9a9082" stroke-width="1.5" stroke-dasharray="2 2"/>
+   <g transform="translate(${x.toFixed(1)} ${(17+bob).toFixed(1)})"><circle cy="2" r="12" fill="rgba(0,0,0,.18)"/><circle r="12" fill="#fffaf0" stroke="${tone(v)}" stroke-width="2.4"/>
+    ${c>.2?`<circle cx="-6.5" cy="3" r="2.6" fill="#f5a3a3" opacity="${clamp((c-.2)*2.5,0,.8)}"/><circle cx="6.5" cy="3" r="2.6" fill="#f5a3a3" opacity="${clamp((c-.2)*2.5,0,.8)}"/>`:""}
+    <circle cx="-4" cy="-2.5" r="1.7" fill="#2d2a26"/><circle cx="4" cy="-2.5" r="1.7" fill="#2d2a26"/>
+    <path d="M-5 ${4-c*1.5}Q0 ${4+c*6} 5 ${4-c*1.5}" stroke="#2d2a26" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></svg>
+   <div class="eff" style="text-align:right">${vEff(v)}</div></div>`}};
+W.chips={t:"Onay pulları",d:"On pul, her biri %10. Dolu pullar hükümet ortaklarının renginde ve bakanlık paylarına göre bölünür (kimin hükümeti olduğu bir bakışta okunur). Beşinci pulun yanındaki altın çentik %50. Tur sonunda eklenen pul yukarıdan düşer, kaybedilen pul solar.",
+ f(v,s,k,fr){const n=v/10,full=Math.floor(n),part=n-full,redN=Math.round(GOV[0].share*n);
+  let g="";for(let i=0;i<10;i++){const cx=11+i*20.6,c=i<redN?GOV[0].c:GOV[1].c,fill=i<full?1:i===full?part:0;const drop=i===full-1&&s.d>0&&fr<.7?(1-back(fr/.7))*-14:0;
+   g+=`<g transform="translate(0 ${drop.toFixed(1)})"><circle cx="${cx}" cy="15" r="8.6" fill="#eadfc4"/><circle cx="${cx}" cy="13.6" r="8.6" fill="#f3ead2" stroke="#e1d1aa" stroke-width="1"/>
+    ${fill>0?`<clipPath id="pc${s.i}${i}"><rect x="${cx-9}" y="${22.4-17.4*fill}" width="18" height="18"/></clipPath><g clip-path="url(#pc${s.i}${i})"><circle cx="${cx}" cy="15" r="8.6" fill="rgba(0,0,0,.28)"/><circle cx="${cx}" cy="13.6" r="8.6" fill="${c}"/><circle cx="${cx}" cy="13.6" r="5.4" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.3"/></g>`:""}</g>`}
+  return `<div class="w" style="padding:7px 10px 6px"><div style="display:flex;align-items:center;gap:6px"><span class="wl">Hükümet onayı</span><span style="flex:1"></span><span class="wv" style="font-size:19px;color:${tone(v)}">%${Math.round(v)}</span>${chip(s.d,k)}</div>
+   <svg width="208" height="26" viewBox="0 0 208 26" style="display:block;margin-top:3px">${g}<rect x="101.6" y="1" width="3" height="25" rx="1.5" fill="#f2b632" stroke="#b58312" stroke-width=".8"/></svg>
+   <div class="eff" style="display:flex;justify-content:space-between"><span><b style="color:${GOV[0].c}">${GOV[0].name}</b> %60 · <b style="color:${GOV[1].c}">${GOV[1].name}</b> %40</span><span>${vEff(v).replace("oy etkisi ","")}</span></div></div>`}};
+W.cols={t:"Tur sütunları",d:"Son sekiz tur, %50 çizgisinden yukarı (yeşil) ya da aşağı (kırmızı) uzanan küçük sütunlar: hükümetin gidişatı tek bakışta. Yeni tur sütunu sağda büyüyerek çıkar; sağda büyük değer.",
+ f(v,s,k,fr){const h=[49,47].concat(s.hist);h[h.length-1]=v;const n=h.length;let g="";
+  h.forEach((x,i)=>{const hh=clamp((x-50)/20,-1,1)*22*(i===n-1?ease(fr*1.6):1);const col=x>=50?"#2fa866":"#d93636";const X=4+i*16;
+   g+=`<rect x="${X}" y="${hh>=0?25-hh:25}" width="11" height="${Math.max(1.4,Math.abs(hh))}" rx="3" fill="${col}" opacity="${i===n-1?1:.45+i*.06}"/>`});
+  return `<div class="w" style="display:flex;align-items:center;gap:8px;padding:6px 10px"><div style="display:flex;flex-direction:column;gap:3px"><span class="wl">Hükümet onayı</span>
+   <svg width="132" height="50" viewBox="0 0 132 50"><line x1="0" x2="132" y1="25" y2="25" stroke="#9a9082" stroke-width="1.2" stroke-dasharray="3 3"/>${g}</svg></div>
+   <div style="flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span class="wv" style="color:${tone(v)}">%${Math.round(v)}</span>${chip(s.d,k)}<span class="eff" style="text-align:right">${vEff(v).replace("oy etkisi ","oy ")}</span></div></div>`}};
+W.ring={t:"Halka ve nedenler",d:"Küçük bir halka değeri gösterir (alttaki çentik %50). Yanında bu turun nedenleri iki satırda yazar: hangi istek karşılandı, hangi yasa ne getirdi. En bilgili seçenek; dokununca turların listesi açılır.",
+ f(v,s,k){const p=v/100;
+  return `<div class="w" style="display:flex;align-items:center;gap:10px;padding:6px 10px"><svg width="54" height="54" viewBox="0 0 54 54">
+   <circle cx="27" cy="27" r="21" fill="none" stroke="#eadfc4" stroke-width="7.5"/><path d="${ring(27,27,21,p)}" fill="none" stroke="${tone(v)}" stroke-width="7.5" stroke-linecap="round"/>
+   <rect x="25.6" y="44" width="2.8" height="9" rx="1.4" fill="#2d2a26"/><text x="27" y="32" text-anchor="middle" font-family="Lilita One" font-size="15" fill="${tone(v)}">%${Math.round(v)}</text></svg>
+   <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0"><span style="display:flex;align-items:center;gap:5px"><span class="wl">Hükümet onayı</span><span style="flex:1"></span>${chip(s.d,k)}</span>
+   ${s.eff.map(([a,b])=>`<span class="eff" style="display:flex;justify-content:space-between;gap:4px"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a}</span><b class="${b.startsWith("+")?"gp":b==="−0"?"":"rp"}">${b==="−0"?"0":b}</b></span>`).join("")}
+   <span class="eff">${vEff(v)}</span></div></div>`}};
+
+/* ---- sağ sütun maketi ---- */
+function hemi(N,cx,cy,r0,r1,rows){const rs=[...Array(rows)].map((_,i)=>r0+(r1-r0)*i/(rows-1)),sum=rs.reduce((a,b)=>a+b,0);
+  const ns=rs.map(r=>Math.round(N*r/sum));ns[rows-1]+=N-ns.reduce((a,b)=>a+b,0);const out=[];
+  rs.forEach((r,i)=>{const n=ns[i];for(let j=0;j<n;j++){const a=Math.PI*(1-j/(n-1));out.push({x:cx+Math.cos(a)*r,y:cy-Math.sin(a)*r,a})}});return out.sort((p,q)=>q.a-p.a)}
+const SEATS=[[28,"#f08a24"],[106,"#e0283a"],[93,"#2bb5a8"],[4,"#7b4fd6"],[69,"#2b8fd9"]];
+const HEMI=(()=>{const hs=hemi(300,114,100,36,97,9);let i=0,s="";SEATS.forEach(([n,c])=>{for(let q=0;q<n;q++,i++)s+=`<circle cx="${hs[i].x.toFixed(1)}" cy="${hs[i].y.toFixed(1)}" r="2.75" fill="${c}"/>`});
+  return `<svg class="hemi" viewBox="0 0 228 104">${s}<rect x="94" y="84" width="40" height="18" rx="6" fill="#fffaf0" stroke="#e3d5b0" stroke-width="1.5"/><text x="114" y="97.5" text-anchor="middle" font-family="Lilita One" font-size="13" fill="#2d2a26">300</text></svg>`})();
+const shell=()=>`<div class="tabs"><span class="on">HÜKÜMET</span><span>LOG</span><span>SEÇİLİ</span></div>
+ <div class="ph"><b>MECLİS · 300</b><small>Hük 199 · çoğ 151 · Muh 101</small></div>${HEMI}<div class="slot"></div>
+ <div class="eco"><div class="row">VERGİ<div class="seg"><span>Düşük</span><span class="on">Normal</span><span>Yüksek</span></div></div>
+ <div class="tr"><span><em>HAZİNE</em>&nbsp; ¤ 613 M</span><em>+96 / dönem</em></div></div>`;
+
+const ANIM=[];
+const root=document.getElementById("concepts");
+Object.entries(W).forEach(([key,w],ci)=>{
+  const sec=document.createElement("section");sec.className="concept";
+  sec.innerHTML=`<div class="chead"><span class="n">${String.fromCharCode(65+ci)}</span><h2>${w.t}</h2></div><p class="cdesc">${w.d}</p><div class="states"></div>`;
+  root.appendChild(sec);
+  STATES.forEach((st,si)=>{const box=document.createElement("div");box.className="state";
+    box.innerHTML=`<span class="cap">${st.cap}</span><div class="colwrap"><div class="col">${shell()}</div></div>`;sec.querySelector(".states").appendChild(box);
+    const s={...st,i:key+si,d:st.hist[st.hist.length-1]-st.hist[st.hist.length-2]};
+    ANIM.push({slot:box.querySelector(".slot"),w,s,off:si*.35+ci*.15})});
+});
+const PERIOD=4.6;
+function frame(now){const t=now/1000;
+  for(const a of ANIM){const r=a.slot.getBoundingClientRect();if(r.bottom<-50||r.top>innerHeight+50)continue;
+    const ph=((t+a.off)%PERIOD)/PERIOD*PERIOD,h=a.s.hist,prev=h[h.length-2],cur=h[h.length-1];
+    const f=clamp((ph-.8)/1.3,0,1),v=prev+(cur-prev)*back(f),k=ph<.8?1:clamp(back((ph-.8)/.5),0,1.3)*(ph<1.3?1:1)||1;
+    a.slot.innerHTML=a.w.f(v,a.s,ph>.8&&ph<1.3?.6+.4*back((ph-.8)/.5):1,f)}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---- harita işaretleri ---- */
+const COIN=(x,y,r)=>`<circle cx="${x}" cy="${y+r*.18}" r="${r}" fill="#b58312"/><circle cx="${x}" cy="${y}" r="${r}" fill="#f2b632"/><circle cx="${x}" cy="${y}" r="${r*.7}" fill="none" stroke="#ffe08a" stroke-width="${r*.14}"/><text x="${x}" y="${y+r*.38}" text-anchor="middle" font-family="Lilita One" font-size="${r*1.05}" fill="#4a3203">¤</text>`;
+const PROVS=["M20 60L80 30 150 40 160 100 110 130 40 120Z","M150 40L230 20 280 60 260 120 160 100Z","M40 120L110 130 120 190 60 200 20 170Z","M110 130L160 100 260 120 250 190 120 190Z","M260 120L280 60 330 70 340 150 250 190Z"];
+const FILL=["#e8a0a6","#a9ddd6","#efe2c0","#f3b5ba","#a6c8ec"];
+function mapSvg(marker,stateK){
+  let s=`<svg viewBox="0 0 360 220">${PROVS.map(d=>`<path d="${d}" fill="#8f744a" transform="translate(0,5)"/>`).join("")}${PROVS.map((d,i)=>`<path d="${d}" fill="${FILL[i]}" stroke="#fffaf0" stroke-width="2.5" stroke-linejoin="round"/>`).join("")}`;
+  return s+marker+`</svg>`}
+const MK=[
+ {t:"Para pulu",d:"İlin ortasında altın para, altında istenen tutar. Paranın çevresindeki halka turla birlikte azalır; sona doğru kırmızılaşır. Yatırım yapılınca para yeşil onay işaretine döner ve kaybolur.",
+  m:(p,done)=>{const x=205,y=72;const r=16;const a=-Math.PI/2+(1-p)*2*Math.PI;const ex=x+Math.cos(a)*(r+6),ey=y+Math.sin(a)*(r+6);
+   if(done)return `<circle cx="${x}" cy="${y+3}" r="${r}" fill="#14603a"/><circle cx="${x}" cy="${y}" r="${r}" fill="#2fa866"/><path d="M${x-7} ${y}l5 5 9-10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="${x-26}" y="${y+22}" width="52" height="18" rx="6" fill="#fffaf0"/><text x="${x}" y="${y+35}" text-anchor="middle" font-family="Lilita One" font-size="11" fill="#1f8a4c">yapıldı</text>`;
+   return `<circle cx="${x}" cy="${y}" r="${r+6}" fill="none" stroke="rgba(255,250,240,.6)" stroke-width="4"/>${p<.999?`<path d="M${x} ${y-r-6}A${r+6} ${r+6} 0 ${p<.5?1:0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="${p<.3?"#d93636":"#1f6e70"}" stroke-width="4" fill="none" stroke-linecap="round"/>`:`<circle cx="${x}" cy="${y}" r="${r+6}" fill="none" stroke="#1f6e70" stroke-width="4"/>`}
+    ${COIN(x,y,r)}<rect x="${x-26}" y="${y+24}" width="52" height="18" rx="6" fill="#fffaf0" stroke="#e3d5b0"/><text x="${x}" y="${y+37}" text-anchor="middle" font-family="Lilita One" font-size="12" fill="#2d2a26">40 M</text>`}},
+ {t:"Bayrak",d:"İle dikilmiş küçük teal bayrak, üstünde para simgesi ve tutar. Turun sonu yaklaşınca bayrak kırmızıya döner ve dalgalanır. Yatırım yapılınca bayrak yeşil olur ve iner.",
+  m:(p,done)=>{const x=200,y=95,c=done?"#2fa866":p<.3?"#d93636":"#1f6e70";
+   return `<ellipse cx="${x}" cy="${y+2}" rx="9" ry="3.5" fill="rgba(0,0,0,.25)"/><rect x="${x-2}" y="${y-52+(done?18:0)}" width="4" height="${54-(done?18:0)}" rx="2" fill="#6a3b18"/>
+    <path d="M${x+2} ${y-52+(done?18:0)}h52l-8 13 8 13h-52z" fill="${c}"/><path d="M${x+2} ${y-52+(done?18:0)}h52l-8 13 8 13h-52z" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="1.5"/>
+    ${done?`<path d="M${x+18} ${y-21}l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`:`${COIN(x+16,y-39,7)}<text x="${x+40}" y="${y-35}" text-anchor="middle" font-family="Lilita One" font-size="11" fill="#fff">40 M</text>`}`}},
+ {t:"İstek balonu",d:"İlin sınırı kesik altın çizgiyle parlar, üstünde konuşma balonu: para ve tutar, altında kalan süre noktaları. Balon hafifçe yüzer. Yatırım yapılınca balon yeşil 'teşekkürler' olur ve söner.",
+  m:(p,done)=>{const x=205,y=40;
+   return `<path d="${PROVS[1]}" fill="none" stroke="${done?"#2fa866":"#f2b632"}" stroke-width="3.5" stroke-dasharray="${done?"0":"7 5"}" stroke-linejoin="round"/>
+    <g><rect x="${x-(done?44:34)}" y="${y-16}" width="${done?88:68}" height="30" rx="10" fill="${done?"#2fa866":"#fffaf0"}" stroke="${done?"#1f8a4c":"#e3d5b0"}" stroke-width="1.5"/><path d="M${x-6} ${y+14}l6 9 6-9z" fill="${done?"#2fa866":"#fffaf0"}"/>
+    ${done?`<text x="${x}" y="${y+4}" text-anchor="middle" font-family="Lilita One" font-size="12" fill="#fff">teşekkürler</text>`:`${COIN(x-17,y-1,8)}<text x="${x+10}" y="${y+4}" text-anchor="middle" font-family="Lilita One" font-size="13" fill="#2d2a26">40 M</text>`}</g>
+    ${done?"":[0,1,2,3].map(i=>`<circle cx="${x-9+i*6}" cy="${y+30}" r="2.2" fill="${i/4<p?"#1f6e70":"#e3d5b0"}"/>`).join("")}`}},
+];
+document.getElementById("markers").innerHTML=MK.map((m,i)=>`<div class="mkc"><span class="t">${m.t}</span><span class="d">${m.d}</span>
+  ${[["Yeni istek",1,false],["Turun sonu yaklaşıyor",.2,false],["Yatırım yapıldı",1,true]].map(([c,p,d])=>`<span class="state"><span class="cap" style="font:800 12px/1 Nunito;color:#bfe0cf;letter-spacing:.06em;text-transform:uppercase">${c}</span></span><div class="mapbox">${mapSvg(m.m(p,d))}</div>`).join("")}</div>`).join("");
+</script>
+</body>
+</html>

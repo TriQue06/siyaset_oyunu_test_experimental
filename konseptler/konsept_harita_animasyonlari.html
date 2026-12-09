@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Harita hamle animasyonları</title>
+<style>
+  :root { --cream:#f6efe0; --cream2:#efe4cc; --teal:#2f8f8a; --ink:#1c1e21; --wood:#7a5233; --sea:#93d2d7; --gold:#e8b13a; --muted:#7c705e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#5b3d26 repeating-linear-gradient(90deg,#6a472c 0 3px,#5b3d26 3px 22px); font-family:"Nunito","Segoe UI",sans-serif; color:var(--ink); }
+  header { padding:22px 28px 6px; color:#fff7e6; }
+  header h1 { margin:0; font-size:30px; letter-spacing:.5px; text-shadow:0 3px 0 #3a2616; }
+  header p { margin:6px 0 0; max-width:980px; opacity:.9; font-weight:700; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:20px; padding:20px 28px 40px; }
+  .card { background:linear-gradient(var(--cream),var(--cream2)); border-radius:18px; padding:14px 14px 12px; box-shadow:0 8px 0 #b08a5a, 0 18px 22px rgba(0,0,0,.35); position:relative; }
+  .card:before { content:""; position:absolute; inset:5px; border:2px solid var(--teal); border-radius:14px; pointer-events:none; }
+  .tag { display:inline-block; font-weight:900; font-size:12px; letter-spacing:1px; color:#fff; background:var(--teal); border-radius:7px; padding:3px 8px; }
+  .tag.v { background:var(--wood); }
+  h2 { margin:8px 0 2px; font-size:20px; }
+  .desc { margin:0 0 8px; font-size:13.5px; color:var(--muted); font-weight:700; min-height:38px; }
+  svg { display:block; width:100%; height:auto; background:var(--sea); border-radius:12px; border:2px solid #4a3a26; }
+  button { margin-top:9px; width:100%; border:0; border-radius:10px; padding:9px; font-weight:900; font-size:14px; color:#fff; background:#2f8f8a; box-shadow:0 4px 0 #1f625e; cursor:pointer; letter-spacing:.5px; }
+  button:active { transform:translateY(3px); box-shadow:0 1px 0 #1f625e; }
+  .section { grid-column:1/-1; color:#fff7e6; font-size:22px; font-weight:900; margin:10px 0 -6px; text-shadow:0 2px 0 #3a2616; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Harita hamle animasyonları · konseptler</h1>
+  <p>Her kart bir hamle ve bir varyant. Animasyonlar ilin üstünde, hamleyi yapan partinin renginde oynar; logdaki odak düğmesi aynı animasyonu yakınlaşarak tekrar oynatır. Beğendiklerini kodlarıyla söyle (ör. M2, Y1, K3, T3-B).</p>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+const PARTY = "#e23b2e", PARTY_DARK = "#8f1d15", RIVAL = "#3d6fd1";
+const NS = "http://www.w3.org/2000/svg";
+// Basit il şekli (harita birimi): komşularla birlikte küçük bir pafta.
+const PROV = "M120 60 L190 48 L246 74 L262 128 L236 176 L172 190 L118 168 L96 118 Z";
+const NEIGH = ["M30 40 L120 60 L96 118 L40 130 L18 80 Z", "M190 48 L250 20 L320 40 L330 100 L262 128 L246 74 Z",
+  "M262 128 L330 100 L345 170 L300 210 L236 176 Z", "M118 168 L172 190 L236 176 L300 210 L250 236 L130 232 L80 205 Z",
+  "M40 130 L96 118 L118 168 L80 205 L30 190 Z"];
+const C = {x:180, y:120};
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function anim(e, frames, opts) { return e.animate(frames, Object.assign({fill:"forwards", easing:"cubic-bezier(.2,.8,.2,1)"}, opts)); }
+function base(svg, provColor) {
+  svg.innerHTML = "";
+  el("rect", {x:0, y:0, width:360, height:250, fill:"#93d2d7"}, svg);
+  const land = el("g", {}, svg);
+  el("path", {d:"M18 80 L30 40 L250 20 L320 40 L345 170 L300 210 L250 236 L130 232 L80 205 L30 190 Z", fill:"#b08a5a", transform:"translate(0,6)"}, land);
+  for (const d of NEIGH) el("path", {d, fill:"#9aa0a8", stroke:"#fffaf0", "stroke-width":2}, land);
+  const p = el("path", {d:PROV, fill:provColor || "#b9bec6", stroke:"#fffaf0", "stroke-width":2.5}, land);
+  return p;
+}
+function pawn(g, x, y, color, r) {
+  const grp = el("g", {}, g);
+  el("circle", {cx:x, cy:y + r * 0.25, r, fill:"rgba(0,0,0,.25)"}, grp);
+  el("circle", {cx:x, cy:y, r, fill:color, stroke:"#1c1e21", "stroke-width":2}, grp);
+  return grp;
+}
+function orgShape(g, level, x, y, r, color) {
+  const s = el("g", {}, g);
+  let d;
+  if (level === 1) { el("circle", {cx:x, cy:y, r:r + 3, fill:"#fff8ea"}, s); el("circle", {cx:x, cy:y, r, fill:color, stroke:"#1c1e21", "stroke-width":2.5}, s); return s; }
+  if (level === 2) { const h = r * 1.2; d = `M${x} ${y - h} L${x + h * .95} ${y + h * .62} L${x - h * .95} ${y + h * .62} Z`; }
+  else { const q = r * .92; d = `M${x - q} ${y - q} H${x + q} V${y + q} H${x - q} Z`; }
+  el("path", {d, fill:"#fff8ea", stroke:"#fff8ea", "stroke-width":7, "stroke-linejoin":"round"}, s);
+  el("path", {d, fill:color, stroke:"#1c1e21", "stroke-width":2.5, "stroke-linejoin":"round"}, s);
+  if (level === 3) { const q = r * .5; el("path", {d:`M${x - q} ${y - q} H${x + q} V${y + q} H${x - q} Z`, fill:"none", stroke:"#e8b13a", "stroke-width":2}, s); }
+  return s;
+}
+function label(svg, text, color) {
+  const g = el("g", {opacity:0}, svg);
+  el("rect", {x:C.x - 70, y:206, width:140, height:28, rx:9, fill:"#1c1e21"}, g);
+  el("rect", {x:C.x - 66, y:209, width:132, height:22, rx:7, fill:color || PARTY}, g);
+  const t = el("text", {x:C.x, y:225, "text-anchor":"middle", fill:"#fff", "font-weight":900, "font-size":13, "font-family":"Nunito,Segoe UI"}, g);
+  t.textContent = text;
+  anim(g, [{opacity:0, transform:"translateY(10px)"}, {opacity:1, transform:"translateY(0)"}], {duration:350, delay:900});
+  anim(g, [{opacity:1}, {opacity:0}], {duration:400, delay:2600});
+}
+function glowProvince(p, color, delay) {
+  anim(p, [{fill:"#b9bec6"}, {fill:color}, {fill:color}], {duration:900, delay:delay || 0});
+}
+
+const CONCEPTS = [
+  {section:"MİTİNG"},
+  {code:"M1", title:"Kürsü ve kalabalık", desc:"İlin ortasına kürsü kalkar, etrafında parti renginde piyonlar tek tek belirir; ses halkaları yayılır.", run(svg){
+    const p = base(svg); const g = el("g", {}, svg);
+    const pod = el("g", {}, g);
+    el("rect", {x:C.x - 14, y:C.y - 6, width:28, height:24, rx:3, fill:"#7a5233", stroke:"#1c1e21", "stroke-width":2}, pod);
+    el("rect", {x:C.x - 18, y:C.y - 10, width:36, height:7, rx:2, fill:PARTY, stroke:"#1c1e21", "stroke-width":2}, pod);
+    anim(pod, [{transform:"translateY(30px) scale(.2)", opacity:0}, {transform:"translateY(0) scale(1)", opacity:1}], {duration:450, easing:"cubic-bezier(.3,1.6,.5,1)"});
+    pod.style.transformOrigin = `${C.x}px ${C.y}px`;
+    for (let i = 0; i < 3; i++) {
+      const ring = el("circle", {cx:C.x, cy:C.y - 8, r:10, fill:"none", stroke:PARTY, "stroke-width":3}, g);
+      anim(ring, [{r:10, opacity:.9}, {r:70, opacity:0}], {duration:1100, delay:500 + i * 380, easing:"ease-out"});
+      ring.animate([{r:10},{r:70}], {duration:1100, delay:500 + i * 380, fill:"forwards"});
+    }
+    const spots = [[-40,22],[40,22],[-55,0],[55,0],[-30,40],[30,40],[0,48],[-62,-22],[62,-22]];
+    spots.forEach(([dx, dy], i) => { const pw = pawn(g, C.x + dx, C.y + dy, PARTY, 6); pw.style.transformOrigin = `${C.x + dx}px ${C.y + dy}px`;
+      anim(pw, [{transform:"scale(0)"}, {transform:"scale(1.25)"}, {transform:"scale(1)"}], {duration:320, delay:400 + i * 90}); });
+    glowProvince(p, "#f1b3ab", 300); label(svg, "MİTİNG · +%2,4", PARTY);
+  }},
+  {code:"M2", title:"Megafon dalgası", desc:"Megafon simgesi iner; il, parti renginde merkezden kenarlara dalga dalga boyanır, sonra hafif renge döner.", run(svg){
+    const p = base(svg); const defs = el("defs", {}, svg);
+    const clip = el("clipPath", {id:"cm2"}, defs); el("path", {d:PROV}, clip);
+    const g = el("g", {"clip-path":"url(#cm2)"}, svg);
+    for (let i = 0; i < 4; i++) { const c = el("circle", {cx:C.x, cy:C.y, r:0, fill:PARTY, opacity:.0}, g);
+      c.animate([{r:0, opacity:.55}, {r:130, opacity:0}], {duration:1300, delay:250 + i * 300, fill:"forwards", easing:"ease-out"}); }
+    const m = el("g", {}, svg);
+    el("circle", {cx:C.x, cy:C.y, r:17, fill:"#1c1e21"}, m);
+    el("path", {d:`M${C.x - 8} ${C.y - 3} L${C.x + 6} ${C.y - 9} L${C.x + 6} ${C.y + 9} L${C.x - 8} ${C.y + 3} Z`, fill:"#fff"}, m);
+    el("circle", {cx:C.x, cy:C.y, r:17, fill:"none", stroke:PARTY, "stroke-width":3}, m);
+    anim(m, [{transform:"translateY(-80px)", opacity:0}, {transform:"translateY(0)", opacity:1}], {duration:420, easing:"cubic-bezier(.3,1.5,.5,1)"});
+    glowProvince(p, "#f1b3ab", 900); label(svg, "MİTİNG · +%2,4", PARTY);
+  }},
+  {code:"M3", title:"Pankart çemberi", desc:"İlin kenarı boyunca parti renginde küçük bayraklar sırayla dikilir; ortada hedef grup simgeleri yükselir.", run(svg){
+    const p = base(svg); const g = el("g", {}, svg);
+    const pts = [[120,60],[190,48],[246,74],[262,128],[236,176],[172,190],[118,168],[96,118]];
+    pts.forEach(([x, y], i) => { const f = el("g", {}, g);
+      el("line", {x1:x, y1:y, x2:x, y2:y - 22, stroke:"#1c1e21", "stroke-width":2.5}, f);
+      el("path", {d:`M${x} ${y - 22} L${x + 15} ${y - 17} L${x} ${y - 12} Z`, fill:PARTY, stroke:"#1c1e21", "stroke-width":1.5}, f);
+      f.style.transformOrigin = `${x}px ${y}px`;
+      anim(f, [{transform:"scaleY(0)"}, {transform:"scaleY(1)"}], {duration:260, delay:150 + i * 110}); });
+    ["#e0573f","#3d8fd1"].forEach((col, i) => { const x = C.x - 16 + i * 32; const ic = el("g", {opacity:0}, g);
+      el("circle", {cx:x, cy:C.y, r:13, fill:col, stroke:"#1c1e21", "stroke-width":2}, ic);
+      anim(ic, [{opacity:0, transform:"translateY(14px)"}, {opacity:1, transform:"translateY(-4px)"}, {opacity:1, transform:"translateY(0)"}], {duration:500, delay:1100 + i * 150}); });
+    glowProvince(p, "#f1b3ab", 200); label(svg, "MİTİNG · 2 grup", PARTY);
+  }},
+  {section:"RASTGELE MİTİNG (Yerel Örgütlenme kartı)"},
+  {code:"R1", title:"Zar haritada yuvarlanır", desc:"Bir zar komşu illerin üstünden sekerek yuvarlanır, seçilen ile oturur; ardından seçilen miting animasyonu oynar.", run(svg){
+    const p = base(svg); const g = el("g", {}, svg);
+    const die = el("g", {}, g);
+    el("rect", {x:-13, y:-13, width:26, height:26, rx:6, fill:"#fff8ea", stroke:"#1c1e21", "stroke-width":2.5}, die);
+    [[-6,-6],[6,6],[0,0],[6,-6],[-6,6]].forEach(([x,y]) => el("circle", {cx:x, cy:y, r:2.4, fill:"#1c1e21"}, die));
+    const path = [[40,80,0],[100,190,200],[300,170,420],[290,60,620],[C.x, C.y, 900]];
+    die.animate(path.map(([x,y,r]) => ({transform:`translate(${x}px,${y}px) rotate(${r}deg)`})), {duration:1300, fill:"forwards", easing:"cubic-bezier(.3,.7,.4,1)"});
+    const ring = el("circle", {cx:C.x, cy:C.y, r:16, fill:"none", stroke:PARTY, "stroke-width":3, opacity:0}, g);
+    ring.animate([{r:16, opacity:1}, {r:80, opacity:0}], {duration:700, delay:1300, fill:"forwards"});
+    glowProvince(p, "#f1b3ab", 1300); label(svg, "RASTGELE MİTİNG", PARTY);
+  }},
+  {code:"R2", title:"Rulet ışığı", desc:"İller sırayla yanıp söner (yavaşlayan bir rulet gibi), ışık seçilen ilde durur ve ilin üstünde mikrofon belirir.", run(svg){
+    base(svg); const shapes = [...svg.querySelectorAll("path")].slice(1);
+    const order = [0,1,2,3,4,0,1,2,3,4,5]; let t = 0;
+    order.forEach((idx, i) => { const s = shapes[idx]; const step = 90 + i * i * 6; t += step;
+      s.animate([{fill:s.getAttribute("fill")}, {fill:"#f6d26b"}, {fill:s.getAttribute("fill")}], {duration:step + 60, delay:t}); });
+    const target = shapes[5];
+    target.animate([{fill:"#b9bec6"}, {fill:"#f1b3ab"}], {duration:400, delay:t + 100, fill:"forwards"});
+    const m = el("g", {opacity:0}, svg); el("circle", {cx:C.x, cy:C.y, r:16, fill:"#1c1e21"}, m);
+    el("rect", {x:C.x - 3, y:C.y - 9, width:6, height:11, rx:3, fill:"#fff"}, m);
+    el("path", {d:`M${C.x - 6} ${C.y - 1} Q${C.x} ${C.y + 9} ${C.x + 6} ${C.y - 1}`, fill:"none", stroke:"#fff", "stroke-width":2}, m);
+    anim(m, [{opacity:0, transform:"translateY(10px)"}, {opacity:1, transform:"translateY(0)"}], {duration:350, delay:t + 200});
+  }},
+  {section:"YATIRIM"},
+  {code:"Y1", title:"Fabrika yükselir", desc:"İskele kurulur, fabrika kat kat yükselir, bacadan duman çıkar; il altın bir kenarla parlar.", run(svg){
+    const p = base(svg); const g = el("g", {}, svg);
+    const f = el("g", {}, g);
+    el("path", {d:`M${C.x - 30} ${C.y + 22} V${C.y} L${C.x - 14} ${C.y + 8} V${C.y} L${C.x + 2} ${C.y + 8} V${C.y - 22} H${C.x + 14} V${C.y + 22} Z`, fill:"#7a8794", stroke:"#1c1e21", "stroke-width":2.5}, f);
+    el("rect", {x:C.x + 18, y:C.y + 4, width:12, height:18, fill:"#e8b13a", stroke:"#1c1e21", "stroke-width":2}, f);
+    f.style.transformOrigin = `${C.x}px ${C.y + 22}px`;
+    anim(f, [{transform:"scaleY(0)"}, {transform:"scaleY(1.08)"}, {transform:"scaleY(1)"}], {duration:700, delay:200});
+    for (let i = 0; i < 4; i++) { const s = el("circle", {cx:C.x + 8, cy:C.y - 26, r:5, fill:"#e9e4da", opacity:0}, g);
+      s.animate([{opacity:.9, transform:"translate(0,0) scale(.6)"}, {opacity:0, transform:"translate(14px,-34px) scale(1.6)"}], {duration:1100, delay:900 + i * 260, fill:"forwards"}); }
+    const edge = el("path", {d:PROV, fill:"none", stroke:"#e8b13a", "stroke-width":5, "stroke-dasharray":"900", "stroke-dashoffset":"900"}, g);
+    anim(edge, [{strokeDashoffset:900}, {strokeDashoffset:0}], {duration:1200, delay:700});
+    label(svg, "YATIRIM · ekonomi +1", "#2f8f8a");
+  }},
+  {code:"Y2", title:"Hazineden para akışı", desc:"Ekranın üstünden ilin ortasına sikkeler yağar, toplandıkça ilde altın bir dolgu yükselir.", run(svg){
+    const p = base(svg); const defs = el("defs", {}, svg); const clip = el("clipPath", {id:"cy2"}, defs); el("path", {d:PROV}, clip);
+    const fill = el("rect", {x:80, y:200, width:200, height:0, fill:"#f2cf6b", opacity:.85, "clip-path":"url(#cy2)"}, svg);
+    fill.animate([{y:200, height:0}, {y:40, height:160}], {duration:1500, delay:500, fill:"forwards", easing:"ease-in-out"});
+    for (let i = 0; i < 9; i++) { const x = C.x - 40 + (i * 37) % 80; const c = el("g", {}, svg);
+      el("circle", {cx:x, cy:-10, r:7, fill:"#e8b13a", stroke:"#1c1e21", "stroke-width":2}, c);
+      el("text", {x, y:-6, "text-anchor":"middle", "font-size":9, "font-weight":900, fill:"#1c1e21"}, c).textContent = "$";
+      c.animate([{transform:"translateY(0)"}, {transform:`translateY(${C.y + 10}px)`, opacity:1}, {transform:`translateY(${C.y + 10}px)`, opacity:0}], {duration:700, delay:i * 130, fill:"forwards", easing:"cubic-bezier(.5,0,.8,.5)"}); }
+    label(svg, "YATIRIM · $ 20 M", "#2f8f8a");
+  }},
+  {section:"KARALAMA"},
+  {code:"K1", title:"Mürekkep lekesi", desc:"Rakibin ilinin üstüne siyah mürekkep sıçrar, damlalar akar; rakip vekil noktaları bir an titrer.", run(svg){
+    const p = base(svg, "#9fb6e6"); const g = el("g", {}, svg);
+    const blob = el("path", {d:`M${C.x} ${C.y - 30} C${C.x + 30} ${C.y - 40} ${C.x + 45} ${C.y - 5} ${C.x + 28} ${C.y + 12} C${C.x + 40} ${C.y + 35} ${C.x + 5} ${C.y + 40} ${C.x - 8} ${C.y + 28} C${C.x - 40} ${C.y + 38} ${C.x - 45} ${C.y} ${C.x - 25} ${C.y - 10} C${C.x - 38} ${C.y - 30} ${C.x - 18} ${C.y - 42} ${C.x} ${C.y - 30} Z`, fill:"#1c1e21", opacity:.88}, g);
+    blob.style.transformOrigin = `${C.x}px ${C.y}px`;
+    anim(blob, [{transform:"scale(0)"}, {transform:"scale(1.15)"}, {transform:"scale(1)"}], {duration:380, delay:250, easing:"ease-out"});
+    [[-20,25],[10,32],[30,20]].forEach(([dx, dy], i) => { const d = el("rect", {x:C.x + dx - 3, y:C.y + dy, width:6, height:0, rx:3, fill:"#1c1e21"}, g);
+      d.animate([{height:0}, {height:22 + i * 6}], {duration:900, delay:650 + i * 120, fill:"forwards", easing:"ease-in"}); });
+    for (let i = 0; i < 6; i++) { const pw = pawn(g, 132 + i * 18, 70 + (i % 2) * 12, RIVAL, 5);
+      pw.animate([{transform:"translateX(0)"}, {transform:"translateX(-3px)"}, {transform:"translateX(3px)"}, {transform:"translateX(0)"}], {duration:180, delay:650, iterations:3}); }
+    label(svg, "KARALAMA · rakip −%1,8", "#1c1e21");
+  }},
+  {code:"K2", title:"Gazete tokadı", desc:"Döne döne bir gazete ilin üstüne çarpar, kırmızı SKANDAL damgası basılır; il bir an sarsılır.", run(svg){
+    const p = base(svg, "#9fb6e6"); const g = el("g", {}, svg);
+    const paper = el("g", {}, g);
+    el("rect", {x:C.x - 42, y:C.y - 28, width:84, height:56, fill:"#fffaf0", stroke:"#1c1e21", "stroke-width":2.5}, paper);
+    for (let i = 0; i < 4; i++) el("rect", {x:C.x - 34, y:C.y - 18 + i * 11, width:i ? 68 : 40, height:i ? 4 : 7, fill:i ? "#b9b2a4" : "#1c1e21"}, paper);
+    paper.style.transformOrigin = `${C.x}px ${C.y}px`;
+    anim(paper, [{transform:"scale(3) rotate(-200deg)", opacity:0}, {transform:"scale(1) rotate(-8deg)", opacity:1}], {duration:520, easing:"cubic-bezier(.5,0,.6,1.4)"});
+    const st = el("g", {opacity:0}, g);
+    el("rect", {x:C.x - 36, y:C.y - 10, width:72, height:22, rx:3, fill:"none", stroke:"#c62828", "stroke-width":3}, st);
+    el("text", {x:C.x, y:C.y + 6, "text-anchor":"middle", "font-weight":900, "font-size":13, fill:"#c62828"}, st).textContent = "SKANDAL";
+    st.style.transformOrigin = `${C.x}px ${C.y}px`;
+    anim(st, [{opacity:0, transform:"scale(2.2) rotate(-14deg)"}, {opacity:1, transform:"scale(1) rotate(-14deg)"}], {duration:260, delay:650, easing:"ease-in"});
+    p.animate([{transform:"translate(0,0)"}, {transform:"translate(-4px,2px)"}, {transform:"translate(4px,-2px)"}, {transform:"translate(0,0)"}], {duration:220, delay:520});
+    label(svg, "KARALAMA · rakip −%1,8", "#1c1e21");
+  }},
+  {code:"K3", title:"Kara bulut", desc:"İlin üstüne kara bir bulut gelir, şimşek çakar, ilin rengi bir tonda solar.", run(svg){
+    const p = base(svg, "#9fb6e6"); const g = el("g", {}, svg);
+    const cloud = el("g", {}, g);
+    [[0,0,22],[22,4,17],[-22,5,16],[10,-12,16]].forEach(([dx,dy,r]) => el("circle", {cx:C.x + dx, cy:C.y - 30 + dy, r, fill:"#3b3f46", stroke:"#1c1e21", "stroke-width":2}, cloud));
+    anim(cloud, [{transform:"translateX(-200px)", opacity:0}, {transform:"translateX(0)", opacity:1}], {duration:700, easing:"ease-out"});
+    const bolt = el("path", {d:`M${C.x + 2} ${C.y - 14} L${C.x - 8} ${C.y + 8} L${C.x + 2} ${C.y + 6} L${C.x - 4} ${C.y + 28} L${C.x + 12} ${C.y + 0} L${C.x + 2} ${C.y + 2} Z`, fill:"#f6d26b", stroke:"#1c1e21", "stroke-width":2, opacity:0}, g);
+    bolt.animate([{opacity:0}, {opacity:1}, {opacity:.2}, {opacity:1}, {opacity:0}], {duration:500, delay:800, fill:"forwards"});
+    p.animate([{fill:"#9fb6e6"}, {fill:"#c9d3e6"}], {duration:600, delay:900, fill:"forwards"});
+    label(svg, "KARALAMA · rakip −%1,8", "#1c1e21");
+  }},
+  {section:"KASET (anonim)"},
+  {code:"S1", title:"Bant çözülür", desc:"Bir kaset ilin üstünde açılır, bant ilin kenarına dolanır; oynayan gizli kaldığı için renk yok, gri ve kırmızı.", run(svg){
+    const p = base(svg, "#9fb6e6"); const g = el("g", {}, svg);
+    const t = el("g", {}, g);
+    el("rect", {x:C.x - 26, y:C.y - 16, width:52, height:32, rx:4, fill:"#2b2e33", stroke:"#1c1e21", "stroke-width":2}, t);
+    el("circle", {cx:C.x - 11, cy:C.y, r:6, fill:"#fffaf0"}, t); el("circle", {cx:C.x + 11, cy:C.y, r:6, fill:"#fffaf0"}, t);
+    anim(t, [{transform:"translateY(-60px)", opacity:0}, {transform:"translateY(0)", opacity:1}], {duration:400});
+    const tape = el("path", {d:PROV, fill:"none", stroke:"#5a3b22", "stroke-width":3, "stroke-dasharray":"900", "stroke-dashoffset":"900"}, g);
+    anim(tape, [{strokeDashoffset:900}, {strokeDashoffset:0}], {duration:1400, delay:400, easing:"ease-in-out"});
+    label(svg, "KASET · ?", "#555");
+  }},
+  {section:"TEŞKİLAT (harita işaretleriyle aynı şekiller)"},
+  {code:"T1", title:"1. seviye · daire çakılır", desc:"Parti renginde daire işaret yukarıdan düşer, yere çakılınca toz halkası yayılır.", run(svg){
+    const p = base(svg); const g = el("g", {}, svg);
+    const s = orgShape(g, 1, C.x, C.y, 13, PARTY);
+    anim(s, [{transform:"translateY(-120px)"}, {transform:"translateY(0)"}, {transform:"translateY(-10px)"}, {transform:"translateY(0)"}], {duration:620, easing:"cubic-bezier(.5,0,.7,1)"});
+    const ring = el("ellipse", {cx:C.x, cy:C.y + 12, rx:10, ry:4, fill:"none", stroke:"#fff8ea", "stroke-width":3, opacity:0}, g);
+    ring.animate([{rx:10, ry:4, opacity:1}, {rx:50, ry:16, opacity:0}], {duration:600, delay:420, fill:"forwards"});
+    glowProvince(p, "#f1b3ab", 450); label(svg, "TEŞKİLAT · 1. seviye", PARTY);
+  }},
+  {code:"T2", title:"2. seviye · daire üçgene döner", desc:"Mevcut daire döner ve üçgene dönüşür, üçgenin tepesinde küçük bir bayrak açılır.", run(svg){
+    const p = base(svg, "#f1b3ab"); const g = el("g", {}, svg);
+    const c1 = orgShape(g, 1, C.x, C.y, 13, PARTY); c1.style.transformOrigin = `${C.x}px ${C.y}px`;
+    anim(c1, [{transform:"scale(1) rotate(0)"}, {transform:"scale(0) rotate(180deg)"}], {duration:350, delay:250, easing:"ease-in"});
+    const tri = orgShape(g, 2, C.x, C.y, 14, PARTY); tri.style.transformOrigin = `${C.x}px ${C.y}px`; tri.style.transform = "scale(0)";
+    anim(tri, [{transform:"scale(0) rotate(-180deg)"}, {transform:"scale(1.25) rotate(0)"}, {transform:"scale(1)"}], {duration:450, delay:600});
+    const flag = el("g", {}, g); el("line", {x1:C.x, y1:C.y - 17, x2:C.x, y2:C.y - 38, stroke:"#1c1e21", "stroke-width":2.5}, flag);
+    el("path", {d:`M${C.x} ${C.y - 38} L${C.x + 16} ${C.y - 33} L${C.x} ${C.y - 28} Z`, fill:PARTY, stroke:"#1c1e21", "stroke-width":1.5}, flag);
+    flag.style.transformOrigin = `${C.x}px ${C.y - 17}px`; flag.style.transform = "scaleY(0)";
+    anim(flag, [{transform:"scaleY(0)"}, {transform:"scaleY(1)"}], {duration:300, delay:1050});
+    label(svg, "TEŞKİLAT · 2. seviye", PARTY);
+  }},
+  {code:"T3-A", title:"3. seviye (destansı) · altın taç", desc:"Üçgen kareye dönüşür, kare altın çerçeve alır; ilin kenarında altın bir ışık turu atar, çevresinde ışınlar parlar.", run(svg){
+    const p = base(svg, "#f1b3ab"); const g = el("g", {}, svg);
+    const rays = el("g", {opacity:0}, g);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; el("line", {x1:C.x + Math.cos(a) * 22, y1:C.y + Math.sin(a) * 22, x2:C.x + Math.cos(a) * 46, y2:C.y + Math.sin(a) * 46, stroke:"#e8b13a", "stroke-width":4, "stroke-linecap":"round"}, rays); }
+    rays.style.transformOrigin = `${C.x}px ${C.y}px`;
+    rays.animate([{opacity:0, transform:"scale(.4) rotate(0)"}, {opacity:1, transform:"scale(1) rotate(30deg)"}, {opacity:0, transform:"scale(1.3) rotate(60deg)"}], {duration:1600, delay:500, fill:"forwards"});
+    const sq = orgShape(g, 3, C.x, C.y, 15, PARTY); sq.style.transformOrigin = `${C.x}px ${C.y}px`;
+    anim(sq, [{transform:"scale(0) rotate(-90deg)"}, {transform:"scale(1.4) rotate(0)"}, {transform:"scale(1)"}], {duration:600, delay:350});
+    const edge = el("path", {d:PROV, fill:"none", stroke:"#e8b13a", "stroke-width":6, "stroke-dasharray":"120 900", "stroke-dashoffset":"0", "stroke-linecap":"round"}, g);
+    anim(edge, [{strokeDashoffset:0, opacity:1}, {strokeDashoffset:-1020, opacity:1}, {opacity:0}], {duration:1800, delay:700, easing:"ease-in-out"});
+    p.animate([{fill:"#f1b3ab"}, {fill:"#f4d58a"}, {fill:"#e9a59c"}], {duration:1600, delay:700, fill:"forwards"});
+    label(svg, "DESTANSI TEŞKİLAT", "#b8860b");
+  }},
+  {code:"T3-B", title:"3. seviye (destansı) · meydan kurulur", desc:"İlin üstünde kocaman bir kare kürsü masaya oturur (masaya vurma sarsıntısı), komşu illere parti renginde ışık halkaları taşar, konfeti yağar.", run(svg){
+    const p = base(svg, "#f1b3ab"); const g = el("g", {}, svg);
+    const big = orgShape(g, 3, C.x, C.y, 32, PARTY); big.style.transformOrigin = `${C.x}px ${C.y}px`;
+    anim(big, [{transform:"translateY(-150px) scale(1.4)"}, {transform:"translateY(0) scale(1)"}, {transform:"scale(.47)"}], {duration:1300, easing:"cubic-bezier(.6,0,.4,1)"});
+    svg.animate([{transform:"translate(0,0)"}, {transform:"translate(0,5px)"}, {transform:"translate(0,-2px)"}, {transform:"translate(0,0)"}], {duration:260, delay:520});
+    for (let i = 0; i < 3; i++) { const r = el("circle", {cx:C.x, cy:C.y, r:20, fill:"none", stroke:PARTY, "stroke-width":4, opacity:0}, g);
+      r.animate([{r:20, opacity:.9}, {r:170, opacity:0}], {duration:1200, delay:560 + i * 250, fill:"forwards", easing:"ease-out"}); }
+    const cols = [PARTY, "#e8b13a", "#fffaf0"];
+    for (let i = 0; i < 26; i++) { const x = 40 + (i * 53) % 290; const c = el("rect", {x, y:-10, width:6, height:10, fill:cols[i % 3], stroke:"#1c1e21", "stroke-width":.8}, g);
+      c.animate([{transform:"translateY(0) rotate(0)"}, {transform:`translateY(${200 + (i % 5) * 10}px) rotate(${(i % 2 ? 1 : -1) * 400}deg)`, opacity:0}], {duration:1600, delay:600 + (i % 7) * 70, fill:"forwards", easing:"ease-in"}); }
+    label(svg, "DESTANSI TEŞKİLAT", "#b8860b");
+  }},
+  {code:"TB", title:"Teşkilat bonusu · üç ilde", desc:"Üç daire işaret, kart elden haritaya fırlatılmış gibi kavis çizerek üç ayrı ile düşer.", run(svg){
+    base(svg); const g = el("g", {}, svg);
+    [[70,90],[290,90],[200,210]].forEach(([x, y], i) => { const s = orgShape(g, 1, 0, 0, 11, PARTY);
+      s.animate([{transform:`translate(180px,260px) scale(.5)`}, {transform:`translate(${(180 + x) / 2}px,${y - 90}px) scale(1.3)`}, {transform:`translate(${x}px,${y}px) scale(1)`}], {duration:750, delay:i * 220, fill:"forwards", easing:"ease-out"}); });
+    label(svg, "TEŞKİLAT BONUSU · 3 il", PARTY);
+  }},
+  {section:"AFET YARDIMI"},
+  {code:"A1", title:"Paraşütle yardım kolisi", desc:"Afet bölgesine parti renginde paraşütlerle koliler iner; iner inmez ilin kırmızı afet nabzı bir an yatışır.", run(svg){
+    const p = base(svg, "#e9c6c0"); const g = el("g", {}, svg);
+    el("path", {d:PROV, fill:"none", stroke:"#c62828", "stroke-width":4, opacity:.8}, g).animate([{opacity:.9},{opacity:.2},{opacity:.9}], {duration:700, iterations:2});
+    [[-28,0],[18,-10],[4,24]].forEach(([dx, dy], i) => { const b = el("g", {}, g);
+      el("path", {d:`M${C.x + dx - 14} ${C.y + dy - 30} Q${C.x + dx} ${C.y + dy - 48} ${C.x + dx + 14} ${C.y + dy - 30} Z`, fill:PARTY, stroke:"#1c1e21", "stroke-width":1.5}, b);
+      el("line", {x1:C.x + dx - 13, y1:C.y + dy - 30, x2:C.x + dx - 5, y2:C.y + dy - 10, stroke:"#1c1e21"}, b);
+      el("line", {x1:C.x + dx + 13, y1:C.y + dy - 30, x2:C.x + dx + 5, y2:C.y + dy - 10, stroke:"#1c1e21"}, b);
+      el("rect", {x:C.x + dx - 7, y:C.y + dy - 12, width:14, height:12, fill:"#c79a5a", stroke:"#1c1e21", "stroke-width":1.5}, b);
+      b.animate([{transform:"translate(-10px,-150px)"}, {transform:"translate(6px,-60px)"}, {transform:"translate(0,0)"}], {duration:1300, delay:i * 220, fill:"forwards", easing:"ease-out"}); });
+    p.animate([{fill:"#e9c6c0"}, {fill:"#f1b3ab"}], {duration:600, delay:1500, fill:"forwards"});
+    label(svg, "AFET YARDIMI", PARTY);
+  }},
+];
+
+const grid = document.getElementById("grid");
+for (const c of CONCEPTS) {
+  if (c.section) { const h = document.createElement("div"); h.className = "section"; h.textContent = c.section; grid.appendChild(h); continue; }
+  const card = document.createElement("div"); card.className = "card";
+  card.innerHTML = `<span class="tag">${c.code}</span> <h2>${c.title}</h2><p class="desc">${c.desc}</p>`;
+  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 360 250");
+  card.appendChild(svg);
+  const b = document.createElement("button"); b.textContent = "TEKRAR OYNAT"; b.onclick = () => c.run(svg);
+  card.appendChild(b); grid.appendChild(card);
+  setTimeout(() => c.run(svg), 300);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vekil Noktaları</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#1f6e70;--mus:#f2b632;--ink:#2d2a26}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed;min-height:100vh}
+.page{max-width:1300px;margin:0 auto;padding:32px 16px 70px}
+h1{font:400 42px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 16px/1.45 "Nunito";color:#d8efe2;margin:10px 0 26px;max-width:900px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:26px}
+.card{border-radius:18px;padding:16px;background:linear-gradient(#f7eed8,#efe2c0);
+  box-shadow:inset 0 0 0 5px #f7eed8,inset 0 0 0 8px var(--teal),0 8px 0 #b79a68,0 10px 0 #8f744a,0 18px 26px rgba(0,0,0,.4)}
+.card h2{display:flex;gap:10px;align-items:center;font:400 22px/1 "Lilita One";margin:4px 4px 6px}
+.card h2 b{font:400 16px/1 "Lilita One";color:#4a3203;background:var(--mus);border-radius:8px;padding:5px 9px;box-shadow:0 3px 0 #b58312}
+.card p{font:700 13px/1.4 "Nunito";color:#7a7166;margin:0 4px 12px;min-height:36px}
+svg{display:block;width:100%;height:auto;border-radius:12px;background:#93d2d7;box-shadow:inset 0 0 0 3px var(--teal)}
+.zoom{display:flex;gap:10px;align-items:center;margin:12px 4px 2px;font:800 12px/1 "Nunito";color:#7a7166}
+.zoom svg{width:130px;background:#fffaf0;box-shadow:inset 0 0 0 2px #e3d5b0}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Haritadaki vekil noktaları · konseptler</h1>
+  <p class="lead">Beş farklı pul; hepsi içi dolu, partinin renginde. Aynı küçük harita parçası (üç il, 3 · 6 · 11 vekil) her konseptte aynı. Altta yakından görünüm. Renkler örnek parti renkleri.</p>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const P = ["#e0283a","#2b8fd9","#2bb5a8","#f08a24","#7b5bd6"];
+const dk = (h,f)=>{const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;return `rgb(${r*f|0},${g*f|0},${b*f|0})`};
+const lt = (h,f)=>{const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;return `rgb(${r+(255-r)*f|0},${g+(255-g)*f|0},${b+(255-b)*f|0})`};
+// il parçaları ve içindeki vekillerin renk sırası
+const REG = [
+  {d:"M30 60 L150 30 L215 70 L205 150 L120 175 L40 140 Z", fill:lt(P[0],.18), cx:122, cy:100, seats:[0,0,0,0,1,1,2,2,2,3,4]},
+  {d:"M215 70 L320 40 L370 110 L330 175 L205 150 Z", fill:lt(P[1],.18), cx:288, cy:108, seats:[1,1,1,0,0,3]},
+  {d:"M120 175 L205 150 L330 175 L300 225 L150 230 Z", fill:lt(P[2],.18), cx:225, cy:198, seats:[2,2,4]},
+];
+const layout = n => n<=3?[n]:n<=6?[3,n-3]:n<=9?[3,3,n-6]:[4,4,n-8];
+let uid=0;
+const STYLES = [
+  {name:"Dolu pul", desc:"Partinin renginde dolu pul, altında koyu kalınlık ve hafif gölge. Bugünkü pulun içi dolu hali; en sade ve okunaklı.",
+   r:7.5, draw:(x,y,c,r)=>`<circle cx="${x}" cy="${y+2.4}" r="${r}" fill="rgba(0,0,0,.2)"/><circle cx="${x}" cy="${y+1.6}" r="${r}" fill="${dk(c,.55)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><ellipse cx="${x-r*.25}" cy="${y-r*.35}" rx="${r*.45}" ry="${r*.25}" fill="rgba(255,255,255,.35)"/>`},
+  {name:"Krem kenarlı", desc:"Dolu renk, dışında ince krem halka: koyu ve açık iller üstünde de pullar birbirinden ve zeminden ayrılır.",
+   r:7.5, draw:(x,y,c,r)=>`<circle cx="${x}" cy="${y+2}" r="${r+1.6}" fill="${dk(c,.5)}"/><circle cx="${x}" cy="${y}" r="${r+1.6}" fill="#fffaf0"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`},
+  {name:"Parlak bilye", desc:"Işık alan cam bilye: üstte parlama, altta koyulaşan renk. En 'oyuncak' hissi veren seçenek.",
+   r:7.5, draw:(x,y,c,r)=>{const id="g"+(uid++);return `<defs><radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${lt(c,.55)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${dk(c,.6)}"/></radialGradient></defs><circle cx="${x+.8}" cy="${y+2.4}" r="${r}" fill="rgba(0,0,0,.22)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/><circle cx="${x-r*.35}" cy="${y-r*.4}" r="${r*.22}" fill="rgba(255,255,255,.75)"/>`}},
+  {name:"Altıgen jeton", desc:"Masa oyunlarındaki altıgen karton jeton, dolu renk ve kalınlık. Sık dizilir, kalabalık illerde yer kazandırır.",
+   r:8, draw:(x,y,c,r)=>{const h=(dy)=>Array.from({length:6},(_,i)=>{const a=Math.PI/3*i+Math.PI/6;return `${x+Math.cos(a)*r},${y+dy+Math.sin(a)*r}`}).join(" ");return `<polygon points="${h(2)}" fill="${dk(c,.55)}"/><polygon points="${h(0)}" fill="${c}"/><polygon points="${h(0)}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>`}},
+  {name:"Piyon", desc:"Yukarıdan bakılan oyun piyonu: dolu taban halkası, ortada açık tonlu baş. Vekil sayısı 'oyun parçası' olarak okunur.",
+   r:7.5, draw:(x,y,c,r)=>`<circle cx="${x}" cy="${y+2.2}" r="${r}" fill="${dk(c,.5)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y-.6}" r="${r*.5}" fill="${lt(c,.35)}"/><circle cx="${x-r*.15}" cy="${y-r*.25}" r="${r*.18}" fill="rgba(255,255,255,.6)"/>`},
+];
+function map(s){
+  let g = `<svg viewBox="0 0 400 260">`;
+  for (const r of REG) g += `<path d="${r.d}" fill="#b08a5a" transform="translate(0,4)"/><path d="${r.d}" fill="${r.fill}" stroke="#fffaf0" stroke-width="1.6" stroke-linejoin="round"/>`;
+  for (const r of REG){
+    const rows = layout(r.seats.length), step = s.r*2+3.5; let i=0;
+    rows.forEach((n,ri)=>{const y=r.cy+(ri-(rows.length-1)/2)*step;for(let k=0;k<n;k++){const x=r.cx+(k-(n-1)/2)*step;g+=s.draw(x,y,P[r.seats[i++]],s.r)}});
+  }
+  return g+`</svg>`;
+}
+function zoom(s){
+  let g=`<svg viewBox="0 0 130 40">`;[0,1,2,3,4].forEach((p,i)=>g+=s.draw(17+i*24,18,P[p],10));return g+`</svg>`;
+}
+document.getElementById("grid").innerHTML = STYLES.map((s,i)=>`<div class="card"><h2><b>${i+1}</b>${s.name}</h2><p>${s.desc}</p>${map(s)}<div class="zoom">yakından ${zoom(s)}</div></div>`).join("");
+</script>
+</body>
+</html>

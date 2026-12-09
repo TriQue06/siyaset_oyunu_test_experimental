@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Başkanlık sistemi konseptleri</title>
+<style>
+  @font-face { font-family:"PGM Display"; src:url("../pgm_republic/assets/fonts/PGMDisplay-Regular.ttf"); }
+  @font-face { font-family:"Nunito"; src:url("../pgm_republic/assets/fonts/Nunito.ttf"); font-weight:200 1000; }
+  :root { --cream:#f6efe0; --cream2:#efe4cc; --slot:#e6dcc3; --teal:#2f8f8a; --teal2:#1f625e; --ink:#1c1e21;
+    --gold:#e8b13a; --gold2:#b8862a; --muted:#7c705e; --red:#c8453a; --paper:#fbf6ea; --green:#2a7d47;
+    --p1:#d9433b; --p2:#2d6fb8; --p3:#7a9c2e; --p4:#8b70d6; --p5:#e87532; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#16402e radial-gradient(circle at 30% 10%, #1f5a40, #123625); font-family:"Nunito","Segoe UI",sans-serif; color:var(--ink); }
+  h1,h2,h3,h4,.disp { font-family:"PGM Display","Nunito",sans-serif; font-weight:400; letter-spacing:.5px; }
+  header { padding:24px 34px 4px; color:#fff7e6; }
+  header h1 { margin:0; font-size:34px; text-shadow:0 3px 0 #0b2418; }
+  header p { margin:6px 0 0; max-width:1180px; opacity:.9; font-weight:700; line-height:1.45; }
+  .why { margin:14px 34px 0; max-width:1180px; background:rgba(255,248,234,.08); border:2px dashed rgba(255,247,230,.3); border-radius:14px; padding:12px 16px; color:#fff7e6; font-weight:700; font-size:14px; line-height:1.5; }
+  .wrap { padding:22px 34px 60px; display:grid; gap:44px; }
+  .concept { display:grid; grid-template-columns:330px 1fr; gap:24px; align-items:start; }
+  .about { color:#fff7e6; }
+  .about .code { display:inline-block; background:var(--gold); color:#3a2a08; font-weight:900; border-radius:8px; padding:3px 10px; letter-spacing:1px; }
+  .about h2 { margin:10px 0 6px; font-size:25px; }
+  .about p { margin:0 0 8px; font-weight:700; opacity:.9; font-size:14px; line-height:1.45; }
+  .about ul { margin:0 0 8px; padding-left:18px; font-size:13.5px; opacity:.88; font-weight:700; line-height:1.5; }
+  .about .stat { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:13px; font-weight:800; background:rgba(0,0,0,.18); border-radius:10px; padding:8px 10px; margin-top:8px; }
+  .about .stat b { color:var(--gold); font-weight:900; }
+  .board { background:linear-gradient(var(--cream), var(--cream2)); border-radius:18px; padding:18px; box-shadow:0 8px 0 #b08a5a, 0 20px 26px rgba(0,0,0,.35); position:relative; }
+  .board:before { content:""; position:absolute; inset:5px; border:2px solid var(--teal); border-radius:14px; pointer-events:none; }
+  .board > * { position:relative; z-index:1; }
+  .title-row { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+  .title-row h3 { margin:0; font-size:26px; color:var(--teal2); }
+  .title-row .sub { color:var(--muted); font-weight:900; font-size:13px; letter-spacing:1px; }
+  .sp { flex:1; }
+  .btn { border:0; border-radius:12px; padding:10px 18px; font-weight:900; font-size:15px; color:#fff; background:var(--teal); box-shadow:0 4px 0 var(--teal2); font-family:inherit; cursor:pointer; }
+  .btn.gold { background:var(--gold); color:#3a2a08; box-shadow:0 4px 0 var(--gold2); }
+  .btn.ghost { background:var(--slot); color:var(--ink); box-shadow:0 4px 0 #c9bb98; }
+  .btn.sm { padding:6px 12px; font-size:13px; border-radius:9px; }
+  .pawn { width:22px; height:22px; border-radius:50%; flex:none; background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 55%), var(--c); box-shadow:0 2px 0 rgba(0,0,0,.35), inset 0 0 0 2px rgba(0,0,0,.18); }
+  .pawn.lg { width:34px; height:34px; }
+  .note { margin-top:12px; font-size:13px; font-weight:800; color:var(--muted); }
+  .foot { display:flex; gap:10px; align-items:center; margin-top:14px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:var(--slot); border-radius:20px; padding:4px 11px 4px 5px; font-weight:900; font-size:12.5px; }
+  .chip.ok { background:#d8ebd0; color:var(--green); }
+  .chip.no { background:#f3d3cf; color:var(--red); }
+  .chip.wait { background:#f6e6bd; color:#7a5a12; }
+  .seal { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:#3a2a08; font-family:"PGM Display"; font-size:13px; background:var(--gold); box-shadow:0 3px 0 var(--gold2), inset 0 0 0 4px rgba(255,255,255,.4); }
+  .pts { font-family:"PGM Display"; font-size:15px; background:var(--ink); color:var(--gold); border-radius:8px; padding:2px 8px; }
+
+  /* B1 bilet */
+  .ticket { display:grid; grid-template-columns:1fr 60px 1fr; gap:10px; align-items:stretch; }
+  .tslot { background:var(--paper); border-radius:14px; padding:16px; box-shadow:0 5px 0 #d2c19a; display:flex; flex-direction:column; gap:8px; align-items:center; text-align:center; }
+  .tslot .kick { font-weight:900; font-size:11px; letter-spacing:2px; color:var(--muted); }
+  .tslot h4 { margin:0; font-size:22px; }
+  .tslot.empty { border:3px dashed #c9bb98; background:transparent; box-shadow:none; justify-content:center; color:var(--muted); font-weight:900; }
+  .plus { display:grid; place-items:center; font-family:"PGM Display"; font-size:40px; color:var(--teal2); }
+  .offers { margin-top:14px; display:grid; gap:8px; }
+  .orow { display:grid; grid-template-columns:28px 1fr 110px 120px 110px; gap:10px; align-items:center; background:var(--paper); border-radius:12px; padding:8px 12px; box-shadow:0 3px 0 #d8c9a6; font-weight:900; font-size:14px; }
+  .orow .m { color:var(--muted); font-size:12px; font-weight:800; }
+  .orow.pick { outline:3px solid var(--gold); }
+
+  /* B2 pazarlık */
+  .deal { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+  .dcard { background:var(--paper); border-radius:6px; padding:14px; box-shadow:0 2px 0 #d7cbb0, 0 10px 16px rgba(0,0,0,.14); position:relative; display:flex; flex-direction:column; gap:7px; transform:rotate(-.6deg); }
+  .dcard:nth-child(2) { transform:rotate(.5deg); } .dcard:nth-child(3) { transform:rotate(-.2deg); }
+  .dcard:after { content:""; position:absolute; inset:7px; border:1.5px solid rgba(80,60,30,.22); border-radius:3px; pointer-events:none; }
+  .dcard .kick { text-align:center; font-weight:900; letter-spacing:3px; font-size:10.5px; color:var(--muted); }
+  .dcard h4 { margin:0; text-align:center; font-size:19px; }
+  .line { display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:13px; border-top:1px dashed rgba(80,60,30,.25); padding-top:6px; }
+  .stamp { position:absolute; right:12px; bottom:14px; font-family:"PGM Display"; font-size:17px; border:3px solid currentColor; border-radius:8px; padding:2px 9px; transform:rotate(-10deg); background:rgba(251,246,234,.85); }
+  .stamp.ok { color:var(--green); } .stamp.no { color:var(--red); } .stamp.wait { color:var(--gold2); }
+  .rule { margin-top:14px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .rule div { background:var(--slot); border-radius:10px; padding:9px 11px; font-size:12.5px; font-weight:800; color:#4a4236; line-height:1.4; }
+  .rule b { display:block; font-family:"PGM Display"; font-weight:400; font-size:15px; color:var(--teal2); margin-bottom:2px; }
+
+  /* B3 onay */
+  .cab { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+  .post { background:var(--paper); border-radius:12px; padding:10px; box-shadow:0 4px 0 #d2c19a; display:flex; flex-direction:column; gap:6px; align-items:center; text-align:center; min-height:132px; }
+  .post .nm { font-weight:900; font-size:12.5px; }
+  .post .bar { width:100%; height:10px; border-radius:6px; background:#e4d8bd; overflow:hidden; display:flex; }
+  .post .bar i { display:block; height:100%; }
+  .post .res { font-size:11.5px; font-weight:900; }
+  .post.rej { opacity:.65; outline:3px solid var(--red); }
+  .chamber { display:flex; gap:16px; align-items:center; margin-bottom:12px; background:var(--paper); border-radius:12px; padding:10px 14px; box-shadow:0 3px 0 #d8c9a6; }
+  .seatbar { flex:1; height:22px; border-radius:8px; overflow:hidden; display:flex; position:relative; }
+  .seatbar i { display:block; height:100%; }
+  .seatbar:after { content:""; position:absolute; left:50%; top:-4px; bottom:-4px; border-left:3px solid var(--ink); }
+  .lbl { font-weight:900; font-size:13px; }
+  .mini { font-size:12px; color:var(--muted); font-weight:800; }
+
+  .cmp { background:var(--paper); border-radius:14px; padding:14px; box-shadow:0 5px 0 #d2c19a; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; font-weight:800; }
+  th { text-align:left; font-family:"PGM Display"; font-weight:400; font-size:16px; color:var(--teal2); padding:6px 8px; }
+  td { padding:7px 8px; border-top:1px dashed rgba(80,60,30,.25); vertical-align:top; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Başkanlık sistemi: destek karşılıksız olmasın</h1>
+  <p>Şu an başkanlık seçiminde partiler bir adayı karşılıksız destekliyor. Başkan kazanınca kabineyi tek başına kuruyor, yardımcısını da kendisi seçiyor. Destek veren partinin elinde hiçbir şey kalmıyor. Aşağıdaki üç konseptin ortak fikri şu: <b>destek bir pazarlık</b>. Partiler oylarını bir karşılık için veriyor, başkan da sözünü tutmazsa bunun bir bedeli var.</p>
+</header>
+<div class="why">Puanlar parlamenter sistemle aynı kalıyor: başkanlık 3, yardımcılık 2, bakanlık 1, her seçimsiz turun başında veriliyor. Konseptler yalnız <b>kimin hangi makamı neden aldığını</b> değiştiriyor. İstersen ikisi birleştirilebilir; en altta karşılaştırma var.</div>
+
+<div class="wrap">
+
+<!-- B1 -->
+<section class="concept">
+  <div class="about">
+    <span class="code">B1</span>
+    <h2>Seçim bileti</h2>
+    <p>Her aday, seçim turunda bir partiyi <b>başkan yardımcısı adayı</b> olarak bilete çağırır. Çağrılan parti kabul ederse ikisi aynı biletten seçime girer.</p>
+    <ul>
+      <li>Yardımcı partinin tabanı adaya <b>tam</b> geçer (normal destekte yarısı geçiyor).</li>
+      <li>Bilet kazanırsa yardımcılık otomatik o partiye gider: tur başına 2 puan. Başkan bunu sonradan değiştiremez.</li>
+      <li>Başkan görevden düşerse (azil, parti dağılması) yardımcı parti başkan olur.</li>
+      <li>Bir parti tek bilete girebilir. Çağrı reddedilirse aday başka partiyi çağırabilir.</li>
+    </ul>
+    <div class="stat"><b>Karar</b><span>tek seçim: kimi bilete alacaksın</span><b>Basitlik</b><span>yüksek, tek yeni ekran</span><b>Kod</b><span>adaylık panelinde bilet satırı</span></div>
+  </div>
+  <div class="board">
+    <div class="title-row"><div class="seal">BŞK</div><div><h3>Başkanlık bileti</h3><div class="sub">2004 GENEL SEÇİMİ · ADAYLIK</div></div><div class="sp"></div><span class="chip wait"><span class="pawn" style="--c:var(--p2)"></span>MP yanıt bekliyor</span></div>
+    <div class="ticket">
+      <div class="tslot"><div class="kick">BAŞKAN ADAYI</div><span class="pawn lg" style="--c:var(--p1)"></span><h4>Cumhur Partisi</h4><div class="mini">taban %24,1</div><span class="pts">3 / tur</span></div>
+      <div class="plus">+</div>
+      <div class="tslot"><div class="kick">YARDIMCI ADAYI</div><span class="pawn lg" style="--c:var(--p2)"></span><h4>Millet Partisi</h4><div class="mini">taban %13,8 · tamamı adaya</div><span class="pts">2 / tur</span></div>
+    </div>
+    <div class="offers">
+      <div class="orow"><span class="pawn" style="--c:var(--p2)"></span><span>Millet Partisi <span class="m">· yakınlık %71</span></span><span class="m">taban %13,8</span><span class="chip wait">çağrıldı</span><span></span></div>
+      <div class="orow"><span class="pawn" style="--c:var(--p3)"></span><span>Yeşil Yol <span class="m">· yakınlık %44</span></span><span class="m">taban %9,2</span><span class="chip">serbest</span><button class="btn sm ghost">Bilete çağır</button></div>
+      <div class="orow"><span class="pawn" style="--c:var(--p4)"></span><span>Sol Parti <span class="m">· yakınlık %18</span></span><span class="m">taban %16,0</span><span class="chip no">başka bilette</span><span></span></div>
+    </div>
+    <div class="note">Kazanmak için yine oyların yarısından fazlası gerekir. Bilet dışındaki destekler bugünkü gibi yarım geçer.</div>
+  </div>
+</section>
+
+<!-- B2 -->
+<section class="concept">
+  <div class="about">
+    <span class="code">B2</span>
+    <h2>Destek sözleşmesi</h2>
+    <p>Aday, destek istediği partilere <b>yazılı teklif</b> gönderir: hangi bakanlıklar, yardımcılık, hangi yasa sözü. Parti imzalarsa desteği bağlanır. İmzalamazsa teklif boşa gider.</p>
+    <ul>
+      <li>Başkan seçilince imzalı sözleşmedeki makamlar kabineye <b>otomatik</b> yazılır. Kalan makamları başkan dağıtır.</li>
+      <li>Bir parti birden fazla teklif alabilir ama yalnız birini imzalar. Böylece adaylar arasında açık artırma olur.</li>
+      <li>Yasa sözü tutulmazsa (başkan o yasayı dönem içinde sunmazsa) ortak <b>sözleşmeyi bozabilir</b>: hükümetten çıkar ve başkan "verilen söz" kadar puan kaybeder.</li>
+      <li>Başkan bir ortağı görevden alırsa aynı ceza uygulanır.</li>
+    </ul>
+    <div class="stat"><b>Karar</b><span>teklif ver, teklif seç, sözü tut</span><b>Derinlik</b><span>en yüksek, gerçek pazarlık</span><b>Kod</b><span>teklif durumu + yeni panel + bot değerlendirmesi</span></div>
+  </div>
+  <div class="board">
+    <div class="title-row"><div class="seal">BŞK</div><div><h3>Destek teklifleri</h3><div class="sub">SANA GELEN TEKLİFLER · YEŞİL YOL</div></div><div class="sp"></div><span class="chip">seçime 1 tur</span></div>
+    <div class="deal">
+      <div class="dcard"><div class="kick">TEKLİF</div><h4>Cumhur Partisi</h4>
+        <div class="line"><span>Başkan yardımcılığı</span><span class="pts">2</span></div>
+        <div class="line"><span>Çevre Bakanlığı</span><span class="pts">1</span></div>
+        <div class="line"><span>Söz: Yeşil Enerji Yasası</span><span class="mini">1. yıl</span></div>
+        <div class="line"><span>Tur başına toplam</span><span class="pts">3</span></div>
+        <div class="foot"><button class="btn sm gold">İmzala</button></div>
+      </div>
+      <div class="dcard"><div class="kick">TEKLİF</div><h4>Sol Parti</h4>
+        <div class="line"><span>Tarım Bakanlığı</span><span class="pts">1</span></div>
+        <div class="line"><span>Eğitim Bakanlığı</span><span class="pts">1</span></div>
+        <div class="line"><span>Söz: Asgari Ücret Yasası</span><span class="mini">2. yıl</span></div>
+        <div class="line"><span>Tur başına toplam</span><span class="pts">2</span></div>
+        <div class="foot"><button class="btn sm ghost">İmzala</button></div>
+      </div>
+      <div class="dcard"><div class="kick">KENDİ ADAYIN</div><h4>Yeşil Yol</h4>
+        <div class="line"><span>Tabanın</span><span>%9,2</span></div>
+        <div class="line"><span>Kazanma şansı</span><span>düşük</span></div>
+        <div class="line"><span>Kaybedersen</span><span>0 puan</span></div>
+        <div class="line"><span>Kazanırsan</span><span class="pts">3+</span></div>
+        <div class="foot"><button class="btn sm ghost">Aday ol</button></div>
+        <span class="stamp wait">RİSKLİ</span>
+      </div>
+    </div>
+    <div class="rule">
+      <div><b>İmza</b>Tabanının tamamı o adaya gider. İmzasız destek bugünkü gibi yarım geçer.</div>
+      <div><b>Kazanırsa</b>Sözleşmedeki makamlar kabineye kilitlenir. Başkan bunlara dokunamaz.</div>
+      <div><b>Söz bozulursa</b>Ortak çıkabilir; başkan, verdiği makamların tur puanı kadar kaybeder.</div>
+    </div>
+  </div>
+</section>
+
+<!-- B3 -->
+<section class="concept">
+  <div class="about">
+    <span class="code">B3</span>
+    <h2>Meclis onaylı kabine</h2>
+    <p>Başkan kabineyi önerir ama her bakan <b>meclis onayından</b> geçmek zorundadır. Mecliste çoğunluğu olmayan başkan, makamları diğer partilerle paylaşmadan kabinesini dolduramaz.</p>
+    <ul>
+      <li>Başkan her makama bir parti yazar. Meclis makam makam oylar.</li>
+      <li>Reddedilen makam boş kalır ve o tur kimseye puan vermez. Başkan bir sonraki turda yeniden önerebilir.</li>
+      <li>Yardımcılık da onaydan geçer. Otomatik değildir ama karşılıksız da verilemez.</li>
+      <li>Partiler oylarıyla pazarlık eder: "Bize Tarım'ı ver, Maliye'ye EVET diyelim."</li>
+    </ul>
+    <div class="stat"><b>Karar</b><span>başkan öneri yapar, meclis süzer</span><b>Gerçekçilik</b><span>yüksek (ABD senato onayı)</span><b>Kod</b><span>mevcut oylama akışı yeniden kullanılır</span></div>
+  </div>
+  <div class="board">
+    <div class="title-row"><div class="seal">BŞK</div><div><h3>Kabine onayı</h3><div class="sub">BAŞKAN: CUMHUR PARTİSİ · 500 SANDALYE</div></div><div class="sp"></div><span class="chip">3 / 5 onaylandı</span></div>
+    <div class="chamber"><span class="lbl">Meclis</span>
+      <div class="seatbar"><i style="width:31%;background:var(--p1)"></i><i style="width:17%;background:var(--p2)"></i><i style="width:12%;background:var(--p3)"></i><i style="width:24%;background:var(--p4)"></i><i style="width:16%;background:var(--p5)"></i></div>
+      <span class="mini">başkanın partisi %31: tek başına onaylatamaz</span></div>
+    <div class="cab">
+      <div class="post"><div class="nm">Başkan Yardımcısı</div><span class="pawn" style="--c:var(--p2)"></span><div class="bar"><i style="width:62%;background:var(--green)"></i><i style="width:38%;background:var(--red)"></i></div><div class="res" style="color:var(--green)">ONAY 310–190</div></div>
+      <div class="post"><div class="nm">Maliye</div><span class="pawn" style="--c:var(--p1)"></span><div class="bar"><i style="width:60%;background:var(--green)"></i><i style="width:40%;background:var(--red)"></i></div><div class="res" style="color:var(--green)">ONAY 300–200</div></div>
+      <div class="post rej"><div class="nm">İçişleri</div><span class="pawn" style="--c:var(--p1)"></span><div class="bar"><i style="width:43%;background:var(--green)"></i><i style="width:57%;background:var(--red)"></i></div><div class="res" style="color:var(--red)">RET 215–285</div></div>
+      <div class="post"><div class="nm">Tarım</div><span class="pawn" style="--c:var(--p3)"></span><div class="bar"><i style="width:60%;background:var(--green)"></i><i style="width:40%;background:var(--red)"></i></div><div class="res" style="color:var(--green)">ONAY 300–200</div></div>
+      <div class="post"><div class="nm">Eğitim</div><span class="pawn" style="--c:var(--p1)"></span><div class="bar"><i style="width:31%;background:var(--green)"></i><i style="width:0;background:var(--red)"></i></div><div class="res" style="color:var(--muted)">OYLANIYOR</div></div>
+    </div>
+    <div class="note">İçişleri reddedildi: bu tur kimse puan almaz. Başkan gelecek tur başka bir partiyi önerebilir.</div>
+  </div>
+</section>
+
+<!-- karşılaştırma -->
+<section class="concept">
+  <div class="about"><span class="code">ÖZET</span><h2>Karşılaştırma</h2><p>B1 en sade olanı. B2 en çok pazarlık getireni. B3 seçimden sonraki dönemi canlandırıyor. Benim önerim <b>B1 + B2</b>: bilet yardımcılığı belirlesin, sözleşme bakanlıkları.</p></div>
+  <div class="cmp"><table>
+    <tr><th></th><th>B1 Bilet</th><th>B2 Sözleşme</th><th>B3 Meclis onayı</th></tr>
+    <tr><td>Destekçi ne kazanır?</td><td>Garanti yardımcılık (2/tur)</td><td>Pazarlıkla belirlenen makamlar ve yasa sözü</td><td>Onay oyuyla koparılan makamlar</td></tr>
+    <tr><td>Pazarlık ne zaman?</td><td>Seçimden önce</td><td>Seçimden önce</td><td>Seçimden sonra, her kabine kurulurken</td></tr>
+    <tr><td>Başkanın serbestliği</td><td>Yardımcı sabit, kalan serbest</td><td>Sözleşmeli makamlar kilitli</td><td>Her makam meclise bağlı</td></tr>
+    <tr><td>Söz tutmazsa</td><td>Söz yok, kural otomatik</td><td>Ortak çıkar, başkan puan kaybeder</td><td>Makam boş kalır</td></tr>
+    <tr><td>Bot zekâsı</td><td>Kolay: en yakın büyük parti</td><td>Orta: teklifleri puanla karşılaştır</td><td>Kolay: yakınlık + makam payı</td></tr>
+    <tr><td>İş yükü</td><td>Küçük</td><td>Büyük</td><td>Orta</td></tr>
+  </table></div>
+</section>
+
+</div>
+</body>
+</html>

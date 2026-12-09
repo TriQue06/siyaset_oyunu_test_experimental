@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ters Parti İkonları</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --felt:#1d5c3f; --felt2:#164a32; --card:#fffaf0; --slot:#eadfc4; --lip:#c9b689;
+  --ink:#2d2a26; --muted:#7a7166; --teal:#1f6e70; --gold:#f2b632;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,var(--felt),var(--felt2) 70%);color:var(--ink);
+  font:700 15px/1.4 Nunito,system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 60px}
+h1{font:400 40px/1.05 "Lilita One",sans-serif;color:#fff;margin:0 0 6px;letter-spacing:.5px}
+.lead{color:#d9eadf;margin:0 0 20px;max-width:780px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;background:var(--card);border-radius:16px;
+  padding:12px 16px;box-shadow:0 4px 0 var(--lip),0 10px 24px rgba(0,0,0,.25);margin-bottom:22px}
+.bar label{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--muted);font-size:13px;letter-spacing:.5px;text-transform:uppercase}
+.bar input[type=range]{accent-color:var(--teal);width:160px}
+.seg{display:flex;gap:6px}
+.seg button{font:400 15px "Lilita One",sans-serif;border:0;border-radius:10px;padding:7px 14px;cursor:pointer;
+  background:var(--slot);color:#5f6b6b;box-shadow:0 3px 0 var(--lip)}
+.seg button.on{background:var(--gold);color:#4a3200;box-shadow:0 3px 0 #b8861b}
+.val{font:400 16px "Lilita One";color:var(--teal);min-width:28px}
+.strip{background:var(--card);border-radius:16px;padding:14px 16px 18px;box-shadow:0 4px 0 var(--lip);margin-bottom:22px}
+.strip h2,.grid-title{font:400 20px "Lilita One";color:var(--teal);margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px}
+.cell{background:var(--card);border-radius:16px;padding:12px 10px 10px;box-shadow:0 4px 0 var(--lip);text-align:center}
+.pair{display:flex;justify-content:center;align-items:center;gap:8px}
+.arrow{color:var(--muted);font:400 18px "Lilita One"}
+.tag{font-size:12px;color:var(--muted);margin-top:6px;letter-spacing:.5px}
+.puck{position:relative;border-radius:50%;flex:none}
+.puck .disc{position:absolute;inset:0;border-radius:50%;
+  box-shadow:inset 0 calc(var(--s)*-.087) 0 rgba(0,0,0,.22),0 calc(var(--s)*.087) 0 var(--lipc),0 calc(var(--s)*.13) calc(var(--s)*.09) rgba(0,0,0,.25)}
+.puck canvas{position:absolute;left:22%;top:19%;width:56%;height:56%}
+.plain{background:transparent}
+.flat .puck .disc{box-shadow:none;background:#2d2a26 !important}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:22px}
+.big .cell{padding:18px}
+.big .tag{margin-top:16px}
+.grid .tag{margin-top:10px}
+.note{color:#d9eadf;font-size:13px;margin-top:18px}
+@media (max-width:600px){h1{font-size:30px}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Parti ikonları · dolu stil</h1>
+  <p class="lead">İçi boş çizgi ikonlar dolu stile geçer: büyük iç boşluklar dolar, içlerindeki ayrıntılar (göz, çizgi, nokta) boşluk olarak kalır. Ekstra kontur yok. Solda bugünkü ikon, sağda yeni hâli; oyundaki pul görünümüyle.</p>
+  <div class="bar">
+    <label>Doldurma eşiği <input id="w" type="range" min="1" max="30" step="1" value="6"><span class="val" id="wv">6</span><span style="text-transform:none;font-weight:700">% (bundan büyük boşluk dolar)</span></label>
+    <label>İç ayrıntılar <span class="seg" id="det"><button class="on" data-v="on">Korunsun</button><button data-v="off">Dolsun</button></span></label>
+    <label>Zemin <span class="seg" id="bg"><button class="on" data-v="puck">Pul</button><button data-v="flat">Koyu</button></span></label>
+    <label>Göster <span class="seg" id="mode"><button class="on" data-v="both">İkisi</button><button data-v="new">Yalnız yeni</button></span></label>
+  </div>
+  <div class="strip"><h2>Oyundaki boyda (parti listesi, 34 px)</h2><div class="row" id="small"></div></div>
+  <div class="big" id="big"></div>
+  <div class="grid-title" style="color:#fff">Tüm ikonlar</div>
+  <div class="grid" id="grid"></div>
+  <p class="note">Dönüşüm: ikonun dolu ve boş bölgeleri içten dışa sıralanır. Alanı eşiğin üstündeki her iç boşluk çevresiyle birleşip dolar; onun içinde kalan çizim parçaları boşluğa, onların içindeki delikler yine dolguya döner. Eşiğin altındaki küçük delikler olduğu gibi boş kalır. Eşik kaydırıcısıyla hangi boşlukların dolacağını değiştirebilirsin.</p>
+</div>
+<script>
+const ICONS = ["M480-28 346-160H160v-186L28-480l132-134v-186h186l134-132 134 132h186v186l132 134-132 134v186H614L480-28Zm141.5-310.5Q680-397 680-480t-58.5-141.5Q563-680 480-680t-141.5 58.5Q280-563 280-480t58.5 141.5Q397-280 480-280t141.5-58.5ZM395-395q-35-35-35-85t35-85q35-35 85-35t85 35q35 35 35 85t-35 85q-35 35-85 35t-85-35Zm85 255 100-100h140v-140l100-100-100-100v-140H580L480-820 380-720H240v140L140-480l100 100v140h140l100 100Zm0-340Z", "M216-176q-45-45-70.5-104T120-402q0-63 24-124.5T222-642q35-35 86.5-60t122-39.5Q501-756 591.5-759t202.5 7q8 106 5 195t-16.5 160.5q-13.5 71.5-38 125T684-182q-53 53-112.5 77.5T450-80q-65 0-127-25.5T216-176Zm112-16q29 17 59.5 24.5T450-160q46 0 91-18.5t86-59.5q18-18 36.5-50.5t32-85Q709-426 716-500.5t2-177.5q-49-2-110.5-1.5T485-670q-61 9-116 29t-90 55q-45 45-62 89t-17 85q0 59 22.5 103.5T262-246q42-80 111-153.5T534-520q-72 63-125.5 142.5T328-192Zm0 0Zm0 0Z", "M480-80q-26 0-47-12.5T400-126q-33 0-56.5-23.5T320-206v-142q-59-39-94.5-103T190-590q0-121 84.5-205.5T480-880q121 0 205.5 84.5T770-590q0 77-35.5 140T640-348v142q0 33-23.5 56.5T560-126q-12 21-33 33.5T480-80Zm-80-126h160v-36H400v36Zm0-76h160v-38H400v38Zm-8-118h58v-108l-88-88 42-42 76 76 76-76 42 42-88 88v108h58q54-26 88-76.5T690-590q0-88-61-149t-149-61q-88 0-149 61t-61 149q0 63 34 113.5t88 76.5Zm88-162Zm0-38Z", "M280-80v-160H0l154-240H80l280-400 120 172 120-172 280 400h-74l154 240H680v160H520v-160h-80v160H280Zm389-240h145L659-560h67L600-740l-71 101 111 159h-74l103 160Zm-523 0h428L419-560h67L360-740 234-560h67L146-320Zm0 0h155-67 252-67 155-428Zm523 0H566h74-111 197-67 155-145Zm-149 80h160-160Zm201 0Z", "m390-80-68-120H190l-90-160 68-120-68-120 90-160h132l68-120h180l68 120h132l90 160-68 120 68 120-90 160H638L570-80H390Zm248-440h86l44-80-44-80h-86l-45 80 45 80ZM438-400h84l45-80-45-80h-84l-45 80 45 80Zm0-240h84l46-81-45-79h-86l-45 79 46 81ZM237-520h85l45-80-45-80h-85l-45 80 45 80Zm0 240h85l45-80-45-80h-86l-44 80 45 80Zm200 120h86l45-79-46-81h-84l-46 81 45 79Zm201-120h85l45-80-45-80h-85l-45 80 45 80Z", "M600-640 480-760l120-120 120 120-120 120Zm200 120-80-80 80-80 80 80-80 80ZM483-80q-84 0-157.5-32t-128-86.5Q143-253 111-326.5T79-484q0-146 93-257.5T409-880q-18 99 11 193.5T520-521q71 71 165.5 100T879-410q-26 144-138 237T483-80Zm0-80q88 0 163-44t118-121q-86-8-163-43.5T463-465q-61-61-97-138t-43-163q-77 43-120.5 118.5T159-484q0 135 94.5 229.5T483-160Zm-20-305Z", "M121-121q-41-41-41-99t41-99q41-41 99-41 18 0 35 4.5t32 12.5l153-153v-110q-44-13-72-49.5T340-740q0-58 41-99t99-41q58 0 99 41t41 99q0 48-28 84.5T520-606v110l154 153q15-8 31.5-12.5T740-360q58 0 99 41t41 99q0 58-41 99t-99 41q-58 0-99-41t-41-99q0-18 4.5-35t12.5-32L480-424 343-287q8 15 12.5 32t4.5 35q0 58-41 99t-99 41q-58 0-99-41Zm661.5-56.5Q800-195 800-220t-17.5-42.5Q765-280 740-280t-42.5 17.5Q680-245 680-220t17.5 42.5Q715-160 740-160t42.5-17.5Zm-260-520Q540-715 540-740t-17.5-42.5Q505-800 480-800t-42.5 17.5Q420-765 420-740t17.5 42.5Q455-680 480-680t42.5-17.5Zm-260 520Q280-195 280-220t-17.5-42.5Q245-280 220-280t-42.5 17.5Q160-245 160-220t17.5 42.5Q195-160 220-160t42.5-17.5Z", "M484.5-553.5Q499-568 499-589t-14.5-35.5Q470-639 449-639t-35.5 14.5Q399-610 399-589t14.5 35.5Q428-539 449-539t35.5-14.5ZM822-80q-42 0-113-35t-152-95q-19 5-38.5 7.5T479-200q-117 0-198-81t-81-198q0-20 3-40t8-39q-59-81-94.5-151.5T81-822q0-27 15-42.5t41-15.5q26 0 67.5 18T319-801q-21 11-39 23t-35 26q-19-11-37-19t-38-17q18 38 38.5 74t43.5 71q38-54 97-85t130-31q117 0 198.5 81.5T759-479q0 71-31.5 130T642-252q35 23 71.5 44t74.5 38q-8-19-16.5-37T752-244q15-17 27-36t22-39q46 78 62.5 116.5T880-138q0 29-16 43.5T822-80ZM577.5-370.5Q589-382 589-399t-11.5-28.5Q566-439 549-439t-28.5 11.5Q509-416 509-399t11.5 28.5Q532-359 549-359t28.5-11.5Zm43-137Q629-516 629-529t-8.5-21.5Q612-559 599-559t-21.5 8.5Q569-542 569-529t8.5 21.5Q586-499 599-499t21.5-8.5ZM468-281q-51-44-98-91t-90-98q2 38 17 71.5t41 59.5q26 26 59 41t71 17Zm103-21q48-25 78-72.5T679-480q0-83-58.5-141T479-679q-58 0-105 30t-72 78q57 76 125 144t144 125Zm-197-73Zm117-116Z", "M440-120v-319q-64 0-123-24.5T213-533q-45-45-69-104t-24-123v-80h80q63 0 122 24.5T426-746q31 31 51.5 68t31.5 79q5-7 11-13.5t13-13.5q45-45 104-69.5T760-720h80v80q0 64-24.5 123T746-413q-45 45-103.5 69T520-320v200h-80Zm0-400q0-48-18.5-91.5T369-689q-34-34-77.5-52.5T200-760q0 48 18 92t52 78q34 34 78 52t92 18Zm80 120q48 0 91.5-18t77.5-52q34-34 52.5-78t18.5-92q-48 0-92 18.5T590-569q-34 34-52 77.5T520-400Zm0 0Zm-80-120Z", "m334-80-74-30 58-141q-106-28-172-114T80-560v-160q0-66 47-113t113-47q22 0 42 7.5t40 15.5l238 97-160 60v60l440 280 40 200h-80l-40-80H560v160h-80v-160h-80L334-80Zm66-240h353l-63-40H400q-66 0-113-47t-47-113h80q0 33 23.5 56.5T400-440h165L320-596v-124q0-33-23.5-56.5T240-800q-33 0-56.5 23.5T160-720v160q0 100 70 170t170 70ZM211.5-691.5Q200-703 200-720t11.5-28.5Q223-760 240-760t28.5 11.5Q280-737 280-720t-11.5 28.5Q257-680 240-680t-28.5-11.5ZM400-360Z", "m226-559 78 33q14-28 29-54t33-52l-56-11-84 84Zm142 83 114 113q42-16 90-49t90-75q70-70 109.5-155.5T806-800q-72-5-158 34.5T492-656q-42 42-75 90t-49 90Zm155-121.5q0-33.5 23-56.5t57-23q34 0 57 23t23 56.5q0 33.5-23 56.5t-57 23q-34 0-57-23t-23-56.5ZM565-220l84-84-11-56q-26 18-52 32.5T532-299l33 79Zm313-653q19 121-23.5 235.5T708-419l20 99q4 20-2 39t-20 33L538-80l-84-197-171-171-197-84 167-168q14-14 33.5-20t39.5-2l99 20q104-104 218-147t235-24ZM157-321q35-35 85.5-35.5T328-322q35 35 34.5 85.5T327-151q-25 25-83.5 43T82-76q14-103 32-161.5t43-83.5Zm57 56q-10 10-20 36.5T180-175q27-4 53.5-13.5T270-208q12-12 13-29t-11-29q-12-12-29-11.5T214-265Z", "M440-80v-73l-64 54-52-61 116-98v-152l-132 76-27 149-79-14 15-83-64 37-40-69 64-37-79-29 27-75 143 51 132-76-132-76-143 52-27-76 79-28-64-37 40-69 64 37-15-83 79-14 27 149 132 76v-152l-116-98 52-61 64 54v-74h80v74l64-54 52 61-116 98v152l131-76 27-149 79 14-15 83 64-37 40 69-64 37 79 28-27 76-143-52-131 76 131 76 143-51 27 75-79 29 64 37-40 69-64-37 15 83-79 14-27-149-131-76v152l116 98-52 61-64-54v73h-80Z", "M440-760v-160h80v160h-80Zm266 110-55-55 112-115 56 57-113 113Zm54 210v-80h160v80H760ZM440-40v-160h80v160h-80ZM254-652 140-763l57-56 113 113-56 54Zm508 512L651-255l54-54 114 110-57 59ZM40-440v-80h160v80H40Zm157 300-56-57 112-112 29 27 29 28-114 114Zm113-170q-70-70-70-170t70-170q70-70 170-70t170 70q70 70 70 170t-70 170q-70 70-170 70t-170-70Zm283-57q47-47 47-113t-47-113q-47-47-113-47t-113 47q-47 47-47 113t47 113q47 47 113 47t113-47ZM480-480Z", "M40-840h880L480-80 40-840Zm139 80 69 120h464l69-120H179Zm116 200 69 120h232l69-120H295Zm116 200 69 120 69-120H411Z", "M491-200q12-1 20.5-9.5T520-230q0-14-9-22.5t-23-7.5q-41 3-87-22.5T343-375q-2-11-10.5-18t-19.5-7q-14 0-23 10.5t-6 24.5q17 91 80 130t127 35Zm-239.5 26Q160-268 160-408q0-100 79.5-217.5T480-880q161 137 240.5 254.5T800-408q0 140-91.5 234T480-80q-137 0-228.5-94ZM652-230.5Q720-301 720-408q0-73-60.5-165T480-774Q361-665 300.5-573T240-408q0 107 68 177.5T480-160q104 0 172-70.5ZM480-480Z", "m480-281 59-59h81v-81l59-59-59-59v-81h-81l-59-59-59 59h-81v81l-59 59 59 59v81h81l59 59Zm0 253L346-160H160v-186L28-480l132-134v-186h186l134-132 134 132h186v186l132 134-132 134v186H614L480-28Zm0-112 100-100h140v-140l100-100-100-100v-140H580L480-820 380-720H240v140L140-480l100 100v140h140l100 100Zm0-340Z", "M200-40v-40q0-139 58-225.5T418-480q-102-88-160-174.5T200-880v-40h80v40q0 11 .5 20.5T282-840h396q1-10 1.5-19.5t.5-20.5v-40h80v40q0 139-58 225.5T542-480q102 88 160 174.5T760-80v40h-80v-40q0-11-.5-20.5T678-120H282q-1 10-1.5 19.5T280-80v40h-80Zm138-640h284q13-19 22.5-38t17.5-42H298q8 22 17.5 41.5T338-680Zm142 148q20-17 39-34t36-34H405q17 17 36 34t39 34Zm-75 172h150q-17-17-36-34t-39-34q-20 17-39 34t-36 34ZM298-200h364q-8-22-17.5-41.5T622-280H338q-13 19-22.5 38T298-200Z", "M240-400q0 52 21 98.5t60 81.5q-1-5-1-9v-9q0-32 12-60t35-51l113-111 113 111q23 23 35 51t12 60v9q0 4-1 9 39-35 60-81.5t21-98.5q0-50-18.5-94.5T648-574q-20 13-42 19.5t-45 6.5q-62 0-107.5-41T401-690q-39 33-69 68.5t-50.5 72Q261-513 250.5-475T240-400Zm240 52-57 56q-11 11-17 25t-6 29q0 32 23.5 55t56.5 23q33 0 56.5-23t23.5-55q0-16-6-29.5T537-292l-57-56Zm0-492v132q0 34 23.5 57t57.5 23q18 0 33.5-7.5T622-658l18-22q74 42 117 117t43 163q0 134-93 227T480-80q-134 0-227-93t-93-227q0-129 86.5-245T480-840Z", "m422-232 207-248H469l29-227-185 267h139l-30 208ZM320-80l40-280H160l360-520h80l-40 320h240L400-80h-80Zm151-390Z", "M472-159q-33 0-56.5-24T392-240q0-33 23.5-56.5T472-320l24-23q8-8 18.5-12.5T536-360q23 0 39.5 17t16.5 40v17q0 20 13 33t33 13q15 0 27-9t17-23l12-33q9-24 29-39.5t46-15.5q11-28 17.5-58t6.5-62q0-89-44.5-162.5T632-758v38q0 33-23.5 56.5T552-640h-40v80q0 17-11.5 28.5T472-520h-40v68q0 22-15 37t-37 15q-14 0-25.5-6T336-423l-64-97h-40v40q0 31-21 53t-50 26q26 104 112.5 173T472-159Zm80-241q-17 0-28.5-11.5T512-440q0-17 11.5-28.5T552-480h40q17 0 28.5 11.5T632-440q0 17-11.5 28.5T592-400h-40Zm93-120q-20 0-31.5-15.5T608-570l15-44q4-12 14-19t22-7q20 0 31.5 15.5T696-590l-15 44q-4 12-14 19t-22 7ZM472-80q-83 0-156-31.5T189-197q-54-54-85.5-127T72-480q0-83 31.5-156T189-763q54-54 127-85.5T472-880q83 0 156 31.5T755-763q54 54 85.5 127T872-480q0 83-31.5 156T755-197q-54 54-127 85.5T472-80Z", "M123-440q-1-10-1.5-20t-.5-20q0-75 28-140.5t77-114q49-48.5 114-77T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 10-.5 20t-1.5 20h-81q2-10 2.5-20t.5-20q0-10-.5-20t-2.5-20H639q1 10 1 20v40q0 10-1 20h-79v-33q0-12-.5-24t-1.5-23H403q-1 11-1.5 23t-.5 24v33h-79q-1-10-1-20v-40q0-10 1-20H204q-2 10-2.5 20t-.5 20q0 10 .5 20t2.5 20h-81Zm105-160h103q8-43 20-77.5t26-62.5q-48 18-87 54.5T228-600Zm186 0h132q-10-43-25-84t-41-76q-26 35-41.5 76T414-600Zm216 0h103q-23-49-62.5-85.5T583-740q14 30 26.5 63.5T630-600ZM440-120v-40q0-50-35-85t-85-35H80v-80h240q48 0 89.5 21t70.5 59q29-38 70.5-59t89.5-21h240v80H640q-50 0-85 35t-35 85v40h-80Z", "M155-75q-35-35-35-85t35-85q35-35 85-35 14 0 26 3t23 8l57-71q-28-31-39-70t-5-78l-81-27q-17 25-43 40t-58 15q-50 0-85-35T0-580q0-50 35-85t85-35q50 0 85 35t35 85v8l81 28q20-36 53.5-61t75.5-32v-87q-39-11-64.5-42.5T360-840q0-50 35-85t85-35q50 0 85 35t35 85q0 42-26 73.5T510-724v87q42 7 75.5 32t53.5 61l81-28v-8q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35q-32 0-58.5-15T739-515l-81 27q6 39-5 77.5T614-340l57 70q11-5 23-7.5t26-2.5q50 0 85 35t35 85q0 50-35 85t-85 35q-50 0-85-35t-35-85q0-20 6.5-38.5T624-232l-57-71q-41 23-87.5 23T392-303l-56 71q11 15 17.5 33.5T360-160q0 50-35 85t-85 35q-50 0-85-35Zm-35-465q17 0 28.5-11.5T160-580q0-17-11.5-28.5T120-620q-17 0-28.5 11.5T80-580q0 17 11.5 28.5T120-540Zm148.5 408.5Q280-143 280-160t-11.5-28.5Q257-200 240-200t-28.5 11.5Q200-177 200-160t11.5 28.5Q223-120 240-120t28.5-11.5Zm240-680Q520-823 520-840t-11.5-28.5Q497-880 480-880t-28.5 11.5Q440-857 440-840t11.5 28.5Q463-800 480-800t28.5-11.5ZM480-360q42 0 71-29t29-71q0-42-29-71t-71-29q-42 0-71 29t-29 71q0 42 29 71t71 29Zm268.5 228.5Q760-143 760-160t-11.5-28.5Q737-200 720-200t-28.5 11.5Q680-177 680-160t11.5 28.5Q703-120 720-120t28.5-11.5Zm120-420Q880-563 880-580t-11.5-28.5Q857-620 840-620t-28.5 11.5Q800-597 800-580t11.5 28.5Q823-540 840-540t28.5-11.5ZM480-840ZM120-580Zm360 120Zm360-120ZM240-160Zm480 0Z", "M480-80q-134 0-227-93t-93-227v-200q0-122 96-201t224-79q128 0 224 79t96 201v520H480Zm0-80h80q-19-25-29.5-55.5T520-280v-42q-10 1-20 1.5t-20 .5q-67 0-129.5-23.5T240-415v15q0 100 70 170t170 70Zm120-120q0 50 35 85t85 35v-255q-26 26-56 44.5T600-340v60ZM440-560q0-66-45-111t-109-48q-22 24-34 54t-12 65q0 89 72.5 144.5T480-400q95 0 167.5-55.5T720-600q0-35-12-65.5T674-720q-64 2-109 48t-45 112h-80Zm-128.5-11.5Q300-583 300-600t11.5-28.5Q323-640 340-640t28.5 11.5Q380-617 380-600t-11.5 28.5Q357-560 340-560t-28.5-11.5Zm280 0Q580-583 580-600t11.5-28.5Q603-640 620-640t28.5 11.5Q660-617 660-600t-11.5 28.5Q637-560 620-560t-28.5-11.5ZM370-778q34 14 62 37t48 52q20-29 47.5-52t61.5-37q-25-11-52.5-16.5T480-800q-29 0-56.5 5.5T370-778Zm430 618H520h280Zm-320 0q-100 0-170-70t-70-170q0 100 70 170t170 70h80-80Zm120-120q0 50 35 85t85 35q-50 0-85-35t-35-85ZM480-689Z", "M240-80v-170q-39-17-68.5-45.5t-50-64.5q-20.5-36-31-77T80-520q0-158 112-259t288-101q176 0 288 101t112 259q0 42-10.5 83t-31 77q-20.5 36-50 64.5T720-250v170H240Zm80-80h40v-80h80v80h80v-80h80v80h40v-142q38-9 67.5-30t50-50q20.5-29 31.5-64t11-74q0-125-88.5-202.5T480-800q-143 0-231.5 77.5T160-520q0 39 11 74t31.5 64q20.5 29 50.5 50t67 30v142Zm100-200h120l-60-120-60 120Zm-80-80q33 0 56.5-23.5T420-520q0-33-23.5-56.5T340-600q-33 0-56.5 23.5T260-520q0 33 23.5 56.5T340-440Zm280 0q33 0 56.5-23.5T700-520q0-33-23.5-56.5T620-600q-33 0-56.5 23.5T540-520q0 33 23.5 56.5T620-440ZM480-160Z", "M120-160q0-56 24.5-106t69.5-84q-44-28-69-73t-25-97q0-116 81.5-198T400-800q66 0 125.5 30.5T625-685q22-35 57.5-55t76.5-20q63 0 112 33t49 90q0 47-33 80t-80 33h-7v164q0 84-58.5 142T600-160H120Zm200-240q50 0 85-38.5t35-81.5q0-24-11-32t-25-8q-20 0-32 11.5T360-520h-80q0-50 35-85t86-35q49 0 84 33t35 87q0 29-11 61.5T478-400h62q25 0 42.5-17t17.5-43v-60q0-83-58.5-141.5T400-720q-84 0-142 58.5T200-520q0 51 34.5 85.5T320-400Zm-99 160h379q50 0 85-34.5t35-85.5v-164q0-35 21-57.5t56-22.5h13q14 0 22-9.5t8-23.5q0-11-7-19t-18-12q-14-5-28-8.5t-28-3.5q-33 0-56 23.5T680-600v140q0 59-41 99.5T540-320H360q-44 0-80.5 21.5T221-240Zm494-6Z", "m354-287 126-76 126 77-33-144 111-96-146-13-58-136-58 135-146 13 111 97-33 143ZM233-120l65-281L80-590l288-25 112-265 112 265 288 25-218 189 65 281-247-149-247 149Zm247-350Z", "M838-393q5-23 0-46t-15-45q-17 16-30 35.5T775-406q-5 23 .5 45.5T790-316q17-16 30-35t18-42ZM207-626q19 19 43.5 25t47.5-2l-19-19q-18-18-43-24.5t-48 1.5l19 19Zm73-180-79 78q36-3 71.5 9t63.5 40l19 19q8-23 3-48t-25-44l-53-54ZM823-80 357-544q-49 30-107 23.5T150-569L40-680l240-239 110 110q43 43 48.5 101T414-601l289 289q-8-26-10-54t3-56q6-30 20.5-56t34-48.5q19.5-22.5 44.5-41t52-32.5q39 48 60 105t9 117q-11 51-42.5 91T797-218l82 82-56 56ZM310-650Zm334 166-56-57 212-212v-47h-47L541-588l-57-56 236-236h160v160L644-484ZM142-92l-50-50q-12-12-12-28t12-28l116-117-88-88 28-28q23-23 57-23t57 23l4 5 48-48 57 56-48 48 47 47 48-48 56 57-48 48 5 4q23 23 23 57t-23 57l-28 28-88-88L198-92q-12 12-28 12t-28-12Z", "M324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM707-253q93-93 93-227t-93-227q-93-93-227-93t-227 93q-93 93-93 227t93 227q93 93 227 93t227-93Zm-397-57q-70-70-70-170t70-170q70-70 170-70t170 70q70 70 70 170t-70 170q-70 70-170 70t-170-70Zm283-57q47-47 47-113t-47-113q-47-47-113-47t-113 47q-47 47-47 113t47 113q47 47 113 47t113-47Zm-169.5-56.5Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5Z", "M80-120v-80q38 0 68-14.5t65-40.5q30 25 65.5 39.5T347-201q33 0 69-14t65-40q32 28 66 41t68 13q33 0 64.5-13t69.5-41q39 30 69 42.5t62 12.5v80q-35 0-67.5-9.5T749-157q-32 20-66.5 28.5T615-120q-33 0-67.5-8.5T481-157q-29 19-64 28t-70 9q-34 0-68-9t-66-28q-31 18-64.5 27.5T80-120Zm0-180v-80q0-97 37.5-181T220-707q65-62 152.5-97.5T560-840q33 0 65.5 3.5T684-827q-21 32-32.5 67.5T640-693q0 55 39 94t94 39h107v80H773q-89 0-151-62t-62-151q0-14 2-29.5t6-30.5q-74 18-121 76.5T400-540q0 36 11.5 68.5T444-410q8-5 17-11.5t19-13.5q29 26 67 40t68 14q30 0 67-14.5t67-39.5q32 24 63.5 39.5T880-380v80q-35 0-67.5-9.5T749-337q-32 20-65 28.5t-69 8.5q-36 0-72-10t-62-27q-31 19-65 27.5t-69 9.5q-35 1-69-9t-65-28q-31 18-64.5 27.5T80-300Zm265-81h10q5 0 10-1-22-35-33.5-75T320-540q0-81 37-146.5T460-794v44q-62 16-114.5 48.5t-92 78.5Q214-577 190-520.5T161-400q15-9 26-16t26-19q37 27 67 40.5t65 13.5Zm-75-168Z", "m138-80-57-57 97-97q-29-29-43.5-66T120-377q0-41 15-77t43-64l57-56 28 28q5-32 19-61t37-52l57-56 28 28q5-32 19.5-61t37.5-52l114-113 56 56-56 57q23 23 37 52t19 61l193-193 56 57-192 193q32 5 61 19t52 37l56-57 57 57-112 113q-23 24-53 38.5T687-403l28 27-56 56q-23 23-52.5 37.5T545-263l29 28-57 57q-29 29-65.5 43.5T375-120q-34 0-68.5-14.5T236-179l-98 99Zm97-212q17-17 26-38.5t9-45.5q0-23-9-45.5T235-461q-17 17-26.5 39.5T199-376q0 24 9.5 45.5T235-292Zm141 93q24-1 46-10t39-26q-17-17-39.5-26t-45.5-9q-23 0-45.5 9.5T291-234q17 17 39 26t46 9Zm0-234q17-17 26-39t9-45q0-24-9-46t-26-39q-17 17-26.5 39t-9.5 46q0 23 9.5 45t26.5 39Zm142 93q24 0 45.5-9.5T602-376q-17-17-38.5-26t-45.5-9q-24 0-46 9.5T433-375q17 17 39 26t46 9Zm0-234q17-17 25.5-39t8.5-46q0-23-8.5-45.5T518-744q-17 17-26.5 39.5T482-659q0 24 9.5 46t26.5 39Zm141 92q23 0 45.5-9.5T744-518q-18-17-40.5-26t-45.5-9q-23 1-45 10t-39 26q17 17 39.5 26.5T659-482Z", "m300-300 280-80 80-280-280 80-80 280Zm180-120q-25 0-42.5-17.5T420-480q0-25 17.5-42.5T480-540q25 0 42.5 17.5T540-480q0 25-17.5 42.5T480-420Zm0 340q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q133 0 226.5-93.5T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Zm0-320Z", "M80-160v-80h230q-22-85-83.5-146.5T80-470q20-5 39.5-7.5T160-480q134 0 227 93t93 227H80Zm480 0q0-42-9-83.5T525-323q42-71 114.5-114T800-480q21 0 40.5 2.5T880-470q-85 22-146 83.5T650-240h230v80H560Zm-80-239q0-65 24-122t66-100.5q42-43.5 98.5-69.5T789-719q-56 35-98 86t-65 114q-44 21-80.5 51.5T480-399Zm-73-75q-12-9-24-17t-25-16q0-6 1-12.5t1-12.5q0-76-24-144t-68-124q66 27 114.5 77.5T457-606q-18 30-31 63.5T407-474Z", "M480-80q-73-9-145-39.5T206.5-207Q150-264 115-351T80-560v-40h40q51 0 105 13t101 39q12-86 54.5-176.5T480-880q57 65 99.5 155.5T634-548q47-26 101-39t105-13h40v40q0 122-35 209t-91.5 144q-56.5 57-128 87.5T480-80Zm-2-82q-11-166-98.5-251T162-518q11 171 101.5 255T478-162Zm2-254q15-22 36.5-45.5T558-502q-2-57-22.5-119T480-742q-35 59-55.5 121T402-502q20 17 42 40.5t36 45.5Zm78 236q37-12 77-35t74.5-62.5q34.5-39.5 59-98.5T798-518q-94 14-165 62.5T524-332q12 32 20.5 70t13.5 82Zm-78-236Zm78 236Zm-80 18Zm46-170ZM480-80Z", "M80-80v-186l350-472-70-94 64-48 56 75 56-75 64 48-70 94 350 472v186H80Zm400-591L160-240v80h120l200-280 200 280h120v-80L480-671ZM378-160h204L480-302 378-160Zm102-280 200 280-200-280-200 280 200-280Z", "M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z", "M440-183v-274L200-596v274l240 139Zm80 0 240-139v-274L520-457v274Zm-40-343 237-137-237-137-237 137 237 137ZM160-252q-19-11-29.5-29T120-321v-318q0-22 10.5-40t29.5-29l280-161q19-11 40-11t40 11l280 161q19 11 29.5 29t10.5 40v318q0 22-10.5 40T800-252L520-91q-19 11-40 11t-40-11L160-252Zm320-228Z", "M443.5-736.5Q467-760 500-760t56.5 23.5Q580-713 580-680t-23.5 56.5Q533-600 500-600t-56.5-23.5Q420-647 420-680t23.5-56.5ZM500 0 320-180l60-80-60-80 60-85v-47q-54-32-87-86.5T260-680q0-100 70-170t170-70q100 0 170 70t70 170q0 67-33 121.5T620-472v352L500 0ZM340-680q0 56 34 98.5t86 56.5v125l-41 58 61 82-55 71 75 75 40-40v-371q52-14 86-56.5t34-98.5q0-66-47-113t-113-47q-66 0-113 47t-47 113Z", "M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm-40-83v-40q-35-5-67.5-19T312-256l-28 29q33 26 72.5 42.5T440-163Zm80 0q44-5 83.5-21.5T676-227l-28-29q-28 20-60.5 34T520-203v40Zm-40-117q83 0 141.5-58.5T680-480q0-83-58.5-141.5T480-680q-83 0-141.5 58.5T280-480q0 83 58.5 141.5T480-280Zm253-4q26-33 42.5-72.5T797-440h-40q-5 35-19 67.5T704-312l29 28Zm-506 0 29-29q-20-28-34-60t-19-67h-40q5 44 21.5 83.5T227-284Zm253-36L360-480l120-160 120 160-120 160ZM163-520h40q5-35 19-67t34-60l-29-29q-26 33-42.5 72.5T163-520Zm594 0h40q-5-44-22-83.5T732-676l-28 28q20 28 34 60.5t19 67.5ZM313-704q28-20 60-34t67-19v-40q-44 5-83.5 21.5T284-733l29 29Zm335 0 28-28q-33-26-72.5-43T520-797v40q35 5 67.5 19t60.5 34Z", "M120-120v-120h200q-84-45-132-125t-48-175q0-142 99-241t241-99q142 0 241 99t99 241q0 95-48 175T640-240h200v120H520v-204q78-14 129-75t51-141q0-92-64-156t-156-64q-92 0-156 64t-64 156q0 80 51 141t129 75v204H120Z"];
+const COLORS = ["#F2132A","#FA6E66","#F27E1F","#F0A824","#FAD028","#9DC94B","#31C440","#3FB586","#27DBDB","#83B7EB","#22A9D6","#2569CF","#244FB3","#7647CC"];
+const RES = 384;
+const cache = {};
+
+// BÖLGE AĞACI: ikon pikselleri dolu/boş bölgelere ayrılır (dış alan kök).
+// Her bölge çevreleyen bölgenin içindedir. Renk kuralı:
+//   - BÜYÜK iç boşluk (alanı eşiğin üstünde) çevresindeki bölgeyle aynı
+//     renge geçer: dolar, kenar çizgisiyle birleşir;
+//   - diğer her bölge çevresinin tersidir: dolan boşluğun içindeki çizim
+//     parçaları boşluk olur, onların içindeki delikler yine dolu olur;
+//   - küçük delikler (ayrıntı) boş kalır.
+function regions(i){
+  if (cache[i]) return cache[i];
+  const c = document.createElement("canvas"); c.width = c.height = RES;
+  const x = c.getContext("2d");
+  x.setTransform(RES/960,0,0,RES/960,0,RES);
+  x.fill(new Path2D(ICONS[i]));
+  const a = x.getImageData(0,0,RES,RES).data;
+  const n = RES*RES, shape = new Uint8Array(n), label = new Int32Array(n).fill(-1);
+  for (let k=0;k<n;k++) shape[k] = a[k*4+3] > 127 ? 1 : 0;
+  const area = [], isShape = [];
+  // Dış alan önce: kenardaki boş pikseller bölge 0.
+  const flood = (seed, id) => {
+    const st = [seed]; label[seed] = id; let cnt = 0; const s = shape[seed];
+    while (st.length){ const k = st.pop(); cnt++; const r = (k/RES)|0, q = k%RES;
+      const nb = [];
+      if (q>0) nb.push(k-1); if (q<RES-1) nb.push(k+1); if (r>0) nb.push(k-RES); if (r<RES-1) nb.push(k+RES);
+      if (s){ if (q>0&&r>0) nb.push(k-RES-1); if (q<RES-1&&r>0) nb.push(k-RES+1); if (q>0&&r<RES-1) nb.push(k+RES-1); if (q<RES-1&&r<RES-1) nb.push(k+RES+1); }
+      for (const m of nb) if (label[m] < 0 && shape[m] === s){ label[m] = id; st.push(m); } }
+    return cnt;
+  };
+  // Çerçeveye boş bir pay ekli kabul: kenar pikselleri dış alan.
+  let ext = 0; area.push(0); isShape.push(0);
+  for (let k=0;k<RES;k++) for (const e of [k, n-RES+k, k*RES, k*RES+RES-1])
+    if (!shape[e] && label[e] < 0) area[0] += flood(e, 0);
+  for (let k=0;k<n;k++) if (label[k] < 0){ const id = area.length; isShape.push(shape[k]); area.push(0); area[id] = flood(k, id); }
+  // Komşuluk ve dıştan içe sırayla ebeveyn.
+  const adj = area.map(()=>new Set());
+  for (let k=0;k<n;k++){ const q = k%RES;
+    if (q<RES-1 && label[k]!==label[k+1]){ adj[label[k]].add(label[k+1]); adj[label[k+1]].add(label[k]); }
+    if (k+RES<n && label[k]!==label[k+RES]){ adj[label[k]].add(label[k+RES]); adj[label[k+RES]].add(label[k]); } }
+  const parent = area.map(()=>-1), order = [0], seen = new Set([0]);
+  for (let h=0; h<order.length; h++) for (const m of adj[order[h]]) if (!seen.has(m)){ seen.add(m); parent[m] = order[h]; order.push(m); }
+  const sil = n - area[0];
+  return cache[i] = {label, area, isShape, parent, order, sil};
+}
+
+// Yaklaşık öklid uzaklığı (3-4 chamfer, piksel): src(k) doğru olan piksellere.
+function chamfer(src){
+  const n = RES*RES, d = new Float32Array(n), INF = 1e9;
+  for (let k=0;k<n;k++) d[k] = src(k) ? 0 : INF;
+  for (let r=0;r<RES;r++) for (let q=0;q<RES;q++){ const k=r*RES+q; let v=d[k];
+    if (q>0) v=Math.min(v,d[k-1]+3); if (r>0){ v=Math.min(v,d[k-RES]+3); if (q>0) v=Math.min(v,d[k-RES-1]+4); if (q<RES-1) v=Math.min(v,d[k-RES+1]+4); } d[k]=v; }
+  for (let r=RES-1;r>=0;r--) for (let q=RES-1;q>=0;q--){ const k=r*RES+q; let v=d[k];
+    if (q<RES-1) v=Math.min(v,d[k+1]+3); if (r<RES-1){ v=Math.min(v,d[k+RES]+3); if (q<RES-1) v=Math.min(v,d[k+RES+1]+4); if (q>0) v=Math.min(v,d[k+RES-1]+4); } d[k]=v; }
+  for (let k=0;k<n;k++) d[k] /= 3;
+  return d;
+}
+let keepDetails = true;
+
+function drawIcon(cv, i, inverted, w){
+  const size = cv.width;
+  const x = cv.getContext("2d");
+  x.clearRect(0,0,size,size);
+  if (!inverted){
+    x.setTransform(size/960,0,0,size/960,0,size);
+    x.fillStyle="#fff"; x.fill(new Path2D(ICONS[i]));
+    x.setTransform(1,0,0,1,0,0); return;
+  }
+  const R = regions(i), limit = R.sil * w / 100;
+  const color = R.area.map(()=>0);
+  for (const id of R.order){ if (id === 0) continue;
+    const pc = color[R.parent[id]];
+    color[id] = (!R.isShape[id] && R.area[id] >= limit) ? pc : 1 - pc; }
+  const n = RES*RES, px = new Uint8Array(n);
+  for (let k=0;k<n;k++) px[k] = color[R.label[k]];
+  // Dış çizgiye BAĞLI iç ayrıntılar (yaprak damarı, küp kenarı): dış kenardan
+  // bir çizgi kalınlığından uzak ve dolan boşluğa değen ince çizgiler boşluk olur.
+  if (keepDetails){
+    const shape = (k) => R.isShape[R.label[k]];
+    const dExt = chamfer(k => R.label[k] === 0);
+    const dHole = chamfer(k => !shape(k) && px[k] === 1);
+    const band = 92 * RES / 960, near = 70 * RES / 960;
+    for (let k=0;k<n;k++) if (px[k] && shape(k) && dExt[k] > band && dHole[k] <= near) px[k] = 0;
+  }
+  const L = document.createElement("canvas"); L.width = L.height = RES;
+  const lx = L.getContext("2d"), img = lx.createImageData(RES,RES);
+  for (let k=0;k<RES*RES;k++) if (px[k]){ img.data[k*4]=img.data[k*4+1]=img.data[k*4+2]=img.data[k*4+3]=255; }
+  lx.putImageData(img,0,0);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  x.drawImage(L,0,0,size,size);
+}
+
+function puck(side, color, i, inverted){
+  const d = document.createElement("div"); d.className="puck"; d.style.width=d.style.height=side+"px";
+  d.style.setProperty("--s", side+"px");
+  const lip = shade(color,-.45);
+  d.style.setProperty("--lipc", lip);
+  const disc = document.createElement("div"); disc.className="disc";
+  disc.style.background = `linear-gradient(${mix(color,"#ffffff",.4)},${color})`;
+  d.appendChild(disc);
+  const cv = document.createElement("canvas");
+  const px = Math.ceil(side*.56*(window.devicePixelRatio||1));
+  cv.width = cv.height = Math.max(24, px);
+  cv.dataset.i = i; cv.dataset.inv = inverted ? 1 : 0;
+  d.appendChild(cv);
+  return d;
+}
+function hex(c){ return [1,3,5].map(k=>parseInt(c.substr(k,2),16)); }
+function mix(a,b,t){ const A=hex(a),B=hex(b); return "rgb("+A.map((v,k)=>Math.round(v+(B[k]-v)*t)).join(",")+")"; }
+function shade(a,t){ return mix(a,"#000000",-t); }
+
+function build(){
+  const mode = document.querySelector("#mode .on").dataset.v;
+  const grid = document.getElementById("grid"); grid.innerHTML="";
+  const small = document.getElementById("small"); small.innerHTML="";
+  const big = document.getElementById("big"); big.innerHTML="";
+  ICONS.forEach((_,i)=>{
+    const color = COLORS[i % COLORS.length];
+    const cell = document.createElement("div"); cell.className="cell";
+    const pair = document.createElement("div"); pair.className="pair";
+    if (mode==="both"){ pair.appendChild(puck(64,color,i,false)); const ar=document.createElement("span"); ar.className="arrow"; ar.textContent="›"; pair.appendChild(ar); }
+    pair.appendChild(puck(64,color,i,true));
+    cell.appendChild(pair);
+    const tag = document.createElement("div"); tag.className="tag"; tag.textContent="İKON "+String(i+1).padStart(2,"0");
+    cell.appendChild(tag);
+    grid.appendChild(cell);
+    small.appendChild(puck(34,color,i,true));
+  });
+  [4,16,22].forEach(i=>{
+    if (i>=ICONS.length) return;
+    const color = COLORS[(i*5) % COLORS.length];
+    const cell = document.createElement("div"); cell.className="cell";
+    const pair = document.createElement("div"); pair.className="pair";
+    pair.appendChild(puck(110,color,i,false));
+    const ar=document.createElement("span"); ar.className="arrow"; ar.textContent="›"; pair.appendChild(ar);
+    pair.appendChild(puck(110,color,i,true));
+    cell.appendChild(pair);
+    const tag = document.createElement("div"); tag.className="tag"; tag.textContent="YAKIN BAKIŞ · İKON "+String(i+1).padStart(2,"0");
+    cell.appendChild(tag);
+    big.appendChild(cell);
+  });
+  paint();
+}
+function paint(){
+  const w = +document.getElementById("w").value;
+  document.getElementById("wv").textContent = w;
+  document.querySelectorAll("canvas[data-i]").forEach(cv=>drawIcon(cv, +cv.dataset.i, cv.dataset.inv==="1", w));
+}
+function seg(id, fn){
+  document.querySelectorAll("#"+id+" button").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll("#"+id+" button").forEach(o=>o.classList.toggle("on", o===b)); fn(b.dataset.v); });
+}
+seg("bg", v=>document.body.classList.toggle("flat", v==="flat"));
+seg("mode", ()=>build());
+seg("det", v=>{ keepDetails = v === "on"; paint(); });
+document.getElementById("w").oninput = paint;
+build();
+</script>
+</body>
+</html>

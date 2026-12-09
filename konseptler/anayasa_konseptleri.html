@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anayasa Sayfası</title>
+<style>
+@font-face{font-family:"Siyaset Display";src:url("../siyaset-oyunu/assets/fonts/SiyasetDisplay-Regular.ttf")}
+@font-face{font-family:"Nunito";src:url("../siyaset-oyunu/assets/fonts/Nunito.ttf");font-weight:200 1000}
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--line:#e3d5b0;--lip:#c9b689;--edge:#b79a68;--edge2:#8f744a;
+  --teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;--gold:#f2b632;--goldl:#ffe08a;--golde:#7a5608;
+  --ink:#2d2a26;--muted:#7a7166;--green:#2fa866;--green2:#1f7a4a;--red:#d93636;--red2:#8d1f1f;--grey:#b9ad97;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed;min-height:100vh}
+.page{max-width:1320px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 46px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.45 "Nunito";color:#d8efe2;margin:10px 0 30px;max-width:960px}
+.lead b{color:#fff6e0}
+.concept{margin:0 0 70px}
+.chead{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.chead .num{font:400 22px/1 "Siyaset Display";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 34px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1060px;margin-bottom:18px}
+.screen{position:relative;width:100%;max-width:1180px;aspect-ratio:16/9;border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#2c6f4c,#123d27);box-shadow:inset 0 0 0 4px #0f3524,0 10px 24px rgba(0,0,0,.35)}
+.screen .dim{position:absolute;inset:0;background:rgba(10,20,14,.55)}
+/* meclis penceresi: oyundaki gibi krem pano, üstte GENSORU / YASA, altında Geri */
+.win{position:absolute;left:50%;top:50%;width:76%;height:88%;transform:translate(-50%,-50%);background:var(--card);border-radius:16px;
+  box-shadow:inset 0 0 0 3px var(--line),0 8px 0 var(--lip),0 14px 26px rgba(0,0,0,.4);padding:14px 18px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.wtabs{display:flex;gap:10px}
+.wtab{flex:1;height:34px;border-radius:10px;display:grid;place-items:center;font:400 15px/1 "Siyaset Display";letter-spacing:.04em;background:var(--board2);color:#b8aa8a;box-shadow:0 4px 0 var(--lip)}
+.wtab.on{background:var(--mus);color:#4a3203;box-shadow:0 4px 0 var(--mus2)}
+.wtop{display:flex;align-items:center;gap:10px}
+.back{height:32px;padding:0 16px;border-radius:10px;border:0;background:var(--board);box-shadow:0 4px 0 var(--lip);font:400 16px/1 "Siyaset Display";color:var(--ink);cursor:pointer}
+.wtitle{font:400 22px/1 "Siyaset Display";color:var(--teal)}
+.wsub{font:800 12px/1.3 "Nunito";color:var(--muted)}
+.sec{font:900 11px/1 "Nunito";letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+
+/* ortak düğmeler */
+.step{width:30px;height:30px;border-radius:9px;border:0;background:var(--board);box-shadow:0 3px 0 var(--lip);font:400 18px/1 "Siyaset Display";color:var(--ink);cursor:pointer;flex:none}
+.step:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip)}
+.step:disabled{opacity:.35;cursor:default}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:0;border-radius:9px;padding:7px 6px;background:var(--board);box-shadow:0 3px 0 var(--lip);cursor:pointer;font:800 12px/1.15 "Nunito";color:var(--ink)}
+.seg button.on{background:var(--teal);color:#fff;box-shadow:0 3px 0 var(--teal2)}
+.seg button.cur:not(.on){box-shadow:0 3px 0 var(--lip),inset 0 0 0 2px var(--mus)}
+.propose{border:0;border-radius:12px;height:44px;padding:0 22px;font:400 19px/1 "Siyaset Display";color:#fff;background:var(--green);box-shadow:0 5px 0 var(--green2);cursor:pointer}
+.propose:disabled{background:var(--grey);box-shadow:0 5px 0 #8c8270;color:#f4ecdc;cursor:default}
+.old{color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px}
+.arrow{color:var(--mus2);font-weight:900}
+.new{color:var(--teal);font-weight:900}
+.pill{display:inline-block;font:900 10px/1 "Nunito";letter-spacing:.05em;border-radius:6px;padding:4px 6px}
+.p-yes{background:#d9f0e2;color:var(--green2)}.p-no{background:#f7dada;color:var(--red2)}.p-mid{background:var(--board2);color:var(--muted)}
+.p-out{background:var(--red);color:#fff}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+.up{color:var(--green2)}.down{color:var(--red)}.same{color:var(--muted)}
+
+/* 2/3 çubuğu */
+.need{position:relative;height:22px;border-radius:8px;background:var(--board2);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
+.need .y{position:absolute;left:0;top:0;bottom:0;background:var(--green)}
+.need .m{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#c8bb9a 0 5px,#ddd0ae 5px 10px)}
+.need .line{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+.needcap{display:flex;justify-content:space-between;font:800 12px/1 "Nunito";color:var(--muted);margin-top:5px}
+.needcap b{color:var(--ink)}
+
+/* ============ A · KURAL KARTLARI ============ */
+.A .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;flex:1;min-height:0}
+.A .rule{background:var(--board);border-radius:14px;box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip);padding:12px;display:flex;flex-direction:column;gap:8px}
+.A .rule.changed{box-shadow:inset 0 0 0 3px var(--mus),0 4px 0 var(--mus2)}
+.A .rh{display:flex;justify-content:space-between;align-items:center}
+.A .rh b{font:400 20px/1 "Siyaset Display";color:var(--ink)}
+.A .what{font:700 12px/1.35 "Nunito";color:var(--muted);min-height:48px}
+.A .valrow{display:flex;align-items:center;justify-content:center;gap:10px}
+.A .val{font:400 30px/1 "Siyaset Display";color:var(--teal);min-width:90px;text-align:center}
+.A .was{font:800 12px/1 "Nunito";color:var(--muted);text-align:center}
+.A .eff{margin-top:auto;background:var(--card);border-radius:10px;padding:8px 10px;font:700 12px/1.35 "Nunito";box-shadow:inset 0 0 0 2px var(--line);min-height:62px}
+.A .eff b{font-weight:900}
+.A .methods{display:flex;flex-direction:column;gap:6px}
+.A .methods button{text-align:left;padding:7px 9px}
+.A .methods small{display:block;font:700 10.5px/1.25 "Nunito";opacity:.75;margin-top:2px}
+.A .foot{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;background:var(--board);border-radius:14px;padding:10px 14px;box-shadow:inset 0 0 0 2px var(--line)}
+.A .sum{font:800 13px/1.35 "Nunito"}
+
+/* ============ B · MECLİS ÖNİZLEMESİ ============ */
+.B .body{display:grid;grid-template-columns:250px 1fr;gap:14px;flex:1;min-height:0}
+.B .ctrl{background:var(--board);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 2px var(--line);display:flex;flex-direction:column;gap:12px}
+.B .crow{display:flex;flex-direction:column;gap:6px}
+.B .crow .ln{display:flex;align-items:center;gap:8px}
+.B .crow .v{flex:1;text-align:center;font:400 22px/1 "Siyaset Display";color:var(--teal)}
+.B .crow .hint{font:700 11px/1.3 "Nunito";color:var(--muted)}
+.B .seg{flex-direction:column}
+.B .view{display:flex;flex-direction:column;gap:8px;min-height:0}
+.B .hemis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.B .hemi{background:var(--board);border-radius:14px;padding:8px 10px 6px;box-shadow:inset 0 0 0 2px var(--line);text-align:center}
+.B .hemi.next{box-shadow:inset 0 0 0 3px var(--mus)}
+.B .hemi .t{font:900 11px/1 "Nunito";letter-spacing:.07em;color:var(--muted);text-transform:uppercase}
+.B .hemi svg{width:100%;height:auto;display:block}
+.B table{width:100%;border-collapse:collapse;font:800 12.5px/1 "Nunito"}
+.B td{padding:4px 6px;border-bottom:1.5px solid var(--line)}
+.B td.n{text-align:right;font-variant-numeric:tabular-nums}
+.B tr.me td{background:#fff1c9}
+.B .pn{display:flex;align-items:center;gap:6px}
+
+/* ============ C · ADIM ADIM ============ */
+.C .steps{display:flex;gap:8px}
+.C .st{flex:1;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--board);box-shadow:inset 0 0 0 2px var(--line);cursor:pointer;border:0;text-align:left;font-family:inherit}
+.C .st i{font:400 16px/26px "Siyaset Display";font-style:normal;width:26px;height:26px;border-radius:50%;text-align:center;background:var(--board2);color:var(--muted);flex:none}
+.C .st b{font:900 13px/1.1 "Nunito";display:block}
+.C .st span{font:700 11px/1.1 "Nunito";color:var(--muted)}
+.C .st.on{box-shadow:inset 0 0 0 3px var(--teal)}
+.C .st.on i{background:var(--teal);color:#fff}
+.C .st.chg i{background:var(--mus);color:#4a3203}
+.C .q{font:400 24px/1.1 "Siyaset Display";color:var(--ink)}
+.C .qd{font:700 13px/1.35 "Nunito";color:var(--muted);margin-top:4px}
+.C .tiles{display:grid;gap:10px;flex:1;min-height:0}
+.C .tile{position:relative;border:0;border-radius:14px;background:var(--board);box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip);padding:12px;text-align:left;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:6px}
+.C .tile b{font:400 26px/1 "Siyaset Display";color:var(--ink)}
+.C .tile .d{font:700 12px/1.35 "Nunito";color:var(--muted)}
+.C .tile .r{margin-top:auto;font:800 12px/1.35 "Nunito"}
+.C .tile.on{background:#e3f1ef;box-shadow:inset 0 0 0 3px var(--teal),0 4px 0 var(--teal2)}
+.C .tile .now{position:absolute;right:10px;top:10px}
+.C .navrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.C .nav{border:0;border-radius:10px;height:38px;padding:0 18px;font:400 17px/1 "Siyaset Display";cursor:pointer;background:var(--teal);color:#fff;box-shadow:0 4px 0 var(--teal2)}
+.C .nav.ghost{background:var(--board);color:var(--ink);box-shadow:0 4px 0 var(--lip)}
+.C .summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0}
+.C .box{background:var(--board);border-radius:14px;padding:12px;box-shadow:inset 0 0 0 2px var(--line);display:flex;flex-direction:column;gap:8px}
+.C .line3{display:grid;grid-template-columns:90px 1fr;gap:6px;font:800 13px/1.3 "Nunito"}
+
+/* ============ D · ANAYASA METNİ ============ */
+.D .doc{flex:1;min-height:0;display:grid;grid-template-columns:1fr 250px;gap:14px}
+.D .paper{position:relative;background:linear-gradient(#fbf3dc,#f3e6c2);border-radius:6px;padding:16px 22px;box-shadow:0 0 0 2px #dcc89a,0 5px 0 #c4ad7a,0 10px 18px rgba(0,0,0,.18);overflow:hidden}
+.D .paper::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:2px;background:#e8b4a4}
+.D .ph{text-align:center;font:400 22px/1 "Siyaset Display";letter-spacing:.06em;color:#5b3d1a;margin-bottom:2px}
+.D .phs{text-align:center;font:800 11px/1 "Nunito";color:#9a8058;letter-spacing:.1em;margin-bottom:12px}
+.D .art{display:grid;grid-template-columns:70px 1fr;gap:10px;padding:9px 0;border-top:1.5px dashed #dcc89a}
+.D .art .no{font:400 15px/1.2 "Siyaset Display";color:#5b3d1a}
+.D .art p{font:700 14px/1.55 "Nunito";color:#3b2e1d}
+.D .ink{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.D .ink .v{font:900 15px/1 "Nunito";color:#3b2e1d;border-bottom:2px solid #b49a68;padding:0 2px;min-width:40px;text-align:center}
+.D .ink.chg .v{color:#b3261e;border-color:#b3261e;font-family:"Siyaset Display";font-weight:400;font-size:17px}
+.D .ink .ov{font:800 12px/1 "Nunito";color:#9a8058;text-decoration:line-through;margin-right:2px}
+.D .ink button{width:20px;height:20px;border-radius:6px;border:0;background:#ead9b0;color:#5b3d1a;font:900 13px/1 "Nunito";cursor:pointer}
+.D .note{font:700 11.5px/1.35 "Nunito";color:#9a8058;margin-top:3px;font-style:italic}
+.D .stamp{position:absolute;right:18px;bottom:16px;transform:rotate(-8deg);border:3px solid currentColor;border-radius:10px;padding:6px 12px;font:400 18px/1 "Siyaset Display";letter-spacing:.05em;opacity:.85}
+.D .side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.D .who{background:var(--board);border-radius:12px;padding:10px;box-shadow:inset 0 0 0 2px var(--line);display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
+.D .wrow{display:flex;align-items:center;gap:6px;font:800 12px/1 "Nunito"}
+.D .wrow .nm{flex:1}
+.D .wrow .d{width:46px;text-align:right}
+
+.verdict{margin-top:24px;background:rgba(255,250,240,.96);border-radius:16px;padding:18px 22px;box-shadow:0 6px 0 var(--lip)}
+.verdict h3{font:400 24px/1 "Siyaset Display";color:var(--teal);margin-bottom:8px}
+.verdict p,.verdict li{font:700 15px/1.5 "Nunito"}
+.verdict ul{margin-left:18px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Anayasa sayfası · konseptler</h1>
+  <p class="lead">Bugünkü sayfa: açıklamasız üç sayaç (Baraj, Seçim, Sayım), eski değerle karşılaştırma yok, "bu değişiklik kime yarar, geçer mi" sorusunun cevabı yok.
+  Aşağıdaki dört konseptin hepsi <b>çalışıyor</b>: değerleri değiştirince koltuklar, kimin EVET diyeceği tahmini ve 2/3 çubuğu canlı hesaplanıyor
+  (örnek veri: 7 parti, 45 il, 300 vekil; şu anki kurallar baraj %3, 2 yılda bir seçim, D'Hondt). Tahmin, botların gerçek oy mantığına yakın: koltuk kazanan parti EVET, kaybeden HAYIR.</p>
+
+  <!-- A -->
+  <section class="concept">
+    <div class="chead"><span class="num">A</span><h2>Kural kartları</h2></div>
+    <p class="cdesc">Üç kural üç ayrı kart. Her kartta tek cümlelik "bu ne demek", eski değer üstü çizili, yeni değer büyük; altta bu kuralın somut sonucu
+    ("LP ve HP meclis dışı kalır"). Sayım yöntemi sayaç yerine üç seçenekli liste, her birinin kısa tarifiyle. Değişen kart sarı çerçeve alır. En altta tek satır özet, tahmini destek ve SUN düğmesi.</p>
+    <div class="screen"><div class="dim"></div>
+      <div class="win A" id="A"></div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="concept">
+    <div class="chead"><span class="num">B</span><h2>Meclis önizlemesi</h2></div>
+    <p class="cdesc">"Son seçim bu kurallarla yapılsaydı meclis nasıl olurdu?" Solda sade ayarlar, sağda iki meclis yan yana: <b>Şimdi</b> ve <b>Yeni kurallarla</b>.
+    Altında her partinin koltuk farkı ve büyük ihtimalle vereceği oy. En altta 2/3 çubuğu: yeşil kesin EVET, taralı kararsız, siyah çizgi 200 vekil.
+    Oyuncu "bu değişiklik bana kaç koltuk kazandırır ve geçer mi" sorusunu tek bakışta görür.</p>
+    <div class="screen"><div class="dim"></div>
+      <div class="win B" id="B"></div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="concept">
+    <div class="chead"><span class="num">C</span><h2>Adım adım</h2></div>
+    <p class="cdesc">Üç soru, sırayla: <b>Baraj kaç olsun?</b> · <b>Ne sıklıkla seçim?</b> · <b>Koltuklar nasıl dağıtılsın?</b> Her soruda birkaç hazır seçenek büyük kart olarak;
+    her kartın altında o seçeneğin sana sonucu. Dördüncü adım özet: eski → yeni, koltuk farkın, tahmini destek, SUN. Yeni oyuncu için en öğretici olan.</p>
+    <div class="screen"><div class="dim"></div>
+      <div class="win C" id="C"></div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section class="concept">
+    <div class="chead"><span class="num">D</span><h2>Anayasa metni</h2></div>
+    <p class="cdesc">Kurallar bir anayasa belgesinin maddeleri olarak okunuyor: "Ulusal oyların <u>%3</u>'ünü alamayan parti meclise giremez." Değer, cümlenin içinde
+    düzenleniyor; değişen değer kırmızı mürekkeple yazılır, eskisi üstü çizili kalır. Her maddenin altında kurşun kalem notu (sonucu). Sağda kazanan / kaybeden listesi, belgenin köşesinde tahmini sonuç mührü.</p>
+    <div class="screen"><div class="dim"></div>
+      <div class="win D" id="D"></div>
+    </div>
+  </section>
+
+  <div class="verdict">
+    <h3>Önerim</h3>
+    <ul>
+      <li><b>B</b> en anlaşılır olanı: oyuncu değişikliğin sonucunu meclis olarak görüyor, hem kendi kazancını hem geçip geçmeyeceğini. Oyundaki meclis yarım dairesi zaten var, yeniden kullanılır.</li>
+      <li>B'nin sol ayar sütununa <b>A</b>'nın tek cümlelik açıklamaları ve "eski → yeni" gösterimi eklenebilir; ikisi birlikte iyi çalışır.</li>
+      <li><b>C</b> en öğretici ama her değişiklikte dört ekran; sık oynayan için yavaş. <b>D</b> en atmosferik, ama koltuk etkisini sayı listesiyle verdiği için B kadar çabuk okunmuyor.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// ---------- örnek veri ----------
+const PARTIES=[
+  {id:1,ab:"NBP",c:"#e8702a",share:24.0},
+  {id:2,ab:"Yeni Yol",c:"#e0262f",share:21.0,me:true},
+  {id:3,ab:"DSP",c:"#e8c21c",share:18.0},
+  {id:4,ab:"EDP",c:"#2bb8d6",share:15.0},
+  {id:5,ab:"CP",c:"#9a45d6",share:15.0},
+  {id:6,ab:"HP",c:"#e8458f",share:4.4},
+  {id:7,ab:"LP",c:"#2f4fb0",share:2.0},
+];
+const SEATS=300, NEED=200;
+const CUR={th:3.0,iv:2.0,m:"dhondt"};
+const METHODS=[
+  {k:"dhondt",t:"D'Hondt",d:"Büyük partiye hafif avantaj. Bugünkü yöntem."},
+  {k:"hare",t:"Hare kotası",d:"Oy oranına en yakın dağılım. Küçük partiler sever."},
+  {k:"wta",t:"Kazanan hepsini alır",d:"Her ilin bütün vekilleri o ilin birincisine."},
+];
+const mTitle=k=>METHODS.find(m=>m.k===k).t;
+// 45 il, koltuklar toplamı 300; her ilde partiler bölgesel sapmayla oy alır (sabit tohum)
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const PROV=[];{let left=SEATS;for(let i=0;i<45;i++){const s=i===44?left:Math.max(3,Math.round(3+rnd()*6));left-=s;
+  const v={};PARTIES.forEach(p=>{v[p.id]=Math.max(.2,p.share*(0.55+rnd()*0.9))});PROV.push({s,v})}}
+// ulusal pay = il oylarının koltukla ağırlıklı toplamı
+const NAT=(()=>{const t={};let all=0;PROV.forEach(pr=>PARTIES.forEach(p=>{t[p.id]=(t[p.id]||0)+pr.v[p.id]*pr.s;all+=pr.v[p.id]*pr.s}));
+  PARTIES.forEach(p=>t[p.id]=t[p.id]/all*100);return t})();
+
+function allocate(v,el,n,m){const a={};el.forEach(id=>a[id]=0);if(!el.length)return a;
+  if(m==="wta"){let b=el[0];el.forEach(id=>{if(v[id]>v[b])b=id});a[b]=n;return a}
+  if(m==="hare"){const tot=el.reduce((s,id)=>s+v[id],0);const r=[];let used=0;
+    el.forEach(id=>{const q=v[id]/tot*n;a[id]=Math.floor(q);used+=a[id];r.push([q-a[id],id])});
+    r.sort((x,y)=>y[0]-x[0]);for(let i=0;i<n-used;i++)a[r[i%r.length][1]]++;return a}
+  for(let k=0;k<n;k++){let b=el[0],bq=-1;el.forEach(id=>{const q=v[id]/(a[id]+1);if(q>bq){bq=q;b=id}});a[b]++}return a}
+function seatsFor(r){let el=PARTIES.filter(p=>NAT[p.id]>=r.th).map(p=>p.id);if(!el.length)el=PARTIES.map(p=>p.id);
+  const t={};PARTIES.forEach(p=>t[p.id]=0);PROV.forEach(pr=>{const a=allocate(pr.v,el,pr.s,r.m);for(const id in a)t[id]+=a[id]});return t}
+const NOW=seatsFor(CUR);
+function analyse(r){const nx=seatsFor(r);let yes=0,mid=0,no=0;const rows=PARTIES.map(p=>{const d=nx[p.id]-NOW[p.id];
+    // kural değişmiyorsa kimse ilgilenmez; koltuğu değişmeyen parti kararsız
+    const vote=d>0?"yes":d<0?"no":"mid";if(p.me)/* öneren her zaman EVET */{yes+=NOW[p.id];return{...p,now:NOW[p.id],nx:nx[p.id],d,vote:"yes",out:nx[p.id]===0&&NOW[p.id]>0}}
+    if(vote==="yes")yes+=NOW[p.id];else if(vote==="mid")mid+=NOW[p.id];else no+=NOW[p.id];
+    return{...p,now:NOW[p.id],nx:nx[p.id],d,vote,out:nx[p.id]===0&&NOW[p.id]>0}});
+  return{nx,rows,yes,mid,no,me:rows.find(x=>x.me)}}
+const changed=r=>r.th!==CUR.th||r.iv!==CUR.iv||r.m!==CUR.m;
+const pct=x=>"%"+String(x.toFixed(1)).replace(".",",");
+const yrs=x=>String(x).replace(".",",")+" yıl";
+const sg=d=>d>0?"+"+d:d<0?"−"+(-d):"±0";
+const cls=d=>d>0?"up":d<0?"down":"same";
+// son seçim 1999 2. yarı; sıradaki = son + aralık
+function nextElection(iv){const h=1999*2+1+Math.round(iv*2);return Math.floor(h/2)+(h%2?" 2. yarı":" 1. yarı")}
+function voteText(v){return v==="yes"?'<span class="pill p-yes">EVET</span>':v==="no"?'<span class="pill p-no">HAYIR</span>':'<span class="pill p-mid">KARARSIZ</span>'}
+function needBar(an){const y=an.yes/SEATS*100,m=an.mid/SEATS*100;
+  const verdict=an.yes>=NEED?'<b class="up">geçmesi çok olası</b>':an.yes+an.mid>=NEED?'<b style="color:var(--mus2)">kararsızlara bağlı</b>':'<b class="down">geçmez</b>';
+  return `<div class="need"><div class="y" style="width:${y}%"></div><div class="m" style="left:${y}%;width:${m}%"></div><div class="line" style="left:${NEED/SEATS*100}%"></div></div>
+  <div class="needcap"><span>Tahmini EVET <b>${an.yes}</b>${an.mid?` · kararsız <b>${an.mid}</b>`:""}</span><span>gereken <b>${NEED}</b> / ${SEATS} (2/3) · ${verdict}</span></div>`}
+function shell(title,sub,inner){return `<div class="wtabs"><div class="wtab">GENSORU</div><div class="wtab on">YASA</div></div>
+  <div class="wtop"><button class="back">Geri</button><div><div class="wtitle">${title}</div><div class="wsub">${sub}</div></div></div>${inner}`}
+// kural sonuçlarının cümleleri
+function thEffect(r){const out=PARTIES.filter(p=>NAT[p.id]<r.th&&NAT[p.id]>=CUR.th),back=PARTIES.filter(p=>NAT[p.id]>=r.th&&NAT[p.id]<CUR.th);
+  if(out.length)return `<b class="down">${out.map(p=>p.ab).join(", ")}</b> meclis dışında kalır.`;
+  if(back.length)return `<b class="up">${back.map(p=>p.ab).join(", ")}</b> meclise girer.`;
+  const under=PARTIES.filter(p=>NAT[p.id]<r.th);return under.length?`Bugünkü gibi: ${under.map(p=>p.ab).join(", ")} dışarıda.`:"Her parti meclise girer."}
+function ivEffect(r){return r.iv===CUR.iv?`Sıradaki seçim: <b>${nextElection(r.iv)}</b> (değişmez).`:`Sıradaki seçim <span class="old">${nextElection(CUR.iv)}</span> <span class="arrow">→</span> <b class="new">${nextElection(r.iv)}</b>. ${r.iv>CUR.iv?"Hükümet daha uzun kalır.":"Seçmen daha sık sandığa gider."}`}
+function mEffect(r,an){if(r.m===CUR.m)return "Koltuk dağıtımı aynı kalır.";const top=[...an.rows].sort((a,b)=>b.d-a.d);
+  return `En çok kazanan <b class="up">${top[0].ab} ${sg(top[0].d)}</b>, en çok kaybeden <b class="down">${top[top.length-1].ab} ${sg(top[top.length-1].d)}</b>.`}
+
+// hemicycle: 300 nokta, 10 sıra
+const HPOS=(()=>{const rows=10,pts=[];const radii=[...Array(rows)].map((_,i)=>0.42+0.58*i/(rows-1));const tot=radii.reduce((a,b)=>a+b,0);
+  let left=SEATS;radii.forEach((r,i)=>{const n=i===rows-1?left:Math.round(SEATS*r/tot);left-=n;for(let k=0;k<n;k++){const a=Math.PI*(1-(k+.5)/n);pts.push({x:Math.cos(a)*r,y:Math.sin(a)*r,a})}});
+  return pts.sort((p,q)=>q.a-p.a)})();
+function hemi(seats,label,cls){let html="",i=0;PARTIES.forEach(p=>{for(let k=0;k<seats[p.id];k++){const q=HPOS[i++];if(q)html+=`<circle cx="${(q.x*100+105).toFixed(1)}" cy="${(108-q.y*100).toFixed(1)}" r="3.3" fill="${p.c}"/>`}});
+  return `<div class="hemi ${cls||""}"><div class="t">${label}</div><svg viewBox="0 0 210 116">${html}<text x="105" y="104" text-anchor="middle" font-family="Siyaset Display" font-size="18" fill="#1f6e70">${seats[2]}</text><text x="105" y="114" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="7" fill="#7a7166">SENİN KOLTUĞUN</text></svg></div>`}
+
+// ================= A =================
+const A={...CUR};
+function renderA(){const an=analyse(A),el=document.getElementById("A");
+  const thC=A.th!==CUR.th,ivC=A.iv!==CUR.iv,mC=A.m!==CUR.m;
+  el.innerHTML=shell("Anayasa değişikliği","Üç kuralı değiştir, meclise sun. Geçmesi için 300 vekilden 200'ü EVET demeli.",`
+  <div class="rules">
+    <div class="rule ${thC?"changed":""}"><div class="rh"><b>Baraj</b>${thC?'<span class="pill p-yes" style="background:#ffe08a;color:#4a3203">DEĞİŞTİ</span>':""}</div>
+      <div class="what">Ulusal oyların bu kadarını alamayan parti meclise hiç giremez; o partinin oyları boşa gider.</div>
+      <div class="valrow"><button class="step" data-a="th-">−</button><div class="val">${pct(A.th)}</div><button class="step" data-a="th+">+</button></div>
+      <div class="was">${thC?`şu an <span class="old">${pct(CUR.th)}</span>`:"şu anki değer"}</div>
+      <div class="eff">${thEffect(A)}</div></div>
+    <div class="rule ${ivC?"changed":""}"><div class="rh"><b>Seçim sıklığı</b>${ivC?'<span class="pill p-yes" style="background:#ffe08a;color:#4a3203">DEĞİŞTİ</span>':""}</div>
+      <div class="what">Genel seçim kaç yılda bir yapılır. Uzun aralık iktidara, kısa aralık muhalefete yarar.</div>
+      <div class="valrow"><button class="step" data-a="iv-">−</button><div class="val">${yrs(A.iv)}</div><button class="step" data-a="iv+">+</button></div>
+      <div class="was">${ivC?`şu an <span class="old">${yrs(CUR.iv)}</span>`:"şu anki değer"}</div>
+      <div class="eff">${ivEffect(A)}</div></div>
+    <div class="rule ${mC?"changed":""}"><div class="rh"><b>Sayım yöntemi</b>${mC?'<span class="pill p-yes" style="background:#ffe08a;color:#4a3203">DEĞİŞTİ</span>':""}</div>
+      <div class="methods seg">${METHODS.map(m=>`<button data-m="${m.k}" class="${A.m===m.k?"on":""} ${CUR.m===m.k?"cur":""}">${m.t}${CUR.m===m.k?" · şu an":""}<small>${m.d}</small></button>`).join("")}</div>
+      <div class="eff">${mEffect(A,an)}</div></div>
+  </div>
+  <div class="foot"><div>
+      <div class="sum">${changed(A)?`Sana etkisi: <b class="${cls(an.me.d)}">${sg(an.me.d)} koltuk</b> (${an.me.now} → ${an.me.nx})`:"Henüz bir kural değiştirmedin."}</div>
+      <div style="margin-top:8px">${changed(A)?needBar(an):""}</div></div>
+    <button class="propose" ${changed(A)?"":"disabled"}>MECLİSE SUN</button></div>`);
+  el.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const k=b.dataset.a;
+    if(k==="th-")A.th=Math.max(0,A.th-.5);if(k==="th+")A.th=Math.min(10,A.th+.5);
+    if(k==="iv-")A.iv=Math.max(1.5,A.iv-.5);if(k==="iv+")A.iv=Math.min(8,A.iv+.5);renderA()});
+  el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{A.m=b.dataset.m;renderA()})}
+
+// ================= B =================
+const B={th:5.0,iv:2.0,m:"dhondt"};
+function renderB(){const an=analyse(B),el=document.getElementById("B");
+  const rows=[...an.rows].sort((a,b)=>b.nx-a.nx||b.now-a.now);
+  el.innerHTML=shell("Anayasa değişikliği","Son seçim bu kurallarla yapılsaydı meclis nasıl olurdu?",`
+  <div class="body">
+    <div class="ctrl">
+      <div class="crow"><span class="sec">Baraj</span><div class="ln"><button class="step" data-b="th-">−</button><span class="v">${pct(B.th)}</span><button class="step" data-b="th+">+</button></div>
+        <span class="hint">${B.th!==CUR.th?`şu an <span class="old">${pct(CUR.th)}</span> · `:""}altında kalan meclise giremez</span></div>
+      <div class="crow"><span class="sec">Seçim sıklığı</span><div class="ln"><button class="step" data-b="iv-">−</button><span class="v">${yrs(B.iv)}</span><button class="step" data-b="iv+">+</button></div>
+        <span class="hint">sıradaki seçim ${B.iv!==CUR.iv?`<span class="old">${nextElection(CUR.iv)}</span> → `:""}<b>${nextElection(B.iv)}</b></span></div>
+      <div class="crow"><span class="sec">Sayım yöntemi</span><div class="seg">${METHODS.map(m=>`<button data-m="${m.k}" class="${B.m===m.k?"on":""} ${CUR.m===m.k?"cur":""}">${m.t}</button>`).join("")}</div>
+        <span class="hint">${METHODS.find(m=>m.k===B.m).d}</span></div>
+      <button class="propose" style="margin-top:auto" ${changed(B)?"":"disabled"}>MECLİSE SUN</button>
+    </div>
+    <div class="view">
+      <div class="hemis">${hemi(NOW,"Şimdi")}${hemi(an.nx,"Yeni kurallarla","next")}</div>
+      <table><tr style="color:var(--muted);font-size:11px"><td>PARTİ</td><td class="n">OY</td><td class="n">ŞİMDİ</td><td class="n">YENİ</td><td class="n">FARK</td><td class="n">TAHMİNİ OY</td></tr>
+      ${rows.map(p=>`<tr class="${p.me?"me":""}"><td><span class="pn"><span class="dot" style="background:${p.c}"></span>${p.ab}${p.me?' <span class="pill p-mid">SEN</span>':""}${p.out?' <span class="pill p-out">DIŞARIDA</span>':""}</span></td>
+        <td class="n">${pct(NAT[p.id])}</td><td class="n">${p.now}</td><td class="n"><b>${p.nx}</b></td><td class="n ${cls(p.d)}">${sg(p.d)}</td><td class="n">${p.me?'<span class="pill p-yes">ÖNEREN</span>':voteText(changed(B)?p.vote:"mid")}</td></tr>`).join("")}</table>
+      ${changed(B)?needBar(an):'<div class="needcap"><span>Bir kuralı değiştir: yeni meclis burada görünür.</span></div>'}
+    </div>
+  </div>`);
+  el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{const k=b.dataset.b;
+    if(k==="th-")B.th=Math.max(0,B.th-.5);if(k==="th+")B.th=Math.min(10,B.th+.5);
+    if(k==="iv-")B.iv=Math.max(1.5,B.iv-.5);if(k==="iv+")B.iv=Math.min(8,B.iv+.5);renderB()});
+  el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{B.m=b.dataset.m;renderB()})}
+
+// ================= C =================
+const C={...CUR,step:0};
+const TH_OPTS=[0,3,5,7,10], IV_OPTS=[1.5,2,3,4,5];
+function renderC(){const el=document.getElementById("C");const an=analyse(C);
+  const stepDefs=[["Baraj",pct(C.th),C.th!==CUR.th],["Seçim sıklığı",yrs(C.iv),C.iv!==CUR.iv],["Sayım",mTitle(C.m),C.m!==CUR.m],["Özet","",false]];
+  const steps=`<div class="steps">${stepDefs.map((s,i)=>`<button class="st ${C.step===i?"on":""} ${s[2]?"chg":""}" data-s="${i}"><i>${i+1}</i><div><b>${s[0]}</b><span>${s[1]||"sun"}</span></div></button>`).join("")}</div>`;
+  let inner="";
+  const myD=r=>{const a=analyse(r);return a.me.d};
+  if(C.step===0){inner=`<div><div class="q">Baraj kaç olsun?</div><div class="qd">Ulusal oyların bu kadarını alamayan parti meclise giremez. Senin oyun ${pct(NAT[2])}.</div></div>
+    <div class="tiles" style="grid-template-columns:repeat(5,1fr)">${TH_OPTS.map(v=>{const r={...C,th:v},d=myD(r);const out=PARTIES.filter(p=>NAT[p.id]<v);
+      return `<button class="tile ${C.th===v?"on":""}" data-th="${v}">${CUR.th===v?'<span class="now pill p-mid">ŞU AN</span>':""}<b>${pct(v)}</b>
+      <span class="d">${out.length?`Dışarıda: ${out.map(p=>p.ab).join(", ")}`:"Herkes meclise girer"}</span><span class="r ${cls(d)}">Sana ${sg(d)} koltuk</span></button>`}).join("")}</div>`}
+  if(C.step===1){inner=`<div><div class="q">Ne sıklıkla seçim olsun?</div><div class="qd">Uzun aralık iktidardaki partilere, kısa aralık muhalefete yarar. Koltukları değiştirmez, seçim tarihini değiştirir.</div></div>
+    <div class="tiles" style="grid-template-columns:repeat(5,1fr)">${IV_OPTS.map(v=>`<button class="tile ${C.iv===v?"on":""}" data-iv="${v}">${CUR.iv===v?'<span class="now pill p-mid">ŞU AN</span>':""}<b>${yrs(v)}</b>
+      <span class="d">${v<=1.5?"Sık seçim, kısa hükümetler":v>=4?"Uzun dönem, istikrar":"Orta"}</span><span class="r">Sıradaki seçim: ${nextElection(v)}</span></button>`).join("")}</div>`}
+  if(C.step===2){inner=`<div><div class="q">Koltuklar nasıl dağıtılsın?</div><div class="qd">Her ilin vekilleri o ildeki oylara göre dağıtılır. Yöntem, kimin kaç koltuk alacağını değiştirir.</div></div>
+    <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${METHODS.map(m=>{const r={...C,m:m.k},a=analyse(r);const big=[...a.rows].sort((x,y)=>y.d-x.d)[0];
+      return `<button class="tile ${C.m===m.k?"on":""}" data-m="${m.k}">${CUR.m===m.k?'<span class="now pill p-mid">ŞU AN</span>':""}<b>${m.t}</b><span class="d">${m.d}</span>
+      <span class="r"><span class="${cls(a.me.d)}">Sana ${sg(a.me.d)} koltuk</span>${big.d>0&&!big.me?` · en çok kazanan ${big.ab} ${sg(big.d)}`:""}</span></button>`}).join("")}</div>`}
+  if(C.step===3){const ch=[];if(C.th!==CUR.th)ch.push(["Baraj",pct(CUR.th),pct(C.th)]);if(C.iv!==CUR.iv)ch.push(["Seçim",yrs(CUR.iv),yrs(C.iv)]);if(C.m!==CUR.m)ch.push(["Sayım",mTitle(CUR.m),mTitle(C.m)]);
+    inner=`<div><div class="q">Önerin</div><div class="qd">Meclise sunulunca herkes oy verir; 300 vekilden 200'ü EVET derse yürürlüğe girer.</div></div>
+    <div class="summary"><div class="box"><span class="sec">Değişen kurallar</span>${ch.length?ch.map(c=>`<div class="line3"><span>${c[0]}</span><span><span class="old">${c[1]}</span> <span class="arrow">→</span> <span class="new">${c[2]}</span></span></div>`).join(""):'<span class="qd">Hiçbir kural değişmedi.</span>'}
+      <span class="sec" style="margin-top:6px">Sana etkisi</span><div style="font:400 26px/1 'Siyaset Display'" class="${cls(an.me.d)}">${sg(an.me.d)} koltuk</div><span class="qd">${an.me.now} vekilden ${an.me.nx} vekile</span></div>
+      <div class="box"><span class="sec">Kim ne der</span>${an.rows.filter(p=>!p.me).map(p=>`<div class="line3" style="grid-template-columns:1fr auto auto;align-items:center"><span class="pn" style="display:flex;gap:6px;align-items:center"><span class="dot" style="background:${p.c}"></span>${p.ab} · ${p.now} vekil</span><span class="${cls(p.d)}">${sg(p.d)}</span>${voteText(ch.length?p.vote:"mid")}</div>`).join("")}
+      <div style="margin-top:auto">${ch.length?needBar(an):""}</div></div></div>`}
+  el.innerHTML=shell("Anayasa değişikliği","Üç soru, sonra özet.",steps+inner+`<div class="navrow"><button class="nav ghost" data-nav="-1" ${C.step===0?'style="visibility:hidden"':""}>Önceki</button>
+    ${C.step<3?`<button class="nav" data-nav="1">Sonraki</button>`:`<button class="propose" ${changed(C)?"":"disabled"}>MECLİSE SUN</button>`}</div>`);
+  el.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{C.step=+b.dataset.s;renderC()});
+  el.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{C.step=Math.max(0,Math.min(3,C.step+ +b.dataset.nav));renderC()});
+  el.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{C.th=+b.dataset.th;renderC()});
+  el.querySelectorAll("[data-iv]").forEach(b=>b.onclick=()=>{C.iv=+b.dataset.iv;renderC()});
+  el.querySelectorAll(".tile[data-m]").forEach(b=>b.onclick=()=>{C.m=b.dataset.m;renderC()})}
+
+// ================= D =================
+const D={th:3.0,iv:2.0,m:"wta"};
+function renderD(){const an=analyse(D),el=document.getElementById("D");
+  const ink=(key,val,old,chg)=>`<span class="ink ${chg?"chg":""}"><button data-d="${key}-">−</button>${chg?`<span class="ov">${old}</span>`:""}<span class="v">${val}</span><button data-d="${key}+">+</button></span>`;
+  const st=!changed(D)?"":an.yes>=NEED?'<div class="stamp" style="color:var(--green2)">GEÇER</div>':an.yes+an.mid>=NEED?'<div class="stamp" style="color:var(--mus2)">BELİRSİZ</div>':'<div class="stamp" style="color:var(--red)">GEÇMEZ</div>';
+  const rows=[...an.rows].sort((a,b)=>b.d-a.d);
+  el.innerHTML=shell("Anayasa değişikliği","Maddelerdeki altı çizili değerleri değiştir.",`
+  <div class="doc"><div class="paper">
+    <div class="ph">ANAYASA</div><div class="phs">SEÇİM HÜKÜMLERİ · DEĞİŞİKLİK TASLAĞI</div>
+    <div class="art"><div class="no">Madde 1</div><div><p>Ulusal oyların ${ink("th",pct(D.th),pct(CUR.th),D.th!==CUR.th)}'ünü alamayan parti meclise giremez.</p><div class="note">${thEffect(D).replace(/<[^>]+>/g,"")}</div></div></div>
+    <div class="art"><div class="no">Madde 2</div><div><p>Genel seçim ${ink("iv",yrs(D.iv),yrs(CUR.iv),D.iv!==CUR.iv)}da bir yapılır.</p><div class="note">${ivEffect(D).replace(/<[^>]+>/g,"")}</div></div></div>
+    <div class="art"><div class="no">Madde 3</div><div><p>Her ilin vekilleri ${ink("m",mTitle(D.m),mTitle(CUR.m),D.m!==CUR.m)} yöntemiyle dağıtılır.</p><div class="note">${METHODS.find(m=>m.k===D.m).d}</div></div></div>
+    ${st}
+  </div>
+  <div class="side"><div class="who"><span class="sec">Koltuk değişimi</span>
+      ${rows.map(p=>`<div class="wrow"><span class="dot" style="background:${p.c}"></span><span class="nm">${p.ab}${p.me?" (sen)":""}</span><span class="d ${cls(p.d)}">${sg(p.d)}</span>${p.me?'<span class="pill p-yes">ÖNEREN</span>':voteText(changed(D)?p.vote:"mid")}</div>`).join("")}
+      <div style="margin-top:auto">${changed(D)?needBar(an):""}</div></div>
+    <button class="propose" ${changed(D)?"":"disabled"}>MECLİSE SUN</button></div></div>`);
+  el.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const k=b.dataset.d;
+    if(k==="th-")D.th=Math.max(0,D.th-.5);if(k==="th+")D.th=Math.min(10,D.th+.5);
+    if(k==="iv-")D.iv=Math.max(1.5,D.iv-.5);if(k==="iv+")D.iv=Math.min(8,D.iv+.5);
+    const i=METHODS.findIndex(m=>m.k===D.m);if(k==="m-")D.m=METHODS[Math.max(0,i-1)].k;if(k==="m+")D.m=METHODS[Math.min(2,i+1)].k;renderD()})}
+
+renderA();renderB();renderC();renderD();
+</script>
+</body>
+</html>

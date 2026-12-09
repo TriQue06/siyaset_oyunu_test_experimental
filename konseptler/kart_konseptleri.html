@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kart Konseptleri</title>
+<style>
+@font-face{font-family:"Siyaset Display";src:url("../siyaset-oyunu/assets/fonts/SiyasetDisplay-Regular.ttf")}
+@font-face{font-family:"Nunito";src:url("../siyaset-oyunu/assets/fonts/Nunito.ttf");font-weight:200 1000}
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--line:#e3d5b0;--lip:#c9b689;
+  --edge:#b79a68;--edge2:#8f744a;--teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;
+  --ink:#2d2a26;--muted:#7a7166;--green:#1f8a4c;--red:#c42b2b;
+  --attack:#c8434f;--boost:#e0a72e;--money:#3fa36b;--cards:#8a63d2;--seats:#e0723a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed}
+.page{max-width:1320px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 46px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.45 "Nunito";color:#d8efe2;margin:10px 0 30px;max-width:900px}
+.concept{margin:0 0 64px}
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.chead .num{font:400 22px/1 "Siyaset Display";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 34px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1040px;margin-bottom:18px}
+.row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+.slot{display:flex;flex-direction:column;gap:8px}
+.cap{font:800 13px/1 "Nunito";color:#bfe0cf;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.replay{font:400 14px/1 "Siyaset Display";color:#4a3203;background:var(--mus);border:0;border-radius:8px;padding:6px 10px;box-shadow:0 3px 0 var(--mus2);cursor:pointer}
+.replay:active{transform:translateY(2px);box-shadow:0 1px 0 var(--mus2)}
+
+/* oyundaki el alanı (1280x720'de alt sol ~ 620 x 200) ve ortadaki sahne */
+.table{position:relative;width:640px;height:250px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 120%,#3a8c63,#22663f 60%,#174a2e);
+  box-shadow:inset 0 0 0 4px #0f3524,0 10px 24px rgba(0,0,0,.35)}
+.stage{position:relative;width:560px;height:520px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#2c6f4c,#123d27);box-shadow:inset 0 0 0 4px #0f3524,0 10px 24px rgba(0,0,0,.35)}
+.stage .dim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.stage .handzone{position:absolute;left:14px;bottom:12px;width:200px;height:56px;border-radius:12px;border:2px dashed rgba(255,246,224,.35);
+  font:800 11px/56px "Nunito";color:rgba(255,246,224,.55);text-align:center;letter-spacing:.08em}
+.stage .deckzone{position:absolute;right:20px;top:18px;width:70px;height:100px}
+@media (max-width:680px){.table,.stage{width:100%}}
+.icon{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ======================= A · KARTON OYUN KARTI ======================= */
+.A .card{--c:var(--attack);position:relative;width:150px;height:222px;border-radius:16px;padding:9px;
+  background:linear-gradient(var(--card),var(--board2));
+  box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 6px var(--card),inset 0 0 0 7px color-mix(in srgb,var(--c) 55%,var(--card)),
+    0 5px 0 var(--edge),0 7px 0 var(--edge2),0 12px 18px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.A .art{flex:none;height:96px;border-radius:10px;margin:4px 3px 0;background-size:cover;background-position:center 30%;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}
+.A .pawn{position:absolute;left:-10px;top:-10px;width:42px;height:42px;border-radius:50%;padding:9px;color:#fff;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 62%);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 color-mix(in srgb,var(--c) 55%,#000),0 5px 8px rgba(0,0,0,.3)}
+.A .t{font:400 17px/1.02 "Siyaset Display";margin:8px 4px 0;color:var(--ink)}
+.A .d{font:700 10.5px/1.25 "Nunito";color:var(--muted);margin:4px 4px 0;flex:1}
+.A .foot{display:flex;justify-content:space-between;align-items:center;margin:0 3px 2px}
+.A .kind{font:400 11px/1 "Siyaset Display";color:#fff;background:var(--c);border-radius:6px;padding:4px 6px;box-shadow:0 2px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.A .tgt{font:800 9.5px/1 "Nunito";color:var(--muted);letter-spacing:.04em}
+.A .hand{position:absolute;left:50%;bottom:-40px;width:0;height:0}
+.A .hand .card{position:absolute;left:-75px;top:-250px;transform-origin:50% 140%;transition:transform .22s cubic-bezier(.3,1.6,.6,1)}
+.A .hand .card:hover,.A .hand .card.sel{z-index:20;transform:rotate(0) translateY(-36px) scale(1.08)!important}
+.A .hand .card.sel{box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 6px var(--card),inset 0 0 0 7px color-mix(in srgb,var(--c) 55%,var(--card)),0 0 0 4px var(--mus),0 5px 0 var(--edge),0 12px 22px rgba(0,0,0,.45)}
+.A .back{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;transform:rotateY(180deg);
+  background:repeating-linear-gradient(45deg,var(--teal) 0 10px,var(--teal2) 10px 20px);
+  box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 8px var(--mus),0 5px 0 var(--edge),0 7px 0 var(--edge2);display:grid;place-items:center}
+.A .back b{width:62px;height:62px;border-radius:50%;background:var(--mus);box-shadow:0 4px 0 var(--mus2);display:grid;place-items:center;
+  font:400 30px/1 "Siyaset Display";color:#4a3203}
+.A .flip{position:absolute;left:205px;top:110px;width:150px;height:222px;transform-style:preserve-3d}
+.A .flip .card{position:absolute;inset:0;backface-visibility:hidden}
+.A .stamp{position:absolute;left:150px;top:230px;width:260px;text-align:center;font:400 26px/1 "Siyaset Display";color:var(--green);
+  border:4px solid var(--green);border-radius:12px;padding:8px;background:rgba(255,250,240,.9);opacity:0;transform:rotate(-8deg) scale(2)}
+.A .stage.play .flip{animation:A-flip 3.4s cubic-bezier(.3,1.3,.5,1) forwards}
+.A .stage.play .stamp{animation:A-stamp 3.4s ease-out forwards}
+@keyframes A-flip{
+  0%{transform:translate(185px,-110px) rotate(14deg) rotateY(180deg) scale(.45)}
+  25%{transform:translate(0,0) rotate(-4deg) rotateY(180deg) scale(1.15)}
+  42%{transform:translate(0,0) rotate(0) rotateY(0) scale(1.35)}
+  75%{transform:translate(0,0) rotate(0) rotateY(0) scale(1.35);opacity:1}
+  100%{transform:translate(-205px,250px) rotate(-10deg) rotateY(0) scale(.3);opacity:.2}}
+@keyframes A-stamp{0%,48%{opacity:0;transform:rotate(-8deg) scale(2)}55%{opacity:1;transform:rotate(-8deg) scale(1)}74%{opacity:1;transform:rotate(-8deg) scale(1)}82%,100%{opacity:0;transform:rotate(-8deg) scale(1)}}
+
+/* ======================= B · GAZETE KUPÜRÜ ======================= */
+.B .card{--c:var(--attack);position:relative;width:160px;height:206px;padding:16px 11px 10px;color:#2b2722;
+  background:#f4efe3;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35));
+  clip-path:polygon(0 3%,7% 0,15% 2%,24% 0,33% 3%,44% 1%,55% 3%,66% 0,77% 2%,88% 0,100% 3%,98% 14%,100% 27%,99% 41%,100% 56%,98% 70%,100% 84%,99% 97%,88% 100%,76% 98%,64% 100%,51% 97%,38% 100%,26% 98%,13% 100%,0 97%,2% 83%,0 69%,1% 55%,0 40%,2% 26%,0 13%)}
+.B .tape{position:absolute;left:50%;top:-2px;width:64px;height:18px;margin-left:-32px;background:color-mix(in srgb,var(--c) 70%,transparent);transform:rotate(-3deg)}
+.B .mast{font:900 8px/1 "Nunito";letter-spacing:.18em;color:#8b8172;border-bottom:1.5px solid #2b2722;padding-bottom:3px;display:flex;justify-content:space-between}
+.B .t{font:400 19px/.98 "Siyaset Display";margin:6px 0 6px;text-transform:uppercase}
+.B .art{height:74px;background-size:cover;background-position:center 30%;filter:grayscale(1) contrast(1.35) sepia(.25);position:relative}
+.B .art::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(0,0,0,.35) 0.9px,transparent 1.3px) 0 0/3.5px 3.5px;mix-blend-mode:multiply}
+.B .d{font:700 10px/1.25 "Nunito";margin-top:6px;columns:2;column-gap:8px;column-rule:1px solid #cfc6b4}
+.B .kind{position:absolute;right:8px;bottom:8px;font:400 11px/1 "Siyaset Display";color:#fff;background:var(--c);padding:3px 6px;transform:rotate(-4deg)}
+.B .cork{position:absolute;inset:0;background:#b7895a;background-image:radial-gradient(rgba(0,0,0,.18) 1px,transparent 1.6px),radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.6px);background-size:7px 7px,11px 11px}
+.B .hand{position:absolute;left:18px;top:24px;display:flex}
+.B .hand .card{margin-right:-62px;transition:transform .2s}
+.B .hand .card:nth-child(odd){transform:rotate(-4deg)}
+.B .hand .card:nth-child(even){transform:rotate(3deg) translateY(6px)}
+.B .hand .card:hover,.B .hand .card.sel{transform:rotate(0) translateY(-14px) scale(1.08)!important;z-index:5}
+.B .hand .card.sel .tape{background:var(--mus)}
+.B .spin{position:absolute;left:200px;top:140px;width:160px;height:206px}
+.B .stage.play .spin{animation:B-spin 3.6s cubic-bezier(.2,.9,.3,1) forwards}
+.B .press{position:absolute;left:0;right:0;top:56px;text-align:center;font:400 30px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 3px 0 #0b3a28;opacity:0}
+.B .stage.play .press{animation:B-press 3.6s ease forwards}
+@keyframes B-spin{0%{transform:scale(.05) rotate(-900deg);opacity:0}30%{transform:scale(1.5) rotate(-6deg);opacity:1}36%{transform:scale(1.4) rotate(-3deg)}72%{transform:scale(1.4) rotate(-3deg);opacity:1}100%{transform:translate(-190px,240px) scale(.32) rotate(-12deg);opacity:.2}}
+@keyframes B-press{0%,30%{opacity:0;transform:translateY(-10px)}38%,72%{opacity:1;transform:none}82%,100%{opacity:0}}
+
+/* ======================= C · MATBAA FİŞİ (yatay) ======================= */
+.C .card{--c:var(--attack);position:relative;width:236px;height:104px;display:flex;border-radius:10px;overflow:hidden;
+  background:var(--card);box-shadow:0 4px 0 var(--edge),0 6px 0 var(--edge2),0 10px 14px rgba(0,0,0,.3)}
+.C .stub{flex:none;width:70px;background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative}
+.C .stub::after{content:"";position:absolute;right:-5px;top:0;bottom:0;width:10px;background:radial-gradient(circle at 5px 6px,var(--card) 3px,transparent 3.5px) 0 0/10px 12px repeat-y}
+.C .stub .ic{width:34px;height:34px}
+.C .stub .k{font:400 10px/1 "Siyaset Display";letter-spacing:.04em;opacity:.95}
+.C .body{flex:1;padding:9px 10px 8px 14px;display:flex;flex-direction:column;min-width:0;
+  background:linear-gradient(90deg,transparent 0 0),repeating-linear-gradient(0deg,transparent 0 17px,rgba(183,154,104,.18) 17px 18px)}
+.C .t{font:400 17px/1 "Siyaset Display";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.C .d{font:700 10.5px/1.25 "Nunito";color:var(--muted);margin-top:4px;flex:1}
+.C .no{font:800 9px/1 "Nunito";color:var(--edge2);letter-spacing:.12em;display:flex;justify-content:space-between}
+.C .no i{font-style:normal;color:var(--c)}
+.C .hand{position:absolute;left:16px;top:16px;display:grid;grid-template-columns:repeat(2,236px);gap:10px 14px}
+.C .hand .card{transition:transform .18s}
+.C .hand .card:hover,.C .hand .card.sel{transform:translate(4px,-4px)}
+.C .hand .card.sel{box-shadow:0 0 0 4px var(--mus),0 4px 0 var(--edge),0 10px 14px rgba(0,0,0,.3)}
+.C .press{position:absolute;left:130px;top:70px;width:300px;height:44px;border-radius:12px;background:linear-gradient(#5b4a35,#3d3022);
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),0 6px 10px rgba(0,0,0,.4)}
+.C .press::after{content:"";position:absolute;left:24px;right:24px;bottom:9px;height:6px;border-radius:3px;background:#120c06}
+.C .press b{position:absolute;left:0;right:0;top:-24px;text-align:center;font:400 15px/1 "Siyaset Display";color:#fff6e0;letter-spacing:.08em}
+.C .clip{position:absolute;left:130px;top:114px;width:300px;height:1px;overflow:visible}
+.C .ticket{position:absolute;left:32px;top:-104px;clip-path:inset(104px 0 0 0)}
+.C .stage.play .ticket{animation:C-print 3.8s cubic-bezier(.4,0,.2,1) forwards}
+.C .seal{position:absolute;left:300px;top:250px;width:92px;height:92px;border-radius:50%;border:4px double var(--green);color:var(--green);
+  display:grid;place-items:center;text-align:center;font:400 13px/1.05 "Siyaset Display";transform:rotate(-14deg) scale(2.2);opacity:0;background:rgba(255,250,240,.85)}
+.C .stage.play .seal{animation:C-seal 3.8s ease-out forwards}
+@keyframes C-print{0%{transform:translateY(0);clip-path:inset(104px 0 0 0)}18%{transform:translateY(60px);clip-path:inset(44px 0 0 0)}24%{transform:translateY(54px);clip-path:inset(50px 0 0 0)}40%{transform:translateY(150px);clip-path:inset(0 0 0 0)}46%{transform:translateY(144px) rotate(-1.5deg);clip-path:inset(0 0 0 0)}74%{transform:translateY(144px) rotate(-1.5deg);clip-path:inset(0 0 0 0);opacity:1}100%{transform:translate(-150px,330px) scale(.55) rotate(-6deg);opacity:.2;clip-path:inset(0 0 0 0)}}
+@keyframes C-seal{0%,48%{opacity:0;transform:rotate(-14deg) scale(2.2)}54%,72%{opacity:1;transform:rotate(-14deg) scale(1)}80%,100%{opacity:0;transform:rotate(-14deg) scale(1)}}
+
+/* ======================= D · KOLEKSİYON ÇERÇEVESİ ======================= */
+.D .card{--c:var(--attack);position:relative;width:146px;height:212px;border-radius:14px;padding:7px;
+  background:linear-gradient(145deg,#ffe9a6,var(--mus) 40%,var(--mus2) 70%,#ffe08a);
+  box-shadow:0 5px 0 #7a5608,0 10px 16px rgba(0,0,0,.4)}
+.D .in{position:relative;height:100%;border-radius:9px;overflow:hidden;background-size:cover;background-position:center 25%;box-shadow:inset 0 0 0 2px #7a5608}
+.D .in::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(20,12,4,.88) 80%)}
+.D .gem{position:absolute;width:16px;height:16px;transform:rotate(45deg);background:radial-gradient(circle at 35% 35%,color-mix(in srgb,var(--c) 40%,#fff),var(--c) 70%);
+  box-shadow:0 0 0 2px #7a5608;z-index:2}
+.D .gem.a{left:-2px;top:-2px}.D .gem.b{right:-2px;top:-2px}.D .gem.c{left:-2px;bottom:-2px}.D .gem.d{right:-2px;bottom:-2px}
+.D .ribbon{position:absolute;left:-6px;right:-6px;bottom:44px;z-index:3;padding:5px 0;text-align:center;font:400 15px/1 "Siyaset Display";color:#fff;
+  background:var(--c);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000);clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
+.D .d{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;font:700 9.5px/1.2 "Nunito";color:#f3e6c8;text-align:center}
+.D .ico{position:absolute;right:8px;top:8px;z-index:3;width:30px;height:30px;border-radius:50%;padding:6px;color:#fff;background:var(--c);box-shadow:0 0 0 2px #ffe08a,0 3px 6px rgba(0,0,0,.4)}
+.D .hand{position:absolute;left:18px;top:22px;display:flex;gap:-10px}
+.D .hand .card{margin-right:-44px;transition:transform .2s}
+.D .hand .card:hover,.D .hand .card.sel{transform:translateY(-16px);z-index:5}
+.D .hand .card.sel{box-shadow:0 5px 0 #7a5608,0 0 22px 6px rgba(255,224,138,.8)}
+.D .rays{position:absolute;left:50%;top:50%;width:700px;height:700px;margin:-350px 0 0 -350px;opacity:0;
+  background:repeating-conic-gradient(from 0deg,rgba(255,224,138,.35) 0 8deg,transparent 8deg 22deg);border-radius:50%;
+  -webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%)}
+.D .rise{position:absolute;left:207px;top:154px;width:146px;height:212px;transform-style:preserve-3d}
+.D .rise .card,.D .rise .bk{position:absolute;inset:0;backface-visibility:hidden}
+.D .bk{border-radius:14px;transform:rotateY(180deg);background:linear-gradient(145deg,#ffe9a6,var(--mus) 40%,var(--mus2));padding:7px;box-shadow:0 5px 0 #7a5608}
+.D .bk i{display:block;height:100%;border-radius:9px;background:radial-gradient(circle,var(--teal) 30%,var(--teal2) 70%);box-shadow:inset 0 0 0 2px #7a5608}
+.D .shine{position:absolute;inset:0;border-radius:14px;overflow:hidden;z-index:4;pointer-events:none}
+.D .shine::before{content:"";position:absolute;top:-20%;bottom:-20%;width:40%;left:-60%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent)}
+.D .stage.play .rays{animation:D-rays 3.6s ease forwards}
+.D .stage.play .rise{animation:D-rise 3.6s cubic-bezier(.3,1.2,.5,1) forwards}
+.D .stage.play .shine::before{animation:D-shine 3.6s ease forwards}
+@keyframes D-rays{0%,15%{opacity:0;transform:rotate(0) scale(.5)}35%{opacity:1;transform:rotate(40deg) scale(1)}72%{opacity:1;transform:rotate(90deg) scale(1)}85%,100%{opacity:0;transform:rotate(110deg)}}
+@keyframes D-rise{0%{transform:translateY(320px) scale(.04,.6)}25%{transform:translateY(0) scale(.04,1.3)}40%{transform:scale(1.45)}74%{transform:scale(1.45);opacity:1}100%{transform:translate(-190px,250px) scale(.3);opacity:.2}}
+@keyframes D-shine{0%,42%{left:-60%}58%,100%{left:130%}}
+
+/* kart varyantları (tür renkleri) */
+.k-attack{--c:var(--attack)!important}.k-boost{--c:var(--boost)!important}.k-money{--c:var(--money)!important}
+.k-cards{--c:var(--cards)!important}.k-seats{--c:var(--seats)!important}
+.note{font:700 14px/1.4 "Nunito";color:#bfe0cf;max-width:560px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Kart Konseptleri</h1>
+  <p class="lead">Elindeki kartlar ve sıra başında ortaya gelen şans kartı için dört ayrı yön. Kart görselleri oyundakilerle aynı; değişen çerçeve, eldeki dizilim ve açılış animasyonu. Kartların üstüne gelip seçili hâli görebilir, sahnedeki animasyonu yeniden oynatabilirsin.</p>
+  <div id="concepts"></div>
+</div>
+
+<script>
+const ART = id => `../siyaset-oyunu/assets/cards/art/card_${id}.png`;
+const ICONS = {
+  megafon:'<path d="M4 10v4h3l6 4V6L7 10H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/>',
+  kaset:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="8.5" cy="11.5" r="2"/><circle cx="15.5" cy="11.5" r="2"/><path d="M8 18l1.5-3h5L16 18"/>',
+  vekil:'<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6"/><path d="M17 4l3 3-3 3"/>',
+  yildiz:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+  para:'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/><path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>',
+  anket:'<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="6"/><rect x="10.5" y="7" width="3" height="11"/><rect x="15.5" y="10" width="3" height="8"/>',
+  kart:'<rect x="4" y="6" width="10" height="14" rx="2" transform="rotate(-10 9 13)"/><rect x="10" y="4" width="10" height="14" rx="2" transform="rotate(8 15 11)"/>',
+};
+const icon = n => `<svg class="icon" viewBox="0 0 24 24">${ICONS[n]}</svg>`;
+const KIND_TITLE = {attack:"SALDIRI",boost:"DESTEK",money:"PARA",cards:"KART",seats:"VEKİL"};
+const HAND = [
+  {id:"karalama",t:"Karalama",d:"Seçtiğin ilde rakibin seçmeni azalır.",k:"attack",i:"megafon",tg:"İL + PARTİ"},
+  {id:"steal_strong",t:"Vekil Çalma",d:"Seçtiğin partiden 10–16 vekil çal.",k:"seats",i:"vekil",tg:"PARTİ"},
+  {id:"populizm",t:"Popülizm",d:"Bu tur bütün mitinglerin daha güçlü.",k:"boost",i:"yildiz",tg:"KENDİN"},
+  {id:"bagis_kampanyasi",t:"Bağış Kampanyası",d:"Kasana hemen para girer.",k:"money",i:"para",tg:"KENDİN"},
+  {id:"anket",t:"Anket",d:"Partilerin oy oranlarını yalnız sen görürsün.",k:"boost",i:"anket",tg:"KENDİN"},
+  {id:"kart_calma",t:"Kart Çalma",d:"Seçtiğin partinin elinden bir kart al.",k:"cards",i:"kart",tg:"PARTİ"},
+];
+const DRAWN = {id:"kaset",t:"Kaset",d:"Seçtiğin partinin itibarı sarsılır.",k:"attack",i:"kaset",tg:"PARTİ"};
+
+const R = {
+  A: c => `<div class="card k-${c.k}"><div class="pawn">${icon(c.i)}</div><div class="art" style="background-image:url(${ART(c.id)})"></div>
+    <div class="t">${c.t}</div><div class="d">${c.d}</div><div class="foot"><span class="kind">${KIND_TITLE[c.k]}</span><span class="tgt">${c.tg}</span></div></div>`,
+  B: c => `<div class="card k-${c.k}"><div class="tape"></div><div class="mast"><span>SİYASET</span><span>${KIND_TITLE[c.k]}</span></div>
+    <div class="t">${c.t}</div><div class="art" style="background-image:url(${ART(c.id)})"></div><div class="d">${c.d}</div><div class="kind">${c.tg}</div></div>`,
+  C: (c,n) => `<div class="card k-${c.k}"><div class="stub"><div class="ic">${icon(c.i)}</div><div class="k">${KIND_TITLE[c.k]}</div></div>
+    <div class="body"><div class="t">${c.t}</div><div class="d">${c.d}</div><div class="no"><span>NO ${String(n||7).padStart(3,"0")}</span><i>${c.tg}</i></div></div></div>`,
+  D: c => `<div class="card k-${c.k}"><div class="in" style="background-image:url(${ART(c.id)})"></div><i class="gem a"></i><i class="gem b"></i><i class="gem c"></i><i class="gem d"></i>
+    <div class="ico">${icon(c.i)}</div><div class="ribbon">${c.t}</div><div class="d">${c.d}</div></div>`,
+};
+
+const CONCEPTS = [
+  {key:"A", title:"Karton Oyun Kartı",
+   desc:"Kutudan çıkmış masa oyunu kartı: krem karton, türün renginde çift çerçeve, sol üst köşede türün 3B pulu, ortada görsel penceresi, altta ad, tek satır etki ve tür etiketi. Elde kartlar yelpaze gibi açılır; üstüne gelince kart doğrulup yükselir. Açılışta kart sağ üstteki desteden ters gelir, ortada döner, \"ELİNE EKLENDİ\" damgası vurulur ve kart küçülerek ele uçar.",
+   hand: () => { const n=HAND.length; return `<div class="hand">${HAND.map((c,i)=>{const a=(i-(n-1)/2)*9;return R.A(c).replace('class="card','style="transform:rotate('+a+'deg) translateX('+(i-(n-1)/2)*58+'px)" class="card'+(i==2?' sel':''))}).join("")}</div>`; },
+   stage: () => `<div class="dim"></div><div class="flip">${R.A(DRAWN)}<div class="back"><b>S</b></div></div><div class="stamp">ELİNE EKLENDİ</div><div class="handzone">EL</div>`},
+  {key:"B", title:"Gazete Kupürü",
+   desc:"Her kart gazeteden kesilmiş bir haber: yırtık kenarlı kâğıt, manşet gibi ad, noktalı baskı görsel, iki sütun etki metni, üstte türün renginde bant. El bir mantar panoya iğnelenmiş kupürler gibi hafif eğik dizilir; seçilen kupür düzelir ve bandı altına döner. Açılış oyunun gazete diliyle aynı: kupür dönerek gelir, manşet satırı belirir, sonra ele uçar.",
+   hand: () => `<div class="cork"></div><div class="hand">${HAND.map((c,i)=>R.B(c).replace('class="card','class="card'+(i==2?' sel':''))).join("")}</div>`,
+   stage: () => `<div class="dim"></div><div class="press">SON DAKİKA: KASET!</div><div class="spin">${R.B(DRAWN)}</div><div class="handzone">EL</div>`},
+  {key:"C", title:"Matbaa Fişi",
+   desc:"Yatay, bilet gibi kartlar: solda türün renginde delikli koçan ve büyük vektör simge, sağda ad, etki ve hedef. Görsel yerine simge kullanır; kartlar alçak olduğu için el iki sıra hâlinde tamamen okunur, hiçbiri üst üste binmez. Açılışta kart matbaa makinesinin ağzından basılarak çıkar, mühür vurulur, fiş ele kayar.",
+   hand: () => `<div class="hand">${HAND.slice(0,4).map((c,i)=>R.C(c,i+12).replace('class="card','class="card'+(i==1?' sel':''))).join("")}</div>`,
+   stage: () => `<div class="dim"></div><div class="press"><b>SİYASET MATBAASI</b></div><div class="clip"><div class="ticket">${R.C(DRAWN,31)}</div></div><div class="seal">ELİNE<br>EKLENDİ</div><div class="handzone">EL</div>`},
+  {key:"D", title:"Koleksiyon Çerçevesi",
+   desc:"Görsel bütün kartı kaplar; çevresinde altın çerçeve, köşelerde türün renginde taşlar, sağ üstte simge pulu, altta türün renginde kurdele üzerinde ad. Elde kartlar düz bir sıra hâlinde, seçilen kart altın ışıkla parlar. Açılışta arkada dönen ışık hüzmeleri belirir, kart aşağıdan yükselip döner, yüzeyinden parıltı geçer.",
+   hand: () => `<div class="hand">${HAND.map((c,i)=>R.D(c).replace('class="card','class="card'+(i==2?' sel':''))).join("")}</div>`,
+   stage: () => `<div class="dim"></div><div class="rays"></div><div class="rise">${R.D(DRAWN).replace('</div>\n','</div>')}<div class="shine"></div></div><div class="handzone">EL</div>`},
+];
+
+const root = document.getElementById("concepts");
+for (const c of CONCEPTS) {
+  const sec = document.createElement("section");
+  sec.className = "concept " + c.key;
+  sec.innerHTML = `<div class="chead"><span class="num">${c.key}</span><h2>${c.title}</h2></div><p class="cdesc">${c.desc}</p>
+    <div class="row"><div class="slot"><div class="cap">Elindeki kartlar</div><div class="table">${c.hand()}</div>
+      <p class="note">Yazılar oyundaki ölçüde. Üstüne gelince kart öne çıkar; sarı vurgulu olan seçili kart.</p></div>
+    <div class="slot"><div class="cap">Ortaya gelen kart <button class="replay">Tekrar oynat</button></div><div class="stage play">${c.stage()}</div></div></div>`;
+  root.appendChild(sec);
+  const stage = sec.querySelector(".stage");
+  sec.querySelector(".replay").onclick = () => { stage.classList.remove("play"); void stage.offsetWidth; stage.classList.add("play"); };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Ara tasarım konseptleri (0.0.381 × 0.0.382)</title>
+<style>
+@font-face { font-family: "Baloo 2"; src: url("../pgm_republic/assets/fonts/Baloo2.ttf"); font-weight: 400 800; }
+:root {
+  --bg:#cfe9ff; --panel:#ffffff; --row:#f1f7ff; --slot:#e2ebf8; --ink:#1d2b4f; --inkText:#ffffff;
+  --muted:#6f7fa3; --sea:#9fd3ff; --land:#c9d9ee; --landSide:#6fa9da; --line:#ffffff;
+  --drop:rgba(29,43,79,.25); --money:#1fae64; --soft:#ffe7a6; --softText:#5a3d00; --off:#d6deea; --offText:#8a97b5;
+  --red:#ff5d5d; --blue:#4c8dff; --orange:#ffaa22; --purple:#a46bff; --green:#21b36b; --gold:#ffc53d; --pink:#ff5d8f;
+}
+.dark {
+  --bg:#10142e; --panel:#1b2148; --row:#232a57; --slot:#2d3567; --ink:#e8ecff; --inkText:#10142e;
+  --muted:#8d96c9; --sea:#141a3d; --land:#2d3567; --landSide:#0b0e24; --line:#10142e;
+  --drop:rgba(0,0,0,.35); --money:#3ee08f; --soft:#5a4a1e; --softText:#ffe7a6; --off:#2d3567; --offText:#5a6399;
+}
+* { box-sizing:border-box; margin:0; }
+body { font-family:"Baloo 2", system-ui, sans-serif; background:#e9edf3; color:#1d2b4f; padding:28px; }
+body.solo { padding:0; background:#000; }
+h1 { font-size:28px; font-weight:800; }
+.intro { max-width:1280px; margin:6px 0 18px; color:#55627f; font-size:15px; line-height:1.45; }
+.bar { display:flex; gap:10px; margin-bottom:22px; }
+.bar button { font:inherit; font-weight:800; border:0; border-radius:99px; padding:6px 18px; background:#1d2b4f; color:#fff; cursor:pointer; }
+.card { margin-bottom:40px; }
+.card h2 { font-size:22px; font-weight:800; }
+.card p { color:#55627f; font-size:14.5px; margin:2px 0 10px; max-width:1280px; line-height:1.45; }
+.frame { width:1280px; height:720px; position:relative; overflow:hidden; border-radius:18px; background:var(--bg); color:var(--ink);
+  box-shadow:0 10px 40px rgba(0,0,0,.12); font-weight:700; }
+body.solo .card h2, body.solo .card p, body.solo h1, body.solo .intro, body.solo .bar { display:none; }
+body.solo .card { margin:0; } body.solo .frame { border-radius:0; box-shadow:none; }
+.abs { position:absolute; }
+.pnl { background:var(--panel); border-radius:26px; }
+.row { background:var(--row); border-radius:14px; }
+.pill { background:var(--panel); border-radius:99px; display:flex; align-items:center; gap:8px; padding:0 14px; height:44px; }
+.ico { width:1em; height:1em; display:inline-block; vertical-align:middle; }
+.ico svg { width:100%; height:100%; display:block; }
+.badge { border-radius:50%; display:flex; align-items:center; justify-content:center; border:3px solid var(--panel); flex:none; }
+.badge svg { width:52%; height:52%; }
+.num { font-weight:800; }
+.mut { color:var(--muted); }
+.tag { border-radius:7px; padding:0 6px; font-size:11px; font-weight:800; line-height:18px; }
+.act { border-radius:18px; display:flex; align-items:center; justify-content:center; gap:10px; color:#fff; font-weight:800;
+  box-shadow:0 5px 0 var(--drop); position:relative; }
+.round { border-radius:50%; }
+.abs.act { position:absolute; }
+.cnt { position:absolute; top:-8px; right:-6px; background:var(--panel); color:var(--ink); border-radius:99px; font-size:13px; min-width:26px; height:26px;
+  display:flex; align-items:center; justify-content:center; padding:0 6px; font-weight:800; }
+.tabs { display:flex; align-items:center; gap:2px; padding:4px; }
+.tab { height:32px; border-radius:99px; padding:0 12px; display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); font-weight:800; }
+.tab.on { background:var(--ink); color:var(--inkText); }
+.hcard { width:94px; height:126px; border-radius:12px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:6px; box-shadow:0 5px 0 var(--drop); }
+.hcard .art { position:absolute; left:8px; right:8px; top:8px; bottom:26px; border-radius:8px; background:rgba(255,255,255,.85); display:flex; align-items:center; justify-content:center; }
+.hcard .art svg { width:44px; height:44px; }
+.hcard b { font-size:9.5px; color:#fff; letter-spacing:.03em; }
+.dock { background:var(--panel); border-radius:30px; }
+.lbl { font-size:12px; font-weight:800; color:var(--ink); text-align:center; }
+.sh { font-size:11px; letter-spacing:.06em; color:var(--muted); font-weight:800; display:flex; align-items:center; gap:5px; }
+</style>
+</head>
+<body>
+<h1>Ara tasarım konseptleri: önceki (0.0.381) × şimdiki (0.0.382)</h1>
+<div class="intro">0.0.381: çerçeveli beyaz paneller, solda isimli parti kartları, yazılı büyük hamle düğmeleri. 0.0.382: bütün ekran harita, solda yalnız pullar, yuvarlak simge düğmeler.
+Aşağıdaki dört konsept ikisinin ortası: bilgi geri geliyor ama tek kelimeye iniyor, harita büyük kalıyor. Hepsi Konsept A renkleri; üstteki düğmeyle koyu moda geçebilirsin.</div>
+<div class="bar"><button onclick="document.querySelectorAll('.frame').forEach(f=>f.classList.toggle('dark'))">Açık / Koyu</button></div>
+<div id="out"></div>
+<script>
+const I = {
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  diamond:'<path d="M12 3l9 9-9 9-9-9z" fill="currentColor"/>',
+  tri:'<path d="M12 4l9 16H3z" fill="currentColor"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/>',
+  leaf:'<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7" />',
+  bank:'<path d="M3 10h18L12 4zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+  cards:'<rect x="8" y="3" width="12" height="15" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h9"/>',
+  heart:'<path d="M12 20s-8-4.6-8-10.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.4 12 20 12 20z"/><path d="M12 10v5M9.5 12.5h5"/>',
+  heartf:'<path d="M12 20s-8-4.6-8-10.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.4 12 20 12 20z" fill="currentColor"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9h15"/>',
+  crown:'<path d="M4 18h16M4 18 3 7l5 4 4-6 4 6 5-4-1 11" fill="currentColor"/>',
+  flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  home:'<path d="M3 11l9-7 9 7M6 9v11h12V9"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  parl:'<path d="M3 18a9 9 0 0 1 18 0"/><path d="M7 18a5 5 0 0 1 10 0"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  mega:'<path d="M3 10v4h4l6 4V6L7 10zM16 9a4 4 0 0 1 0 6"/>',
+  tape:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="15.5" cy="12" r="2"/>',
+  swap:'<circle cx="8" cy="8" r="3"/><path d="M3 19c0-3 2.2-5 5-5M14 12h7M18 9l3 3-3 3"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+};
+const ic = (n, c = 'currentColor', w = 2.4) => `<span class="ico" style="color:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg></span>`;
+const P = [
+  {n:'Yeni Yol', c:'#ff5d5d', i:'sun', s:128, p:'24,5', lead:'Sen', me:1, role:'BB'},
+  {n:'Halkçı Cephe', c:'#4c8dff', i:'diamond', s:110, p:'22,1', lead:'Bot Ayşe', role:'HÜK'},
+  {n:'Millet', c:'#ffaa22', i:'tri', s:96, p:'19,8', lead:'Bot Mehmet', role:'HÜK'},
+  {n:'Özgürlük', c:'#a46bff', i:'star', s:92, p:'18,4', lead:'Bot Deniz', turn:1},
+  {n:'Yeşiller', c:'#21b36b', i:'leaf', s:74, p:'15,2', lead:'Bot Can'},
+];
+const badge = (p, d, extra = '') => `<div class="badge" style="width:${d}px;height:${d}px;background:${p.c};${p.me ? 'box-shadow:0 0 0 3px var(--ink);' : ''}${extra}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:52%;height:52%;color:#fff">${I[p.i]}</svg></div>`;
+const roleMark = (p, sz = 22) => p.role === 'BB'
+  ? `<div class="abs round" style="width:${sz}px;height:${sz}px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:${sz * .6}px;color:#5a3d00">${ic('crown', '#5a3d00', 1.6)}</div>`
+  : p.role === 'HÜK' ? `<div class="abs round" style="width:${sz}px;height:${sz}px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:${sz * .6}px">${ic('bank', 'var(--softText)', 2.4)}</div>` : '';
+
+// ---------- HARİTA (jitterlı altıgen ızgara: komşu iller köşeleri paylaşır) ----------
+function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function map(w, h, opt = {}) {
+  const r = rnd(7), R = opt.cell || 46, cols = Math.ceil(w / (R * 1.5)) + 1, rows = Math.ceil(h / (R * 1.732)) + 2;
+  const vx = {}; const V = (x, y) => { const k = Math.round(x) + ',' + Math.round(y); if (!vx[k]) { const a = r() * 6.28, m = R * .22 * r(); vx[k] = [x + Math.cos(a) * m, y + Math.sin(a) * m]; } return vx[k]; };
+  const cx0 = w / 2, cy0 = h / 2; let side = '', land = '', dots = '';
+  const colors = P.map(p => p.c); const r2 = rnd(11);
+  for (let c = 0; c < cols; c++) for (let q = 0; q < rows; q++) {
+    const x = c * R * 1.5 + 10, y = q * R * 1.732 + (c % 2 ? R * .866 : 0) - 10;
+    const nx = (x - cx0) / (w * .47), ny = (y - cy0) / (h * .42);
+    const wob = Math.sin(x * .021) * .18 + Math.cos(y * .03 + x * .01) * .12;
+    if (nx * nx * 1.05 + ny * ny * 1.5 > 1 + wob) continue;
+    const pts = []; for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k; pts.push(V(x + Math.cos(a) * R, y + Math.sin(a) * R)); }
+    const ps = pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+    const col = colors[Math.floor(r2() * 5)];
+    side += `<polygon points="${pts.map(p => p[0].toFixed(1) + ',' + (p[1] + 7).toFixed(1)).join(' ')}" fill="var(--landSide)" stroke="var(--landSide)" stroke-width="2"/>`;
+    land += `<polygon points="${ps}" fill="${col}" stroke="var(--line)" stroke-width="2.4" stroke-linejoin="round"/>`;
+    const n = 3 + Math.floor(r2() * 5);
+    for (let d = 0; d < n; d++) { const dx = (d % 3 - 1) * 9, dy = (Math.floor(d / 3) - .5) * 9; dots += `<circle cx="${x + dx}" cy="${y + dy}" r="3.2" fill="#fff"/>`; }
+  }
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">${side}${land}${dots}</svg>`;
+}
+
+// ---------- ORTAK PARÇALAR ----------
+const topLeft = `<div class="abs" style="left:18px;top:12px"><div style="font-size:30px;font-weight:800;line-height:1">2000 <span style="font-size:16px;letter-spacing:-2px">●○</span></div>
+  <div class="mut" style="font-size:12.5px;display:flex;gap:12px;margin-top:2px">${ic('shield')} %0 ${ic('bank')} 2001 · 2</div></div>`;
+const turnChip = (x, y) => `<div class="abs pill" style="left:${x}px;top:${y}px;height:52px;padding:0 16px 0 8px;gap:10px">${badge(P[0], 36)}
+  <span class="tag" style="background:var(--red);color:#fff;font-size:12px;line-height:24px;padding:0 10px">SIRA SENDE</span><span class="num" style="font-size:17px">Yeni Yol</span>
+  <span class="mut" style="font-size:13px">${ic('clock')} 1:30</span></div>`;
+const menuBtn = (x, y, w = 104) => `<div class="abs act" style="left:${x}px;top:${y}px;width:${w}px;height:46px;background:var(--ink);color:var(--inkText);font-size:17px;border-radius:16px">${ic('menu')} Menü</div>`;
+const mapTabs = (x, y, w) => `<div class="abs pnl tabs" style="left:${x}px;top:${y}px;width:${w}px;justify-content:space-between;border-radius:99px">
+  <div class="tab on">${ic('flag')} Parti</div><div class="tab">${ic('bolt')} Güç</div><div class="tab">${ic('home')} Teşkilat</div>
+  <div class="tab"><i style="width:8px;height:12px;background:#ff5d5d;border-radius:2px"></i><i style="width:8px;height:12px;background:#4c8dff;border-radius:2px;margin-left:-4px"></i> Emek</div>
+  <div class="tab"><i style="width:8px;height:12px;background:#ffaa22;border-radius:2px"></i><i style="width:8px;height:12px;background:#a46bff;border-radius:2px;margin-left:-4px"></i> Kuşak</div>
+  <div class="tab"><i style="width:8px;height:12px;background:#21b36b;border-radius:2px"></i><i style="width:8px;height:12px;background:#ff5d8f;border-radius:2px;margin-left:-4px"></i> İnanç</div>
+  <div class="tab" style="background:var(--gold);color:#5a3d00">${ic('target')} 2</div></div>`;
+function hemi(w, total = 500) {
+  const cx = w / 2, cy = 92; let s = ''; const rows = 7; let k = 0; const cols = P.map(p => p.c);
+  const seats = [128, 110, 96, 92, 74]; const flat = []; seats.forEach((n, i) => { for (let j = 0; j < n; j++) flat.push(cols[i]); });
+  const pts = []; for (let rI = 0; rI < rows; rI++) { const rad = 46 + rI * 7.5, n = Math.round(16 + rI * 3.2); for (let j = 0; j < n; j++) { const a = Math.PI + Math.PI * j / (n - 1); pts.push([a, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]); } }
+  pts.sort((a, b) => a[0] - b[0]);
+  pts.forEach((p, i) => { s += `<circle cx="${p[1].toFixed(1)}" cy="${p[2].toFixed(1)}" r="2.7" fill="${flat[Math.floor(i / pts.length * flat.length)]}"/>`; });
+  return `<svg width="${w}" height="100">${s}<rect x="${cx - 30}" y="${cy - 26}" width="60" height="30" rx="10" fill="var(--ink)"/><text x="${cx}" y="${cy - 5}" text-anchor="middle" font-size="18" font-weight="800" fill="var(--inkText)" font-family="Baloo 2">${total}</text></svg>`;
+}
+function sidePanel(x, y, w, h, compact) {
+  const donut = `<svg width="84" height="84" viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#ff5d5d" stroke-width="6" stroke-dasharray="38 62"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="#4c8dff" stroke-width="6" stroke-dasharray="31 69" stroke-dashoffset="-38"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="#ffaa22" stroke-width="6" stroke-dasharray="31 69" stroke-dashoffset="-69"/><text x="21" y="24" text-anchor="middle" font-size="10" font-weight="800" fill="var(--ink)" font-family="Baloo 2">200</text></svg>`;
+  return `<div class="abs pnl" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;padding:12px">
+   <div class="tabs" style="padding:0;gap:6px;margin-bottom:10px"><div class="tab on" style="flex:1;justify-content:center">${compact ? ic('bank') : 'HÜKÜMET'}</div><div class="tab" style="flex:1;justify-content:center;background:var(--row)">${compact ? ic('menu') : 'LOG'}</div><div class="tab" style="flex:1;justify-content:center;background:var(--row)">${compact ? ic('target') : 'SEÇİLİ'}</div></div>
+   <div class="row" style="padding:8px 10px 4px"><div class="sh">${ic('parl')} MECLİS</div>${hemi(w - 44)}
+     <div style="display:flex;gap:6px;justify-content:center;font-size:11.5px;margin-top:-2px"><span class="tag" style="background:var(--soft);color:var(--softText)">HÜK 334</span><span class="tag" style="background:var(--slot)">ÇOĞ 251</span><span class="tag" style="background:var(--slot)">MUH 166</span></div></div>
+   <div class="row" style="margin-top:8px;padding:8px 12px;display:flex;align-items:center;gap:14px">
+     <svg width="80" height="46"><path d="M8 42a32 32 0 0 1 64 0" stroke="var(--slot)" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M8 42a32 32 0 0 1 32-32" stroke="var(--pink)" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M40 42 40 14" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="42" r="5" fill="var(--ink)"/></svg>
+     <div><div class="sh">${ic('heartf')} ONAY</div><div class="num" style="font-size:28px;line-height:1">%50</div></div></div>
+   <div class="row" style="margin-top:8px;padding:8px 12px;display:flex;align-items:center;gap:14px">${donut}
+     <div style="font-size:12.5px;line-height:1.7;flex:1"><div><b style="color:#ff5d5d">■</b> %38 <span style="float:right">75 M</span></div><div><b style="color:#4c8dff">■</b> %31 <span style="float:right">62,5 M</span></div><div><b style="color:#ffaa22">■</b> %31 <span style="float:right">62,5 M</span></div></div></div>
+  </div>`;
+}
+const hand = (x, y, k = 1) => `<div class="abs" style="left:${x}px;top:${y}px">
+  <div class="mut" style="display:flex;gap:16px;font-size:15px;color:var(--ink);margin-bottom:8px">${ic('cards')} 3/7 &nbsp; ${ic('bank')} 1/3</div>
+  <div style="display:flex;gap:10px;transform:scale(${k});transform-origin:0 0">
+   ${[['#4c8dff', 'mega', 'KARALAMA'], ['#ff5d5d', 'tape', 'KASET'], ['#21b36b', 'swap', 'VEKİL ÇALMA']].map(c => `<div class="hcard" style="background:${c[0]}"><div class="art">${ic(c[1], c[0], 2).replace('class="ico"', 'class="ico" style="width:44px;height:44px;color:' + c[0] + '"')}</div><b>${c[2]}</b></div>`).join('')}
+   <div class="hcard" style="background:#d9b98c"><div class="art" style="background:#b88b55">${ic('cards', '#fff', 2).replace('class="ico"', 'class="ico" style="width:40px;height:40px;color:#fff"')}</div><b>PAKET</b></div></div></div>`;
+const statsChip = (x, y) => `<div class="abs pill" style="left:${x}px;top:${y}px;height:50px;padding:0 18px;gap:14px">
+  <span style="color:var(--red);font-size:20px">${ic('heartf')}</span><span class="num" style="font-size:20px">50</span>
+  <i style="width:1px;height:26px;background:var(--slot)"></i>
+  <div style="display:flex;width:220px;height:12px;border-radius:99px;overflow:hidden">${P.map(p => `<i style="flex:${p.s};background:${p.c}"></i>`).join('')}</div>
+  <i style="width:1px;height:26px;background:var(--slot)"></i>
+  <span style="font-size:20px">${ic('bank')}</span><span class="num" style="font-size:20px">200</span></div>`;
+const funds = (x, y, w, h, big) => `<div class="abs pnl" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;gap:10px;flex-direction:${big ? 'column' : 'row'};border-radius:${big ? 26 : 99}px">
+  <span style="font-size:${big ? 18 : 24}px;color:var(--money)">${ic('wallet', 'var(--money)')}</span><span class="num" style="font-size:${big ? 32 : 26}px;color:var(--money);line-height:1">184,8 M</span></div>`;
+
+// ---------- KONSEPTLER ----------
+const C = [];
+
+// E · ORTA YOL: D düzeni; pullar yerine kısa parti satırları, hamleler simge + tek kelime haplar.
+C.push(['E', 'Orta Yol', 'Şimdiki düzen korunuyor (bütün ekran harita, yüzen sekmeler, sağ panel), ama soldaki pulların yanına parti adı ve sandalye sayısı geri geliyor; alt yazı (lider, yüzde) yok, yüzde ince çubukta. Hamleler daire yerine simge + tek kelimelik haplar; tur bitir büyük ve yazılı.', () => `
+  <div class="abs" style="left:200px;top:96px">${map(790, 440)}</div>
+  ${topLeft}${turnChip(820, 10)}${menuBtn(1160, 14)}
+  ${mapTabs(250, 74, 640)}
+  <div class="abs" style="left:14px;top:120px;width:212px;display:flex;flex-direction:column;gap:8px">
+   ${P.map(p => `<div class="pnl" style="height:62px;border-radius:20px;display:flex;align-items:center;gap:10px;padding:0 12px 0 8px;position:relative;${p.me ? 'box-shadow:0 0 0 3px var(--ink)' : p.turn ? 'box-shadow:0 0 0 3px ' + p.c : ''}">
+     ${badge(p, 44)}<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden">${p.n}</div>
+     <div style="height:6px;border-radius:99px;background:var(--slot);margin-top:4px"><div style="height:100%;width:${p.s / 1.4}%;background:${p.c};border-radius:99px"></div></div></div>
+     <div class="num" style="font-size:22px;color:${p.c}">${p.s}</div>
+     <div class="abs" style="left:-4px;top:-6px">${roleMark(p, 20)}</div></div>`).join('')}</div>
+  ${sidePanel(992, 74, 272, 440)}
+  ${funds(1064, 526, 200, 48)}
+  ${hand(18, 548, .92)}
+  <div class="abs" style="left:520px;top:604px;display:flex;gap:14px;align-items:flex-end">
+   <div class="act" style="width:150px;height:62px;background:var(--off);color:var(--offText);font-size:18px">${ic('heart')} Yardım</div>
+   <div class="act" style="width:150px;height:62px;background:var(--purple);font-size:18px">${ic('bank')} Meclis<div class="cnt">2</div></div>
+   <div class="act" style="width:150px;height:62px;background:var(--orange);font-size:18px">${ic('cards')} Kart<div class="cnt">6</div></div>
+   <div class="act" style="width:208px;height:84px;background:var(--green);font-size:22px;border-radius:24px">${ic('arrow')} TURU BİTİR</div></div>`]);
+
+// F · ÇERÇEVELİ SADE: 0.0.381 panelleri geri, içleri D kadar sade.
+C.push(['F', 'Çerçeveli Sade', 'Önceki üç sütunlu panel düzeni geri geliyor (sol parti paneli, çerçeveli harita, sağ panel) ama içleri sadeleşiyor: parti satırında yalnız pul, ad ve sandalye; harita paneli kenardan kenara deniz, sekmeler içinde yüzen hap. Altta hamleler 2x2 değil tek sırada simgeli kare düğmeler (etiket altta), ortada D\'nin onay · sandalye · hazine şeridi.', () => `
+  ${topLeft}${turnChip(820, 10)}${menuBtn(1160, 14)}
+  <div class="abs pnl" style="left:16px;top:72px;width:236px;height:440px;padding:12px">
+   <div class="tabs" style="padding:0;gap:6px;margin-bottom:10px"><div class="tab on" style="flex:1;justify-content:center">${ic('parl')}</div><div class="tab" style="flex:1;justify-content:center;background:var(--row)">${ic('chart')}</div></div>
+   ${P.map(p => `<div class="row" style="height:64px;margin-bottom:8px;display:flex;align-items:center;gap:10px;padding:0 12px 0 8px;position:relative;${p.me ? 'box-shadow:inset 0 0 0 3px var(--red)' : p.turn ? 'box-shadow:inset 0 0 0 3px ' + p.c : ''}">
+     ${badge(p, 42)}<div style="flex:1;font-size:15px;font-weight:800">${p.n}</div><div class="num" style="font-size:24px;color:${p.c}">${p.s}</div>
+     <div class="abs" style="left:2px;top:-4px">${roleMark(p, 18)}</div></div>`).join('')}</div>
+  <div class="abs pnl" style="left:264px;top:72px;width:716px;height:440px;overflow:hidden;padding:0">
+   <div class="abs" style="inset:0;background:var(--sea)"></div>
+   <div class="abs" style="left:-10px;top:40px">${map(740, 400, {cell: 42})}</div>
+   ${mapTabs(20, 12, 676)}</div>
+  ${sidePanel(992, 72, 272, 440, true)}
+  ${hand(18, 530, .9)}
+  ${statsChip(470, 528)}
+  <div class="abs" style="left:520px;top:598px;display:flex;gap:16px;align-items:flex-end">
+   ${[['var(--off)', 'heart', 'Yardım', '', 'var(--offText)'], ['var(--purple)', 'bank', 'Meclis', 2], ['var(--orange)', 'cards', 'Kart', 6]].map(a => `<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="act" style="width:86px;height:76px;background:${a[0]};font-size:30px;border-radius:22px;color:${a[4] || '#fff'}">${ic(a[1])}${a[3] ? `<div class="cnt">${a[3]}</div>` : ''}</div><div class="lbl">${a[2]}</div></div>`).join('')}
+  </div>
+  ${funds(842, 598, 180, 76, true)}
+  <div class="abs act" style="left:1040px;top:590px;width:224px;height:110px;background:var(--green);font-size:24px;border-radius:30px;flex-direction:column;gap:2px"><span style="font-size:38px">${ic('arrow')}</span>TURU BİTİR</div>`]);
+
+// G · YÜZEN ADA: bütün ekran harita; alt kısım tek beyaz rıhtım (el + şerit + hamleler).
+C.push(['G', 'Yüzen Ada', 'Harita bütün ekranda; alt yarım ekran tek bir beyaz "rıhtım"da toplanıyor: solda el kartları, ortada onay / sandalye / hazine şeridi ve kasa, sağda yuvarlak hamleler ve büyük tur bitir; yuvarlakların altında tek kelimelik etiket. Solda pullar, yanlarında küçük sandalye sayısı ve ad baş harfleri değil tam ad (tek satır).', () => `
+  <div class="abs" style="left:150px;top:96px">${map(860, 400)}</div>
+  ${topLeft}${turnChip(820, 10)}${menuBtn(1160, 14)}
+  ${mapTabs(240, 70, 660)}
+  <div class="abs" style="left:14px;top:118px;display:flex;flex-direction:column;gap:12px">
+   ${P.map(p => `<div style="display:flex;align-items:center;gap:8px;position:relative">
+     <div style="position:relative">${badge(p, 50, p.turn ? 'outline:3px solid ' + p.c + ';outline-offset:3px;' : '')}<div class="abs" style="left:-6px;top:-6px">${roleMark(p, 20)}</div></div>
+     <div class="pill" style="height:34px;padding:0 12px;gap:8px;font-size:14px"><span style="font-weight:800">${p.n}</span><span class="num" style="color:${p.c};font-size:17px">${p.s}</span></div></div>`).join('')}</div>
+  ${sidePanel(992, 70, 272, 430, true)}
+  <div class="abs dock" style="left:12px;top:520px;width:1256px;height:188px"></div>
+  ${hand(34, 534, .9)}
+  <div class="abs" style="left:470px;top:560px;display:flex;flex-direction:column;gap:12px;align-items:center">
+   <div class="pill" style="background:var(--row);height:48px;gap:14px;padding:0 18px">
+    <span style="color:var(--red);font-size:20px">${ic('heartf')}</span><span class="num" style="font-size:20px">50</span>
+    <div style="display:flex;width:150px;height:12px;border-radius:99px;overflow:hidden">${P.map(p => `<i style="flex:${p.s};background:${p.c}"></i>`).join('')}</div>
+    <span style="font-size:20px">${ic('bank')}</span><span class="num" style="font-size:20px">200</span></div>
+   <div class="pill" style="background:var(--row);height:52px;gap:10px;padding:0 22px"><span style="font-size:22px">${ic('wallet', 'var(--money)')}</span><span class="num" style="font-size:26px;color:var(--money)">184,8 M</span></div></div>
+  <div class="abs" style="left:830px;top:548px;display:flex;gap:16px;align-items:flex-end">
+   ${[['var(--off)', 'heart', 'Yardım', '', 'var(--offText)'], ['var(--purple)', 'bank', 'Meclis', 2], ['var(--orange)', 'cards', 'Kart', 6]].map(a => `<div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div class="act round" style="width:74px;height:74px;background:${a[0]};font-size:30px;color:${a[4] || '#fff'}">${ic(a[1])}${a[3] ? `<div class="cnt">${a[3]}</div>` : ''}</div><div class="lbl">${a[2]}</div></div>`).join('')}
+   <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="act round" style="width:124px;height:124px;background:var(--green);font-size:48px">${ic('arrow')}</div><div class="lbl">Turu bitir</div></div></div>`]);
+
+// H · İKİ KATMAN: önceki büyük yazılı hamleler, şimdiki pullar.
+C.push(['H', 'İki Katman', 'Sol ve harita şimdiki gibi (pullar + bütün ekran harita), sağ alt ise öncekine yakın: yazılı, renkli büyük hamle düğmeleri 2x2 ama yarı boyda ve açıklamasız; kasa tur bitirin üstünde. Pullara dokununca yanında parti kartı açılıyor (burada Özgürlük açık gösterildi).', () => `
+  <div class="abs" style="left:118px;top:92px">${map(860, 450)}</div>
+  ${topLeft}${turnChip(820, 10)}${menuBtn(1160, 14)}
+  ${mapTabs(200, 70, 700)}
+  <div class="abs" style="left:18px;top:118px;display:flex;flex-direction:column;gap:14px">
+   ${P.map(p => `<div style="position:relative;width:58px;height:58px">${badge(p, 58, p.turn ? 'outline:3px solid ' + p.c + ';outline-offset:3px;' : '')}
+     <div class="abs" style="left:-6px;top:-6px">${roleMark(p, 22)}</div>
+     <div class="abs pill" style="right:-14px;bottom:-6px;height:24px;padding:0 7px;font-size:13px;font-weight:800">${p.s}</div></div>`).join('')}</div>
+  <div class="abs pnl" style="left:96px;top:330px;width:220px;padding:12px 14px;box-shadow:0 6px 0 var(--drop)">
+   <div style="display:flex;align-items:center;gap:10px">${badge(P[3], 40)}<div><div style="font-size:16px;font-weight:800">Özgürlük</div><div class="mut" style="font-size:12px">Bot Deniz</div></div></div>
+   <div style="display:flex;gap:8px;margin-top:10px"><div class="row" style="flex:1;text-align:center;padding:4px"><div class="num" style="font-size:20px;color:var(--purple)">92</div><div class="sh" style="justify-content:center">${ic('parl')}</div></div>
+   <div class="row" style="flex:1;text-align:center;padding:4px"><div class="num" style="font-size:20px">%18</div><div class="sh" style="justify-content:center">${ic('chart')}</div></div></div></div>
+  ${sidePanel(992, 70, 272, 430, true)}
+  ${hand(18, 548, .92)}
+  <div class="abs" style="left:560px;top:572px;display:grid;grid-template-columns:200px 200px;gap:14px 14px">
+   <div class="act" style="height:56px;background:var(--orange);font-size:18px">${ic('cards')} KART<div class="cnt">6</div></div>
+   <div class="act" style="height:56px;background:var(--purple);font-size:18px">${ic('bank')} MECLİS<div class="cnt">2</div></div>
+   <div class="act" style="height:56px;background:var(--off);color:var(--offText);font-size:18px">${ic('heart')} YARDIM</div>
+   <div class="act" style="height:56px;background:var(--ink);color:var(--inkText);font-size:18px">${ic('shield')} BAŞKANLIK</div></div>
+  ${funds(1004, 512, 260, 48)}
+  <div class="abs act" style="left:1004px;top:574px;width:260px;height:126px;background:var(--green);font-size:24px;border-radius:30px;flex-direction:column;gap:0"><span style="font-size:44px">${ic('arrow')}</span>TURU BİTİR</div>`]);
+
+const q = new URLSearchParams(location.search), solo = q.get('solo');
+if (solo) document.body.classList.add('solo');
+document.getElementById('out').innerHTML = C.filter(c => !solo || c[0] === solo).map(c => `<div class="card"><h2>${c[0]} · ${c[1]}</h2><p>${c[2]}</p>
+  <div class="frame${q.get('dark') ? ' dark' : ''}">${c[3]()}</div></div>`).join('');
+</script>
+</body>
+</html>

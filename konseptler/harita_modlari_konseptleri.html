@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Harita modu düğmeleri konseptleri</title>
+<style>
+@font-face { font-family: "Baloo 2"; src: url("../pgm_republic/assets/fonts/Baloo2.ttf"); font-weight: 400 800; }
+:root {
+  --bg:#cfe9ff; --panel:#ffffff; --row:#f1f7ff; --slot:#e2ebf8; --ink:#1d2b4f; --inkText:#ffffff;
+  --muted:#6f7fa3; --drop:rgba(29,43,79,.25); --gold:#ffc53d; --goldText:#5a3d00;
+}
+.dark {
+  --bg:#10142e; --panel:#1b2148; --row:#232a57; --slot:#2d3567; --ink:#e8ecff; --inkText:#10142e;
+  --muted:#8d96c9; --drop:rgba(0,0,0,.35);
+}
+* { box-sizing:border-box; margin:0; }
+body { font-family:"Baloo 2", system-ui, sans-serif; background:#e9edf3; color:#1d2b4f; padding:28px; }
+body.solo { padding:0; background:#000; }
+h1 { font-size:28px; font-weight:800; }
+.intro { max-width:1280px; margin:6px 0 18px; color:#55627f; font-size:15px; line-height:1.45; }
+.bar { display:flex; gap:10px; margin-bottom:22px; }
+.bar button { font:inherit; font-weight:800; border:0; border-radius:99px; padding:6px 18px; background:#1d2b4f; color:#fff; cursor:pointer; }
+.card { margin-bottom:40px; }
+.card h2 { font-size:22px; font-weight:800; }
+.card p { color:#55627f; font-size:14.5px; margin:2px 0 10px; max-width:1280px; line-height:1.45; }
+.frame { width:1280px; height:720px; position:relative; overflow:hidden; border-radius:18px; color:var(--ink);
+  box-shadow:0 10px 40px rgba(0,0,0,.12); font-weight:800; background-size:1280px 720px; }
+body.solo .card h2, body.solo .card p, body.solo h1, body.solo .intro, body.solo .bar { display:none; }
+body.solo .card { margin:0; } body.solo .frame { border-radius:0; box-shadow:none; }
+.abs { position:absolute; }
+.cover { position:absolute; background:var(--bg); }
+.ico { width:1em; height:1em; display:inline-block; flex:none; }
+.ico svg { width:100%; height:100%; display:block; }
+.sw { display:inline-flex; flex:none; }
+.sw i { width:7px; height:12px; border-radius:2px; display:block; }
+.sw i + i { margin-left:-3px; }
+.pnl { background:var(--panel); border-radius:99px; display:flex; align-items:center; gap:2px; padding:4px; }
+.b { height:32px; min-width:36px; border-radius:99px; display:flex; align-items:center; justify-content:center; gap:6px; font-size:15px; color:var(--muted); padding:0 10px; }
+.b.on { background:var(--ink); color:var(--inkText); }
+.b .t { font-size:13px; }
+.gold { background:var(--gold); color:var(--goldText); }
+.note { position:absolute; font-size:12px; font-weight:700; color:#55627f; background:rgba(255,255,255,.92); border-radius:10px; padding:4px 10px; }
+.dark .note { background:rgba(27,33,72,.95); color:#c9d0f5; }
+</style>
+</head>
+<body>
+<h1>Harita modu düğmeleri · konseptler</h1>
+<div class="intro">Sorun: harita panelindeki 7 mod düğmesinin her birinde simge + ad var, bar 716 px'e yayılıp haritanın üstünü kaplıyor.
+Hiçbir konseptte fare üstü yazısı yok: adı yalnız seçili mod gösterir ya da hiç göstermez. Zemin oyunun gerçek 0.0.387 ekranı; yalnız mod barı değişti.</div>
+<div class="bar"><button onclick="document.querySelectorAll('.frame').forEach(f=>f.classList.toggle('dark'))">Açık / koyu</button></div>
+<div id="out"></div>
+<script>
+const I = {
+  flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  home:'<path d="M3 11l9-7 9 7M6 9v11h12V9"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  chev:'<path d="M6 9l6 6 6-6"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .8 3 3 3 6"/>',
+};
+const ic = (n, w = 2.4) => `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg></span>`;
+// Oyundaki modlar (game_screen.gd _build_layer_bar): üç simgeli, dört seçmen ikilisi.
+const M = [
+  {k:'parti', n:'Parti', i:'flag'}, {k:'guc', n:'Güç', i:'bolt'}, {k:'teskilat', n:'Teşkilat', i:'home'},
+  {k:'emek', n:'Emek', s:['#ff5d5d', '#4c8dff']}, {k:'kusak', n:'Kuşak', s:['#ffaa22', '#a46bff']},
+  {k:'inanc', n:'İnanç', s:['#21b36b', '#ff5d8f']}, {k:'yonetim', n:'Yönetim', s:['#1f9e8f', '#e07a3c']},
+];
+const glyph = m => m.i ? ic(m.i) : `<span class="sw"><i style="background:${m.s[0]}"></i><i style="background:${m.s[1]}"></i></span>`;
+const ON = 0;  // seçili mod: Parti
+const target = `<div class="b gold" style="gap:5px">${ic('target')}<span class="t">2</span></div>`;
+
+// Mevcut barı örten zemin (oyunda 264..980 × 72..110).
+const cover = `<div class="cover" style="left:258px;top:66px;width:728px;height:50px"></div>`;
+
+const C = [
+  ['A', 'Simge şeridi, yalnız seçili mod adlı',
+   'Yedi düğme yalnız simge (36 px); seçili olan lacivert hapa dönüşür ve adını gösterir. Bar ~430 px, ortalanır. Hedef rozeti sağda kalır.',
+   () => `<div class="abs pnl" style="left:50%;transform:translateX(-50%);margin-left:2px;top:72px">${M.map((m, i) =>
+      `<div class="b${i === ON ? ' on' : ''}">${glyph(m)}${i === ON ? `<span class="t">${m.n}</span>` : ''}</div>`).join('')}
+      <div style="width:6px"></div>${target}</div>`],
+  ['B', 'İki grup: harita ve seçmen',
+   'Solda Parti / Güç / Teşkilat simgeleri, ince ayraç, sağda dört seçmen ikilisi renk çiftiyle. Seçili modun adı barın ALTINDA küçük bir hapta (haritanın üstünde, lejantla aynı dil). Bar ~360 px.',
+   () => `<div class="abs" style="left:50%;transform:translateX(-50%);top:72px;display:flex;flex-direction:column;align-items:center;gap:6px">
+      <div class="pnl">${M.slice(0, 3).map((m, i) => `<div class="b${i === ON ? ' on' : ''}">${glyph(m)}</div>`).join('')}
+      <div style="width:2px;height:20px;background:var(--slot);margin:0 6px;border-radius:2px"></div>
+      ${M.slice(3).map(m => `<div class="b">${glyph(m)}</div>`).join('')}<div style="width:6px"></div>${target}</div>
+      <div style="background:var(--ink);color:var(--inkText);border-radius:99px;font-size:12px;padding:1px 12px">${M[ON].n}</div></div>`],
+  ['C', 'Dikey ray (haritanın sol kenarı)',
+   'Bar üstten kalkar, harita yukarı büyüyebilir. Haritanın sol kenarında yuvarlak simge düğmeleri alt alta; seçili olan lacivert ve adı sağına taşan bir hapta. Hedef rozeti rayın en altında.',
+   () => `<div class="abs pnl" style="left:268px;top:122px;flex-direction:column;border-radius:26px;gap:4px;padding:5px">${M.map((m, i) =>
+      `<div class="b${i === ON ? ' on' : ''}" style="width:36px;height:36px;padding:0;position:relative">${glyph(m)}${i === ON ? `<div class="abs" style="left:42px;top:6px;background:var(--ink);color:var(--inkText);border-radius:99px;font-size:12px;padding:1px 10px;white-space:nowrap">${m.n}</div>` : ''}</div>`).join('')}
+      <div style="height:4px"></div><div class="b gold" style="width:36px;height:36px;padding:0;flex-direction:column;gap:0;font-size:13px">${ic('target')}</div></div>`],
+  ['D', 'Simge + minik ad (kare düğmeler)',
+   'Her düğme 48 × 40: simge üstte, 10 px ad altta (yazı az ama hep görünür, öğrenmesi kolay). Bar ~400 px; seçili kare lacivert dolgulu.',
+   () => `<div class="abs pnl" style="left:50%;transform:translateX(-50%);top:68px;border-radius:20px;gap:3px">${M.map((m, i) =>
+      `<div class="b${i === ON ? ' on' : ''}" style="height:42px;width:50px;padding:0;flex-direction:column;gap:1px;border-radius:14px">${glyph(m)}<span style="font-size:10px;line-height:1">${m.n}</span></div>`).join('')}
+      <div class="b gold" style="height:42px;width:46px;padding:0;flex-direction:column;gap:1px;border-radius:14px">${ic('target')}<span style="font-size:10px;line-height:1">2</span></div></div>`],
+  ['E', 'Tek seçici + açılır ızgara',
+   'Barda yalnız seçili mod (simge + ad + ok) ve hedef rozeti; dokununca altında 4 × 2 simge ızgarası açılır, seçince kapanır. En dar çözüm (~170 px). Görselde ızgara açık hâli.',
+   () => `<div class="abs" style="left:280px;top:72px;display:flex;gap:6px"><div class="pnl"><div class="b on" style="padding:0 12px">${glyph(M[ON])}<span class="t">${M[ON].n}</span>${ic('chev')}</div></div><div class="pnl">${target}</div></div>
+      <div class="abs pnl" style="left:280px;top:116px;border-radius:20px;display:grid;grid-template-columns:repeat(4,44px);gap:4px;padding:6px;box-shadow:0 6px 0 var(--drop)">${M.map((m, i) =>
+      `<div class="b${i === ON ? ' on' : ''}" style="height:40px;padding:0;border-radius:12px;font-size:17px">${glyph(m)}</div>`).join('')}</div>`],
+];
+
+function frame(c, dark) {
+  const img = dark ? 'harita_modlari_assets/oyun_koyu.png' : 'harita_modlari_assets/oyun_acik.png';
+  return `<div class="frame${dark ? ' dark' : ''}" style="background-image:url(${img})">${cover}${c[3]()}</div>`;
+}
+const q = new URLSearchParams(location.search);
+const solo = q.get('solo');
+if (solo) document.body.classList.add('solo');
+document.getElementById('out').innerHTML = C.filter(c => !solo || c[0] === solo).map(c => `<div class="card"><h2>${c[0]} · ${c[1]}</h2><p>${c[2]}</p>${frame(c, q.get('dark') === '1')}</div>`).join('');
+</script>
+</body>
+</html>

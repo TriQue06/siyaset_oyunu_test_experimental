@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kart Mağazası</title>
+<style>
+@font-face{font-family:"Siyaset Display";src:url("../siyaset-oyunu/assets/fonts/SiyasetDisplay-Regular.ttf")}
+@font-face{font-family:"Nunito";src:url("../siyaset-oyunu/assets/fonts/Nunito.ttf");font-weight:200 1000}
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--line:#e3d5b0;--lip:#c9b689;--edge:#b79a68;--edge2:#8f744a;
+  --teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;--gold:#f2b632;--goldl:#ffe08a;--golde:#7a5608;
+  --ink:#2d2a26;--muted:#7a7166;--green:#2fa866;--green2:#1f7a4a;--red:#d93636;--wood:#a8693a;--wood2:#7d4a26;
+  --attack:#c8434f;--boost:#e0a72e;--seats:#e0723a;--cards:#8a63d2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed;min-height:100vh}
+.page{max-width:1320px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 46px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.45 "Nunito";color:#d8efe2;margin:10px 0 30px;max-width:920px}
+.concept{margin:0 0 70px}
+.chead{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.chead .num{font:400 22px/1 "Siyaset Display";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 34px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1040px;margin-bottom:18px}
+.screen{position:relative;width:100%;max-width:1180px;aspect-ratio:16/9;border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#2c6f4c,#123d27);box-shadow:inset 0 0 0 4px #0f3524,0 10px 24px rgba(0,0,0,.35)}
+.screen .dim{position:absolute;inset:0;background:rgba(10,20,14,.55)}
+.btnrow{display:flex;gap:16px;align-items:center;margin:14px 0 0;flex-wrap:wrap}
+.cap{font:800 13px/1 "Nunito";color:#bfe0cf;letter-spacing:.06em;text-transform:uppercase}
+
+/* oyundaki koleksiyon kartı (CollectorCard) */
+.cc{--c:var(--attack);position:relative;width:var(--w,120px);aspect-ratio:2/2.95;border-radius:calc(var(--w,120px)*.1);padding:calc(var(--w,120px)*.05);
+  background:linear-gradient(145deg,#ffe9a6,var(--gold) 40%,var(--mus2) 75%,#ffe08a);box-shadow:0 calc(var(--w,120px)*.035) 0 var(--golde),0 8px 14px rgba(0,0,0,.35)}
+.cc .in{position:relative;height:100%;border-radius:calc(var(--w,120px)*.06);overflow:hidden;background-size:cover;background-position:center 25%}
+.cc .in::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 50%,rgba(20,12,4,.9) 88%)}
+.cc .gem{position:absolute;width:calc(var(--w,120px)*.11);height:calc(var(--w,120px)*.11);transform:rotate(45deg);background:var(--c);box-shadow:0 0 0 1.5px var(--golde);z-index:2}
+.cc .g1{left:-1px;top:-1px}.cc .g2{right:-1px;top:-1px}.cc .g3{left:-1px;bottom:-1px}.cc .g4{right:-1px;bottom:-1px}
+.cc .rib{position:absolute;left:-4%;right:-4%;bottom:10%;z-index:3;padding:calc(var(--w,120px)*.035) 0;text-align:center;
+  font:400 calc(var(--w,120px)*.105)/1 "Siyaset Display";color:#fff;background:var(--c);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000);
+  clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);white-space:nowrap}
+.cc .ico{position:absolute;right:9%;top:7%;z-index:3;width:22%;aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--goldl),0 3px 5px rgba(0,0,0,.4)}
+.k-attack{--c:var(--attack)}.k-boost{--c:var(--boost)}.k-seats{--c:var(--seats)}
+
+/* ortak: kasa rozeti, fiyat */
+.purse{display:inline-flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:8px 14px 8px 10px;
+  box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip),0 6px 10px rgba(0,0,0,.15);font:400 24px/1 "Siyaset Display";color:var(--green2)}
+.coin{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--goldl),var(--gold) 60%,var(--mus2));box-shadow:0 2px 0 var(--golde);display:grid;place-items:center;font:400 14px/1 "Siyaset Display";color:#4a3203}
+.purse small{font:800 11px/1 "Nunito";color:var(--muted);letter-spacing:.06em;display:block;margin-bottom:3px}
+.buy{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;
+  font:400 16px/1 "Siyaset Display";color:#fff;background:var(--green);box-shadow:0 4px 0 var(--green2)}
+.buy:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green2)}
+.buy.off{background:#b9ad97;box-shadow:0 4px 0 #8c8270;cursor:default;color:#f4ecdc}
+.buy .coin{width:18px;height:18px;font-size:10px}
+.close{position:absolute;right:16px;top:14px;width:42px;height:42px;border-radius:12px;border:0;background:var(--red);box-shadow:0 4px 0 #8d1f1f;
+  font:400 22px/42px "Siyaset Display";color:#fff;cursor:pointer}
+.tag{font:800 11px/1 "Nunito";letter-spacing:.06em;color:var(--muted)}
+.handbar{display:flex;align-items:center;gap:8px;font:800 12px/1 "Nunito";color:#fff6e0}
+.slot{width:22px;height:30px;border-radius:5px;border:2px dashed rgba(255,246,224,.5)}
+.slot.on{border:0;background:linear-gradient(145deg,var(--goldl),var(--gold))}
+
+/* oyundaki hamle düğmesi (BİR KART DAHA ÇEK yerine) */
+.shopbtn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:300px;height:76px;border-radius:14px;
+  background:linear-gradient(#f5c64a,#e8ab22);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 6px 0 var(--mus2),0 10px 14px rgba(0,0,0,.3);color:#4a3203}
+.shopbtn b{font:400 26px/1 "Siyaset Display"}.shopbtn span{font:800 13px/1 "Nunito";margin-top:4px;opacity:.8}
+
+/* ================= A · KATALOG KİTABI ================= */
+.A .book{position:absolute;left:50%;top:50%;width:84%;height:84%;transform:translate(-50%,-50%);display:flex;
+  filter:drop-shadow(0 18px 20px rgba(0,0,0,.45))}
+.A .pg{flex:1;background:linear-gradient(90deg,#fbf3df,#f4e8cc);padding:26px 26px 20px;position:relative}
+.A .pg.l{border-radius:18px 4px 4px 18px;box-shadow:inset -18px 0 22px -14px rgba(0,0,0,.25)}
+.A .pg.r{border-radius:4px 18px 18px 4px;box-shadow:inset 18px 0 22px -14px rgba(0,0,0,.25)}
+.A .spine{width:10px;background:linear-gradient(90deg,#c9b689,#a68a5a,#c9b689)}
+.A .ttl{font:400 34px/1 "Siyaset Display";color:var(--teal)}
+.A .sub{font:700 13px/1.3 "Nunito";color:var(--muted);margin:6px 0 16px}
+.A .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 18px}
+.A .item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px;box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip)}
+.A .item .cc{--w:72px;flex:none}
+.A .item h4{font:400 17px/1 "Siyaset Display"}
+.A .item p{font:700 11.5px/1.3 "Nunito";color:var(--muted);margin:4px 0 8px}
+.A .stamp{position:absolute;right:26px;top:22px;transform:rotate(8deg);border:3px solid var(--red);color:var(--red);border-radius:10px;padding:5px 8px;font:400 15px/1 "Siyaset Display";opacity:.85}
+.A .foot{position:absolute;left:26px;right:26px;bottom:18px;display:flex;justify-content:space-between;align-items:center}
+.A .tab{position:absolute;right:-30px;width:30px;height:70px;border-radius:0 10px 10px 0;font:400 12px/1 "Siyaset Display";color:#fff;writing-mode:vertical-rl;display:grid;place-items:center}
+
+/* ================= B · PAZAR TEZGÂHI ================= */
+.B .stall{position:absolute;left:50%;top:52%;width:88%;height:80%;transform:translate(-50%,-50%)}
+.B .awn{position:absolute;left:-2%;right:-2%;top:0;height:16%;border-radius:14px 14px 0 0;
+  background:repeating-linear-gradient(90deg,var(--red) 0 9%,#fff6e0 9% 18%);box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.B .awn::after{content:"";position:absolute;left:0;right:0;bottom:-18px;height:20px;
+  background:radial-gradient(circle at 50% 0,var(--red) 70%,transparent 72%) 0 0/9% 100%,radial-gradient(circle at 50% 0,#fff6e0 70%,transparent 72%) 4.5% 0/9% 100%}
+.B .sign{position:absolute;left:50%;top:-28px;transform:translateX(-50%);background:var(--wood);color:#fff6e0;font:400 26px/1 "Siyaset Display";
+  padding:10px 22px;border-radius:12px;box-shadow:0 5px 0 var(--wood2),0 8px 10px rgba(0,0,0,.3);z-index:2;white-space:nowrap}
+.B .counter{position:absolute;left:0;right:0;top:20%;bottom:0;background:linear-gradient(#c9905c,#a8693a);border-radius:0 0 18px 18px;
+  box-shadow:inset 0 6px 0 rgba(255,255,255,.18),0 10px 0 var(--wood2),0 16px 20px rgba(0,0,0,.35);padding:30px 26px 18px}
+.B .row{display:flex;justify-content:space-around;align-items:flex-end;height:62%}
+.B .ware{display:flex;flex-direction:column;align-items:center;gap:10px}
+.B .ware .cc{--w:104px;transform:rotate(var(--r,0deg));transition:transform .2s}
+.B .ware:hover .cc{transform:translateY(-10px) rotate(0) scale(1.06)}
+.B .price{position:relative;background:#fff6e0;border-radius:8px 8px 8px 8px;padding:6px 10px 6px 18px;font:400 17px/1 "Siyaset Display";color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.B .price::before{content:"";position:absolute;left:6px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--wood2)}
+.B .shelf{position:absolute;left:4%;right:4%;top:calc(20% + 62% * .8);height:10px;border-radius:5px;background:var(--wood2);opacity:.6}
+.B .base{position:absolute;left:26px;right:26px;bottom:16px;display:flex;justify-content:space-between;align-items:center}
+
+/* ================= C · KAPSÜL MAKİNESİ + VİTRİN ================= */
+.C .shop{position:absolute;left:50%;top:50%;width:88%;height:84%;transform:translate(-50%,-50%);display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+.C .panel{background:linear-gradient(var(--board),var(--board2));border-radius:20px;padding:20px;
+  box-shadow:inset 0 0 0 5px var(--board),inset 0 0 0 8px var(--teal),0 8px 0 var(--edge),0 10px 0 var(--edge2),0 18px 26px rgba(0,0,0,.4);position:relative}
+.C .ttl{font:400 30px/1 "Siyaset Display";color:var(--teal);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.C .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.C .tile{position:relative;background:var(--card);border-radius:14px;padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;
+  box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip);cursor:pointer;transition:transform .15s}
+.C .tile .cc{--w:84px}
+.C .tile:hover{transform:translateY(-4px)}
+.C .tile.sel{box-shadow:inset 0 0 0 3px var(--mus),0 4px 0 var(--mus2),0 0 0 4px rgba(242,182,50,.35)}
+.C .tile .new{position:absolute;left:-6px;top:-6px;background:var(--red);color:#fff;font:400 11px/1 "Siyaset Display";padding:4px 6px;border-radius:7px;transform:rotate(-8deg);box-shadow:0 2px 0 #8d1f1f}
+.C .detail{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.C .detail .cc{--w:170px}
+.C .detail h3{font:400 26px/1 "Siyaset Display"}
+.C .detail p{font:700 13px/1.4 "Nunito";color:var(--muted)}
+.C .detail .buy{font-size:22px;padding:12px 22px}
+.C .detail .buy .coin{width:24px;height:24px;font-size:13px}
+
+/* ================= D · GAZETE BAYİİ (VİTRİN RAFLARI) ================= */
+.D .kiosk{position:absolute;left:50%;top:53%;width:86%;height:80%;transform:translate(-50%,-50%);border-radius:22px;
+  background:linear-gradient(var(--teal),var(--teal2));box-shadow:0 10px 0 #0d3e40,0 18px 26px rgba(0,0,0,.45);padding:52px 24px 20px}
+.D .roof{position:absolute;left:-14px;right:-14px;top:-18px;height:62px;border-radius:18px;background:linear-gradient(var(--mus),#e6a51f);box-shadow:0 6px 0 var(--mus2);
+  display:flex;align-items:center;justify-content:center;gap:12px;font:400 30px/1 "Siyaset Display";color:#4a3203}
+.D .roof i{width:14px;height:14px;border-radius:50%;background:#fff6e0;box-shadow:0 2px 0 var(--mus2)}
+.D .shelves{display:flex;flex-direction:column;gap:8px}
+.D .shelf{position:relative;display:flex;gap:18px;padding:0 10px 14px;justify-content:flex-start}
+.D .shelf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;border-radius:6px;background:linear-gradient(#c9905c,#a8693a);box-shadow:0 4px 0 var(--wood2)}
+.D .shelf .lbl{position:absolute;left:10px;top:-2px;font:400 13px/1 "Siyaset Display";color:#bfe0cf}
+.D .slotc{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:18px}
+.D .slotc .cc{--w:82px}
+.D .slotc .price{background:var(--card);border-radius:20px;padding:5px 10px;font:400 15px/1 "Siyaset Display";box-shadow:0 3px 0 var(--lip);display:flex;align-items:center;gap:5px}
+.D .slotc .price .coin{width:16px;height:16px;font-size:9px}
+.D .slotc.low .cc{filter:saturate(.35) brightness(.85)}
+
+.D .cart{position:absolute;right:24px;bottom:-30px;display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:10px 14px;
+  box-shadow:inset 0 0 0 2px var(--line),0 5px 0 var(--lip),0 10px 14px rgba(0,0,0,.3)}
+
+/* satın alma animasyonu (C ve D) */
+@keyframes fly{0%{transform:translate(0,0) scale(1);opacity:1}60%{transform:translate(var(--dx),var(--dy)) scale(.45);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.35);opacity:0}}
+.flying{position:absolute;z-index:50;pointer-events:none;animation:fly .55s cubic-bezier(.4,0,.6,1) forwards}
+@keyframes coinpop{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-40px);opacity:0}}
+.minus{position:absolute;font:400 22px/1 "Siyaset Display";color:var(--red);animation:coinpop .8s ease-out forwards;pointer-events:none;z-index:60}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Kart Mağazası</h1>
+  <p class="lead">BİR KART DAHA ÇEK düğmesinin yerine gelen katalog. Yalnız ele giren kartlar satılır, parti kasasındaki parayla alınır. Dört yön; kartlar oyundaki koleksiyon tasarımıyla. Fiyatlar örnek, sonra belirlenecek. "Al" düğmelerine basıp satın alma hissini deneyebilirsin.</p>
+  <div class="btnrow"><span class="cap">Hamle alanındaki yeni düğme</span><div class="shopbtn"><b>KART MAĞAZASI</b><span>7 kart · kasandan</span></div></div>
+  <div id="concepts" style="margin-top:34px"></div>
+</div>
+<script>
+const ART = id => `../siyaset-oyunu/assets/cards/art/card_${id}.png`;
+const CARDS = [
+  {id:"karalama",t:"Karalama",k:"attack",d:"Bir ilde rakibin seçmenini azalt.",p:10},
+  {id:"kaset",t:"Kaset",k:"attack",d:"Rakibin itibarı ülke çapında sarsılır.",p:20},
+  {id:"isyan",t:"İç Karışıklık",k:"attack",d:"Rakip partide karışıklık çıkar.",p:25},
+  {id:"steal_weak",t:"Vekil Çalma",k:"seats",d:"Rakipten birkaç vekil çal.",p:15},
+  {id:"steal_strong",t:"Güçlü Vekil Çalma",k:"seats",d:"Rakipten çok vekil çal.",p:45},
+  {id:"populizm",t:"Popülizm",k:"boost",d:"Bu dönem hamlelerin çok daha etkili.",p:30},
+  {id:"anket",t:"Anket",k:"boost",d:"Ülke geneli oy oranlarını gör.",p:8},
+];
+let funds = 60, hand = 3;
+const cc = (c, w) => `<div class="cc k-${c.k}" style="--w:${w}px"><div class="in" style="background-image:url(${ART(c.id)})"></div><i class="gem g1"></i><i class="gem g2"></i><i class="gem g3"></i><i class="gem g4"></i><i class="ico"></i><div class="rib">${c.t}</div></div>`;
+const coin = '<span class="coin">M</span>';
+const purse = () => `<div class="purse">${coin}<div><small>PARTİ KASASI</small><span class="fv">${funds} M</span></div></div>`;
+const handbar = () => `<div class="handbar">ELİN ${Array.from({length:5},(_,i)=>`<i class="slot ${i<hand?'on':''}"></i>`).join("")}</div>`;
+const buyBtn = c => `<button class="buy ${c.p>funds||hand>=5?'off':''}" data-id="${c.id}">${hand>=5?'EL DOLU':`AL ${coin} ${c.p}`}</button>`;
+
+const CONCEPTS = [
+ {key:"A", title:"Katalog Kitabı",
+  desc:"Açılan bir sipariş kataloğu: iki sayfa, her kart bir ilan kutusunda küçük koleksiyon kartı, adı, tek satır etkisi ve AL düğmesiyle. Sayfa kenarında tür sekmeleri (Saldırı, Vekil, Destek). Köşede damga ve altta kasan; parası yetmeyen kartın düğmesi grileşir.",
+  html: () => `<div class="dim"></div><div class="book">
+    <div class="pg l"><div class="ttl">Kart Kataloğu</div><div class="sub">Sezonun kartları · kasandan ödenir, eline gelir</div>
+      <div class="grid">${CARDS.slice(0,4).map(c=>`<div class="item">${cc(c,72)}<div><h4>${c.t}</h4><p>${c.d}</p>${buyBtn(c)}</div></div>`).join("")}</div>
+      <div class="foot">${purse()}${handbar().replace('color:#fff6e0','')}</div></div>
+    <div class="spine"></div>
+    <div class="pg r"><div class="stamp">YENİ SEZON</div><div class="ttl" style="font-size:24px">Destek ve Vekil</div><div class="sub">&nbsp;</div>
+      <div class="grid">${CARDS.slice(4).map(c=>`<div class="item">${cc(c,72)}<div><h4>${c.t}</h4><p>${c.d}</p>${buyBtn(c)}</div></div>`).join("")}</div>
+      <span class="tab" style="top:30px;background:var(--attack)">SALDIRI</span><span class="tab" style="top:108px;background:var(--seats)">VEKİL</span><span class="tab" style="top:186px;background:var(--boost)">DESTEK</span>
+    </div></div><button class="close">×</button>`},
+ {key:"B", title:"Pazar Tezgâhı",
+  desc:"Çizgili tenteli bir pazar tezgâhı: kartlar tezgâhta hafif eğik dizilir, altlarında iple bağlı fiyat etiketi. Üstüne gelince kart doğrulup kalkar; basınca kart kasadan para düşerek ele uçar. Tabelada 'Kart Pazarı', altta kasa ve elindeki yer.",
+  html: () => `<div class="dim"></div><div class="stall"><div class="awn"></div><div class="sign">KART PAZARI</div>
+    <div class="counter"><div class="row">${CARDS.map((c,i)=>`<div class="ware" style="--r:${[-4,3,-2,4,-3,2,-4][i]}deg">${cc(c,104)}<span class="price">${c.p} M</span>${buyBtn(c)}</div>`).join("")}</div>
+    <div class="base">${purse()}${handbar()}</div></div></div><button class="close">×</button>`},
+ {key:"C", title:"Vitrin ve Ayrıntı",
+  desc:"Solda kartlar karo karo bir vitrinde (yeni gelenlerde 'YENİ' etiketi), sağda seçilen kartın büyük hâli, etkisi ve tek büyük AL düğmesi. Oyundaki panolarla aynı krem karton ve teal çerçeve. En sade ve okunaklı yön.",
+  html: () => `<div class="dim"></div><div class="shop">
+    <div class="panel"><div class="ttl">Kart Mağazası ${purse()}</div><div class="tiles">${CARDS.map((c,i)=>`<div class="tile ${i==5?'sel':''}" data-pick="${i}">${i==1?'<span class="new">YENİ</span>':''}${cc(c,84)}<span class="tag">${c.p} M</span></div>`).join("")}</div></div>
+    <div class="panel detail"><div class="dwrap">${detail(CARDS[5])}</div></div></div><button class="close">×</button>`},
+ {key:"D", title:"Gazete Bayii",
+  desc:"Sarı çatılı, teal bir bayi: kartlar iki rafta (Saldırı · Vekil / Destek) dizili, altlarında fiyatlı AL düğmesi. Parası yetmeyen kart soluk görünür, düğmesi grileşir. Sağ altta küçük bir sepet: kasa ve elindeki boş yerler; alınan kart sepete uçar.",
+  html: () => `<div class="dim"></div><div class="kiosk"><div class="roof"><i></i>KART BAYİİ<i></i></div>
+    <div class="shelves">
+      <div class="shelf"><span class="lbl">SALDIRI · VEKİL</span>${CARDS.slice(0,5).map(c=>slotc(c)).join("")}</div>
+      <div class="shelf"><span class="lbl">DESTEK</span>${CARDS.slice(5).map(c=>slotc(c)).join("")}</div>
+    </div><div class="cart">${purse()}${handbar().replace('color:#fff6e0','')}</div></div><button class="close">×</button>`},
+];
+function detail(c){return `${cc(c,170)}<h3>${c.t}</h3><p>${c.d}</p>${buyBtn(c).replace('class="buy','class="buy big')}`}
+function slotc(c){return `<div class="slotc ${c.p>funds?'low':''}">${cc(c,82)}${buyBtn(c)}</div>`}
+
+const root = document.getElementById("concepts");
+function render(){
+  root.innerHTML = "";
+  for (const c of CONCEPTS){
+    const s = document.createElement("section");
+    s.className = "concept " + c.key;
+    s.innerHTML = `<div class="chead"><span class="num">${c.key}</span><h2>${c.title}</h2></div><p class="cdesc">${c.desc}</p><div class="screen">${c.html()}</div>`;
+    root.appendChild(s);
+  }
+  wire();
+}
+function wire(){
+  document.querySelectorAll(".buy:not(.off)").forEach(b => b.onclick = e => {
+    const c = CARDS.find(x => x.id === b.dataset.id);
+    const screen = b.closest(".screen");
+    const card = b.closest(".item,.ware,.slotc,.detail")?.querySelector(".cc");
+    const sr = screen.getBoundingClientRect();
+    if (card){
+      const r = card.getBoundingClientRect();
+      const ghost = card.cloneNode(true);
+      ghost.classList.add("flying");
+      ghost.style.left = (r.left - sr.left) + "px"; ghost.style.top = (r.top - sr.top) + "px";
+      ghost.style.setProperty("--dx", (sr.width * .12 - (r.left - sr.left)) + "px");
+      ghost.style.setProperty("--dy", (sr.height * .9 - (r.top - sr.top)) + "px");
+      screen.appendChild(ghost);
+    }
+    const m = document.createElement("div"); m.className = "minus"; m.textContent = "−" + c.p + " M";
+    const pr = screen.querySelector(".purse").getBoundingClientRect();
+    m.style.left = (pr.left - sr.left + 40) + "px"; m.style.top = (pr.top - sr.top - 10) + "px";
+    screen.appendChild(m);
+    funds -= c.p; hand += 1;
+    setTimeout(render, 650);
+  });
+  document.querySelectorAll(".tile").forEach(t => t.onclick = () => {
+    const box = t.closest(".shop");
+    box.querySelectorAll(".tile").forEach(x => x.classList.remove("sel"));
+    t.classList.add("sel");
+    box.querySelector(".dwrap").innerHTML = detail(CARDS[+t.dataset.pick]);
+    wire();
+  });
+}
+render();
+const reset = document.createElement("button");
+reset.className = "buy"; reset.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99";
+reset.textContent = "Kasayı 60 M'ye sıfırla";
+reset.onclick = () => { funds = 60; hand = 3; render(); };
+document.body.appendChild(reset);
+</script>
+</body>
+</html>

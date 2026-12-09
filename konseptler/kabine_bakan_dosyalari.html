@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Kabine: bakan dosyaları</title>
+<style>
+  @font-face { font-family:"PGM Display"; src:url("../pgm_republic/assets/fonts/PGMDisplay-Regular.ttf"); }
+  @font-face { font-family:"Nunito"; src:url("../pgm_republic/assets/fonts/Nunito.ttf"); font-weight:200 1000; }
+  :root { --cream:#f6efe0; --cream2:#efe4cc; --slot:#e6dcc3; --teal:#2f8f8a; --teal2:#1f625e; --ink:#1c1e21;
+    --gold:#e8b13a; --gold2:#b8862a; --muted:#7c705e; --red:#c8453a; --paper:#fbf6ea; --green:#2a7d47; --manila:#e9d3a2;
+    --isci:#E85D75; --isveren:#3D8BDB; --genc:#F2B632; --emekli:#8B70D6; --dindar:#2EAA79; --ilerici:#E65AB7; --ozerkci:#16A6A1; --milliyetci:#E87532;
+    --p1:#d9433b; --p2:#2d6fb8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#16402e radial-gradient(circle at 30% 10%, #1f5a40, #123625); font-family:"Nunito","Segoe UI",sans-serif; color:var(--ink); }
+  h1,h2,h3,h4,.disp { font-family:"PGM Display","Nunito",sans-serif; font-weight:400; letter-spacing:.5px; }
+  header { padding:24px 34px 4px; color:#fff7e6; max-width:1300px; }
+  header h1 { margin:0; font-size:34px; text-shadow:0 3px 0 #0b2418; }
+  header p { margin:6px 0 0; opacity:.92; font-weight:700; line-height:1.5; }
+  .rules { margin:14px 34px 0; max-width:1300px; display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+  .rule { background:rgba(255,248,234,.09); border:2px solid rgba(255,247,230,.18); border-radius:14px; padding:10px 13px; color:#fff7e6; font-size:13px; font-weight:700; line-height:1.45; }
+  .rule b { display:block; font-family:"PGM Display"; font-weight:400; font-size:17px; color:var(--gold); margin-bottom:3px; }
+  .stage { margin:22px 34px; max-width:1300px; }
+  .board { background:linear-gradient(var(--cream), var(--cream2)); border-radius:18px; padding:18px; box-shadow:0 8px 0 #b08a5a, 0 20px 26px rgba(0,0,0,.35); position:relative; }
+  .board:before { content:""; position:absolute; inset:5px; border:2px solid var(--teal); border-radius:14px; pointer-events:none; }
+  .title-row { display:flex; align-items:center; gap:14px; margin-bottom:12px; position:relative; z-index:1; }
+  .title-row h3 { margin:0; font-size:28px; color:var(--teal2); }
+  .title-row .sub { color:var(--muted); font-weight:900; font-size:13px; letter-spacing:1px; }
+  .sp { flex:1; }
+  .seg { display:inline-flex; background:var(--slot); border-radius:10px; padding:3px; gap:3px; }
+  .seg button { border:0; border-radius:8px; background:transparent; padding:5px 11px; font-weight:900; font-size:12.5px; color:var(--muted); cursor:pointer; font-family:inherit; }
+  .seg button.on { background:#fff8ea; color:var(--ink); box-shadow:0 2px 0 #c9bb98; }
+  .timer { font-weight:900; background:var(--ink); color:#fff7e6; border-radius:10px; padding:5px 12px; font-size:15px; }
+  .layout { display:grid; grid-template-columns:400px 1fr; gap:20px; position:relative; z-index:1; }
+
+  /* masa */
+  .tablewrap { background:#173f2e radial-gradient(circle at 50% 40%, #245a42, #163a2a); border-radius:14px; padding:12px; }
+  .tablewrap svg { display:block; width:100%; height:auto; }
+  .treasury { margin-top:12px; background:var(--slot); border-radius:12px; padding:10px 12px; }
+  .treasury .top { display:flex; align-items:baseline; gap:8px; font-weight:900; font-size:12.5px; letter-spacing:1px; color:var(--muted); }
+  .treasury .big { margin-left:auto; font-family:"PGM Display"; font-size:24px; color:var(--ink); letter-spacing:0; }
+  .tbar { height:16px; border-radius:8px; background:#d6c9a8; margin-top:6px; overflow:hidden; display:flex; }
+  .tbar i { display:block; height:100%; transition:width .35s; }
+  .tbar .left { background:var(--gold); }
+  .tbar .spent { background:repeating-linear-gradient(135deg, #b8862a 0 5px, #c99a3c 5px 10px); }
+
+  /* dosyalar */
+  .files { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; align-items:start; }
+  .file { position:relative; background:var(--manila); border-radius:4px 14px 14px 14px; padding:26px 12px 12px; box-shadow:0 5px 0 #b99860, 0 10px 16px rgba(0,0,0,.18); transition:transform .2s; }
+  .file .tab { position:absolute; top:-20px; left:0; background:var(--manila); padding:4px 12px 2px; border-radius:10px 10px 0 0; font-weight:900; font-size:11.5px; letter-spacing:1px; color:#6d5427; display:flex; gap:6px; align-items:center; }
+  .pawn { width:16px; height:16px; border-radius:50%; flex:none; background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 55%), var(--c); box-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .sheet { background:var(--paper); border-radius:8px; padding:12px 12px 10px; position:relative; overflow:hidden; min-height:262px; display:flex; flex-direction:column; gap:7px; }
+  .sheet .kick { font-size:11px; font-weight:900; letter-spacing:2px; color:var(--muted); }
+  .sheet h4 { margin:0; font-size:21px; line-height:1.08; }
+  .sheet .who { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:var(--muted); }
+  .sheet .desc { font-size:12.5px; font-weight:700; color:#4a4438; line-height:1.4; }
+  .row { display:flex; flex-wrap:wrap; gap:5px; }
+  .gtag { display:inline-flex; align-items:center; gap:4px; font-weight:900; font-size:12px; padding:2px 8px 2px 2px; border-radius:14px; background:#fff; box-shadow:0 2px 0 #e0d3b4; }
+  .gtag i { width:18px; height:18px; border-radius:6px; display:block; }
+  .gtag.up { color:var(--green); } .gtag.down { color:var(--red); }
+  .cost { display:flex; align-items:center; gap:8px; font-weight:900; font-size:13px; margin-top:auto; padding-top:8px; border-top:1.5px dashed rgba(80,60,30,.25); }
+  .cost .m { font-family:"PGM Display"; font-size:20px; }
+  .cost .place { margin-left:auto; font-size:12px; color:var(--muted); }
+  .acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .acts button { border:0; border-radius:10px; padding:9px 6px; font-weight:900; font-size:13.5px; cursor:pointer; font-family:inherit; }
+  .sign { background:var(--teal); color:#fff; box-shadow:0 4px 0 var(--teal2); }
+  .rej { background:var(--slot); color:var(--ink); box-shadow:0 4px 0 #c9bb98; }
+  .acts button:disabled { opacity:.4; cursor:default; }
+  .stamp { position:absolute; left:50%; top:46%; width:200px; margin-left:-100px; text-align:center; font-family:"PGM Display"; font-size:26px; padding:6px 10px; border-radius:10px; border:4px solid; background:rgba(251,246,234,.88); transform:rotate(-10deg) scale(1.8); opacity:0; transition:transform .25s cubic-bezier(.3,1.8,.5,1), opacity .15s; pointer-events:none; }
+  .file.ok .stamp { opacity:1; transform:rotate(-10deg) scale(1); color:var(--green); border-color:var(--green); }
+  .file.no .stamp { opacity:1; transform:rotate(8deg) scale(1); color:var(--red); border-color:var(--red); }
+  .file.no .sheet > *:not(.stamp) { opacity:.45; }
+  .file.wait .acts { visibility:hidden; }
+  .file .partnerlock { display:none; margin-top:10px; font-size:12px; font-weight:900; color:var(--muted); text-align:center; }
+  .file.wait .partnerlock { display:block; }
+
+  .foot { display:flex; gap:12px; align-items:center; margin-top:14px; position:relative; z-index:1; }
+  .note { font-size:13.5px; font-weight:800; color:var(--muted); }
+  .btn { border:0; border-radius:12px; padding:10px 18px; font-weight:900; font-size:15px; color:#3a2a08; background:var(--gold); box-shadow:0 4px 0 var(--gold2); cursor:pointer; font-family:inherit; }
+  .btn.ghost { background:var(--slot); color:var(--ink); box-shadow:0 4px 0 #c9bb98; }
+
+  .minutes { margin:0 34px 60px; max-width:1300px; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .paper { background:var(--paper); border-radius:6px; padding:18px 22px; box-shadow:0 2px 0 #d7cbb0, 0 14px 22px rgba(0,0,0,.25); transform:rotate(-.5deg); position:relative; }
+  .paper:after { content:""; position:absolute; inset:9px; border:1.5px solid rgba(80,60,30,.25); border-radius:3px; pointer-events:none; }
+  .paper h3 { margin:0 0 4px; font-size:24px; }
+  .paper p, .paper li { font-size:13.5px; font-weight:700; line-height:1.5; color:#3a352b; }
+  .paper ul { padding-left:18px; margin:6px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kabine: bakan dosyaları</h1>
+  <p>Puan, eksen ya da terazi yok. Masada gerçek bakanlar oturur; her tur birkaç bakan elinde somut bir proje dosyasıyla gelir. Dosyanın parası devlet hazinesinden çıkar, kimi sevindirip kimi kızdıracağı ve nereye yapılacağı üstünde yazar. Hükümetin başı dosyaları imzalar ya da reddeder.</p>
+</header>
+<div class="rules">
+  <div class="rule"><b>Dosyayı bakan getirir</b>Her tur 3 bakanlık sırayla dosya sunar. Her bakanlığın kendi proje destesi var: Sağlık hastane, Tarım mazot desteği, Milli Eğitim okul yemeği ...</div>
+  <div class="rule"><b>Para hazineden</b>İmzalanan dosyanın bedeli devlet hazinesinden düşer. Hazine yetmezse imzalanamaz. Reddetmek bedava ama dosyayı bekleyen grup küser.</div>
+  <div class="rule"><b>Övgü bakanın partisine</b>Proje gerçekleşince en çok oyu o bakanlığı tutan parti kazanır. Hangi bakanlığı kimin aldığı artık gerçekten önemli.</div>
+  <div class="rule"><b>Koalisyonda gerilim</b>Ortağın bakanının dosyasını reddetmek ortağı küstürür; ortak sıradaki güven oylamasında ya da yasada bunu hatırlar. İmzalamak ise ortağa oy kazandırır.</div>
+</div>
+
+<div class="stage">
+  <div class="board">
+    <div class="title-row"><h3>KABİNE TOPLANTISI</h3><span class="sub">14. TUR · 3 DOSYA</span><span class="sp"></span>
+      <div class="seg" id="mode"><button class="on" data-m="solo">Tek başına</button><button data-m="coal">Koalisyon</button></div>
+      <span class="timer">0:20</span></div>
+    <div class="layout">
+      <div>
+        <div class="tablewrap"><svg id="table" viewBox="0 0 380 300"></svg></div>
+        <div class="treasury"><div class="top">DEVLET HAZİNESİ <span class="big" id="tre">200 M</span></div><div class="tbar"><i class="left" id="tl"></i><i class="spent" id="ts"></i></div></div>
+      </div>
+      <div>
+        <div class="files" id="files"></div>
+        <div class="foot"><span class="note" id="note">Dosyaları imzala ya da reddet. Karar vermediğin dosya süre dolunca rafa kalkar (reddedilmiş sayılmaz, grup küsmez).</span><span class="sp"></span><button class="btn ghost" id="again">Yeniden</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="minutes">
+  <div class="paper"><h3>Tek başına iktidarda</h3><ul>
+    <li>Tur başına 3 dosya, her biri tek tık: imzala ya da reddet.</li>
+    <li>Asıl karar para: hazine sınırlı, her şeyi imzalayamazsın. Seçim yaklaşırken hazineyi biriktirmek de bir strateji.</li>
+    <li>Dosyalar ülkenin durumuna göre gelir: deprem olan ile afet yardımı, kriz varken ekonomi paketi.</li>
+  </ul></div>
+  <div class="paper"><h3>Koalisyonda</h3><ul>
+    <li>Ortağın bakanları da dosya getirir. Kararı hükümetin başı verir; ortak yalnız izler (zamanlayıcıyla).</li>
+    <li>Ortağın dosyasını imzalamak ortağa oy kazandırır, senin hazineni harcar. Reddetmek ortağı küstürür.</li>
+    <li>Koalisyonun sağlığı bir "küskünlük" sayacında görünür; dolarsa ortak hükümetten ayrılmayı düşünür.</li>
+  </ul></div>
+</div>
+
+<script>
+const G = { isci:["İşçi","--isci"], isveren:["İşveren","--isveren"], genc:["Genç","--genc"], emekli:["Emekli","--emekli"], dindar:["Dindar","--dindar"], ilerici:["İlerici","--ilerici"], ozerkci:["Özerkçi","--ozerkci"], milliyetci:["Milliyetçi","--milliyetci"] };
+const tag = (g, up) => `<span class="gtag ${up ? "up" : "down"}"><i style="background:var(${G[g][1]})"></i>${up ? "+" : "−"} ${G[g][0]}</span>`;
+const SEATS = [["Başbakan",0],["Başb. Yrd.",0],["İçişleri",0],["Dışişleri",0],["Maliye",0],["Adalet",0],["Milli Eğitim",0],["Sağlık",0],["Savunma",0],["Tarım",0]];
+const COAL = [0,1,0,1,0,0,1,1,0,0];
+const FILES = [
+  { seat:7, kick:"SAĞLIK BAKANLIĞI", t:"Büyükkent'e şehir hastanesi", d:"800 yataklı hastane. Bölgedeki yaşlılar sevinir; muhalefet ihaleyi sorgular.", fx:[["emekli",1]], cost:90, place:"Büyükkent" },
+  { seat:9, kick:"TARIM BAKANLIĞI", t:"Çiftçiye mazot desteği", d:"Ekim döneminde litre başına destek. Kırsal illerde güçlü etki.", fx:[["dindar",1],["milliyetci",1],["ilerici",0]], cost:60, place:"kırsal iller" },
+  { seat:6, kick:"MİLLİ EĞİTİM BAKANLIĞI", t:"Okullarda ücretsiz öğle yemeği", d:"Bütün ilkokullarda. Çalışan aileler rahatlar; işveren vergi yükünden şikâyetçi.", fx:[["isci",1],["genc",1],["isveren",0]], cost:80, place:"ülke geneli" },
+];
+let mode = "solo", treasury = 200, spent = 0, decided = {};
+const party = s => (mode == "coal" && COAL[s]) ? "p2" : "p1";
+
+function drawTable(active) {
+  const svg = document.getElementById("table");
+  let h = `<ellipse cx="190" cy="158" rx="150" ry="92" fill="#8a5a35"/><ellipse cx="190" cy="150" rx="150" ry="92" fill="#a8703f"/><ellipse cx="190" cy="150" rx="132" ry="76" fill="none" stroke="#c48a52" stroke-width="3"/>`;
+  SEATS.forEach(([name], i) => {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / SEATS.length;
+    const x = 190 + Math.cos(a) * 168, y = 150 + Math.sin(a) * 112;
+    const p = party(i), on = active.includes(i);
+    h += `<g>${on ? `<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#e8b13a" stroke-width="4"/>` : ""}<circle cx="${x}" cy="${y + 3}" r="15" fill="rgba(0,0,0,.35)"/><circle cx="${x}" cy="${y}" r="15" fill="var(--${p})" stroke="rgba(0,0,0,.25)" stroke-width="2"/><circle cx="${x - 4}" cy="${y - 5}" r="5" fill="rgba(255,255,255,.4)"/>`;
+    h += `<text x="${x}" y="${y + (Math.sin(a) > 0.2 ? 32 : -22)}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="11" fill="#fff7e6">${name}</text></g>`;
+    if (on) { const fx = 190 + Math.cos(a) * 95, fy = 150 + Math.sin(a) * 55; h += `<rect x="${fx - 15}" y="${fy - 11}" width="30" height="22" rx="3" fill="#e9d3a2" stroke="#b99860" stroke-width="2" transform="rotate(${i * 13 - 20} ${fx} ${fy})"/>`; }
+  });
+  svg.innerHTML = h;
+}
+function money() {
+  document.getElementById("tre").textContent = (treasury - spent) + " M";
+  document.getElementById("tl").style.width = ((treasury - spent) / 2.4) + "%";
+  document.getElementById("ts").style.width = (spent / 2.4) + "%";
+}
+function render() {
+  decided = {}; spent = 0;
+  const box = document.getElementById("files"); box.innerHTML = "";
+  FILES.forEach((f, i) => {
+    const p = party(f.seat), partnerFile = p == "p2";
+    const el = document.createElement("div"); el.className = "file";
+    el.innerHTML = `<div class="tab"><span class="pawn" style="--c:var(--${p})"></span>${SEATS[f.seat][0].toUpperCase()}</div>
+      <div class="sheet"><div class="kick">${f.kick}</div><h4>${f.t}</h4>
+      <div class="who"><span class="pawn" style="--c:var(--${p})"></span>${p == "p1" ? "Yeni Yol" : "Halkçı"} bakanı sunuyor${partnerFile ? " · ortak" : ""}</div>
+      <div class="desc">${f.d}</div><div class="row">${f.fx.map(([g, u]) => tag(g, u)).join("")}</div>
+      <div class="cost"><span class="m">${f.cost} M</span>hazineden<span class="place">${f.place}</span></div>
+      <div class="stamp"></div></div>
+      <div class="acts"><button class="sign">İMZALA</button><button class="rej">REDDET</button></div>`;
+    el.querySelector(".sign").onclick = () => decide(i, true);
+    el.querySelector(".rej").onclick = () => decide(i, false);
+    box.appendChild(el);
+  });
+  drawTable(FILES.map(f => f.seat)); money(); refresh();
+  document.getElementById("note").textContent = mode == "solo"
+    ? "Dosyaları imzala ya da reddet. Karar vermediğin dosya süre dolunca rafa kalkar (reddedilmiş sayılmaz, grup küsmez)."
+    : "Mavi dosyalar ortağın (Halkçı) bakanlarından. İmzalarsan oyu en çok Halkçı alır ama para senin hazinenden çıkar; reddedersen Halkçı küser.";
+}
+function refresh() {
+  [...document.querySelectorAll(".file")].forEach((el, i) => {
+    const left = treasury - spent;
+    if (!(i in decided)) el.querySelector(".sign").disabled = FILES[i].cost > left;
+  });
+}
+function decide(i, ok) {
+  if (i in decided) return;
+  decided[i] = ok;
+  const el = document.querySelectorAll(".file")[i];
+  el.classList.add(ok ? "ok" : "no");
+  el.querySelector(".stamp").textContent = ok ? "ONAYLANDI" : "REDDEDİLDİ";
+  el.querySelectorAll(".acts button").forEach(b => b.disabled = true);
+  if (ok) spent += FILES[i].cost;
+  money(); refresh();
+  const p = party(FILES[i].seat);
+  document.getElementById("note").textContent = ok
+    ? `${FILES[i].t}: ${FILES[i].cost} M harcandı. Proje ${p == "p2" ? "Halkçı'ya (bakanın partisi) daha çok, sana daha az" : "sana"} oy getirir.`
+    : `${FILES[i].t} reddedildi. ${FILES[i].fx.filter(x => x[1]).map(x => G[x[0]][0]).join(", ")} seçmeni küstü${p == "p2" ? "; Halkçı da küskün (koalisyon küskünlüğü +1)." : "."}`;
+}
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => { document.querySelectorAll("#mode button").forEach(x => x.classList.remove("on")); b.classList.add("on"); mode = b.dataset.m; render(); });
+document.getElementById("again").onclick = render;
+render();
+</script>
+</body>
+</html>

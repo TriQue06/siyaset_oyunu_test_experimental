@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Yasa ekranları konseptleri</title>
+<style>
+  @font-face { font-family:"PGM Display"; src:url("../pgm_republic/assets/fonts/PGMDisplay-Regular.ttf"); }
+  @font-face { font-family:"Nunito"; src:url("../pgm_republic/assets/fonts/Nunito.ttf"); font-weight:200 1000; }
+  :root { --cream:#f7eed8; --cream2:#efe4cc; --paper:#fffaf0; --slot:#eadfc4; --slot2:#d9ceb4; --edge:#b79a68; --teal:#1f6e70; --teal2:#16575a;
+    --ink:#2d2a26; --muted:#7a7166; --dim:#a39a8a; --gold:#f2b632; --gold2:#b58312; --red:#d93636; --red2:#a12424; --green:#2fa866; --green2:#1f8a4c;
+    --purple:#7647cc; --purple2:#5a33a3; --blue:#2b6fd9; --censure:#a6325a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#16402e radial-gradient(circle at 30% 10%, #1f5a40, #123625); font-family:"Nunito","Segoe UI",sans-serif; color:var(--ink); }
+  h1,h2,h3,.disp { font-family:"PGM Display","Nunito",sans-serif; font-weight:400; letter-spacing:.5px; }
+  header { padding:24px 34px 4px; color:#fff7e6; }
+  header h1 { margin:0; font-size:34px; text-shadow:0 3px 0 #0b2418; }
+  header p { margin:6px 0 0; max-width:1300px; opacity:.9; font-weight:700; line-height:1.45; }
+  .wrap { padding:18px 34px 60px; display:grid; gap:46px; }
+  .family h2 { color:#fff7e6; margin:0 0 4px; font-size:26px; }
+  .family .code { display:inline-block; background:var(--gold); color:#3a2a08; font-weight:900; border-radius:8px; padding:3px 10px; letter-spacing:1px; font-family:"Nunito"; font-size:14px; margin-right:8px; vertical-align:middle; }
+  .family > p { color:#fff7e6; opacity:.88; font-weight:700; margin:0 0 14px; max-width:1300px; line-height:1.45; }
+  .row { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+  .cap { color:#fff7e6; font-weight:900; font-size:12px; letter-spacing:1.5px; opacity:.75; margin:0 0 6px 4px; }
+
+  /* Meclis penceresi: oyundaki ölçü 676x525 */
+  .win { width:560px; min-height:460px; background:var(--paper); border-radius:16px; padding:16px; position:relative;
+    box-shadow:0 7px 0 var(--edge), 0 18px 26px rgba(0,0,0,.35); display:flex; flex-direction:column; gap:10px; }
+  .win:before { content:""; position:absolute; inset:5px; border:2px solid var(--teal); border-radius:12px; pointer-events:none; }
+  .top { display:flex; align-items:center; gap:10px; border-bottom:2px solid var(--edge); padding-bottom:8px; }
+  .back { background:var(--slot); border-radius:9px; padding:6px 12px; font-family:"PGM Display"; font-size:14px; color:var(--ink); box-shadow:0 3px 0 var(--slot2); }
+  .ttl { font-family:"PGM Display"; font-size:22px; color:var(--teal); flex:1; text-align:right; }
+  .note { background:var(--slot); border-radius:8px; padding:6px 10px; font-size:12.5px; color:#6a6258; font-weight:700; text-align:center; }
+  .btn { border-radius:10px; padding:12px; text-align:center; font-family:"PGM Display"; font-size:16px; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+  .btn.green { background:var(--green2); box-shadow:0 4px 0 #13603a; }
+  .btn.gold { background:var(--gold2); box-shadow:0 4px 0 #84600c; }
+  .btn.purple { background:var(--purple); box-shadow:0 4px 0 var(--purple2); }
+  .btn.off { background:var(--slot2); color:var(--muted); text-shadow:none; box-shadow:0 4px 0 #bfb396; }
+  .btn.ghost { background:var(--slot); color:var(--ink); text-shadow:none; box-shadow:0 4px 0 var(--slot2); }
+  .grow { flex:1; }
+  .muted { color:var(--muted); font-size:12.5px; font-weight:700; }
+  .ic { width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-family:"PGM Display"; font-size:14px; flex:none; box-shadow:inset 0 -3px 0 rgba(0,0,0,.18); }
+
+  /* Oy ibresi */
+  .meter { position:relative; height:16px; border-radius:8px; background:var(--slot); overflow:hidden; box-shadow:inset 0 2px 0 rgba(0,0,0,.08); }
+  .meter i { position:absolute; top:0; bottom:0; left:0; }
+  .meter b { position:absolute; top:-3px; bottom:-3px; width:3px; background:var(--ink); }
+  .meterlbl { display:flex; justify-content:space-between; font-size:11.5px; font-weight:800; color:var(--muted); margin-top:3px; }
+
+  /* A: Tasarı kâğıdı */
+  .bill { background:#fffdf6; border:1px solid #e3d6b6; border-radius:6px; padding:12px 14px; position:relative;
+    background-image:repeating-linear-gradient(transparent 0 25px, #efe6cf 25px 26px); }
+  .bill .no { font-family:"PGM Display"; font-size:12px; letter-spacing:1.5px; color:var(--muted); }
+  .bill h3 { margin:2px 0 6px; font-size:20px; }
+  .clause { display:flex; gap:8px; font-size:13px; font-weight:700; line-height:26px; }
+  .clause .n { font-family:"PGM Display"; color:var(--teal); width:56px; flex:none; }
+  .stamp { position:absolute; right:14px; top:12px; border:3px solid var(--red); color:var(--red); font-family:"PGM Display"; font-size:13px; padding:3px 8px; border-radius:6px; transform:rotate(-8deg); opacity:.8; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { display:flex; align-items:center; gap:6px; background:var(--cream); border-radius:20px; padding:3px 10px 3px 3px; font-weight:800; font-size:13px; box-shadow:0 2px 0 var(--slot2); }
+  .chip.sel { outline:3px solid var(--ink); }
+  .chip .ic { width:24px; height:24px; font-size:11px; }
+  .opt3 { display:flex; gap:6px; }
+  .opt3 div { flex:1; text-align:center; border-radius:8px; padding:6px; background:var(--cream); font-weight:800; font-size:13px; box-shadow:0 2px 0 var(--slot2); }
+  .opt3 .cur { background:#fff1c9; box-shadow:0 2px 0 var(--gold2); }
+  .opt3 .sel { outline:3px solid var(--ink); }
+
+  /* B: Karo + özet sütunu */
+  .split { display:flex; gap:12px; flex:1; }
+  .split .main { flex:1; display:flex; flex-direction:column; gap:8px; }
+  .side { width:168px; background:var(--cream); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px; box-shadow:0 3px 0 var(--slot2); }
+  .side h4 { margin:0; font-family:"PGM Display"; font-weight:400; font-size:14px; color:var(--teal); }
+  .side .kv { font-size:12.5px; font-weight:800; display:flex; justify-content:space-between; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .tile { display:flex; align-items:center; gap:8px; border-radius:10px; padding:7px 8px; color:#fff; font-weight:900; font-size:13.5px; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(0,0,0,.25); }
+  .tile .ic { background:rgba(255,255,255,.25); width:26px; height:26px; }
+  .tile.sel { outline:3px solid var(--ink); outline-offset:1px; }
+  .tile .k { margin-left:auto; font-size:11px; background:rgba(0,0,0,.22); border-radius:6px; padding:1px 5px; }
+  .taxcards { display:flex; gap:8px; }
+  .taxcard { flex:1; border-radius:12px; background:var(--cream); padding:10px 8px; text-align:center; box-shadow:0 3px 0 var(--slot2); border-top:6px solid; }
+  .taxcard .nm { font-family:"PGM Display"; font-size:18px; }
+  .taxcard .v { font-weight:900; font-size:13px; }
+  .taxcard .t { font-size:11.5px; font-weight:800; color:var(--muted); margin-top:4px; }
+  .taxcard.cur { background:#fff1c9; }
+  .taxcard.sel { outline:3px solid var(--ink); }
+  .dial { display:flex; align-items:center; gap:8px; background:var(--cream); border-radius:10px; padding:6px 8px; box-shadow:0 2px 0 var(--slot2); }
+  .dial .nm { font-weight:900; font-size:13px; flex:1; }
+  .dial .st { width:26px; height:26px; border-radius:7px; background:var(--slot); display:flex; align-items:center; justify-content:center; font-family:"PGM Display"; font-size:16px; box-shadow:0 2px 0 var(--slot2); }
+  .dial .val { min-width:94px; text-align:center; font-family:"PGM Display"; font-size:15px; }
+  .dial.ch { background:#fff1c9; box-shadow:0 2px 0 var(--gold2); }
+  .dial.ch .val { color:var(--gold2); }
+
+  /* C: Önce / Sonra */
+  .diff { display:grid; grid-template-columns:1fr 34px 1fr; align-items:center; gap:6px; }
+  .diff .box { background:var(--cream); border-radius:10px; padding:8px 10px; text-align:center; box-shadow:0 2px 0 var(--slot2); }
+  .diff .box.new { background:#fff1c9; box-shadow:0 2px 0 var(--gold2); }
+  .diff .lab { font-size:11px; font-weight:900; letter-spacing:1.2px; color:var(--muted); }
+  .diff .big { font-family:"PGM Display"; font-size:20px; }
+  .arrow { font-family:"PGM Display"; font-size:22px; color:var(--teal); text-align:center; }
+  .lines { display:flex; flex-direction:column; gap:5px; }
+  .ln { display:grid; grid-template-columns:130px 1fr 22px 1fr 58px; align-items:center; gap:6px; background:var(--cream); border-radius:9px; padding:5px 8px; font-size:13px; font-weight:800; box-shadow:0 2px 0 var(--slot2); }
+  .ln .o { color:var(--muted); text-align:center; }
+  .ln .n { text-align:center; font-family:"PGM Display"; font-size:14px; }
+  .ln .ar { color:var(--teal); text-align:center; font-family:"PGM Display"; }
+  .ln .ss { display:flex; gap:4px; justify-content:flex-end; }
+  .ln .ss span { width:24px; height:22px; border-radius:6px; background:var(--slot); display:flex; align-items:center; justify-content:center; font-family:"PGM Display"; box-shadow:0 2px 0 var(--slot2); }
+  .ln.ch { background:#fff1c9; box-shadow:0 2px 0 var(--gold2); }
+  .ln.ch .n { color:var(--gold2); }
+  .bars { display:flex; flex-direction:column; gap:4px; }
+  .bar { display:grid; grid-template-columns:92px 1fr 46px; gap:6px; align-items:center; font-size:12.5px; font-weight:800; }
+  .bar .tr { height:12px; border-radius:6px; background:var(--slot); position:relative; overflow:hidden; }
+  .bar .tr i { position:absolute; top:0; bottom:0; left:0; border-radius:6px; }
+  .bar .tr u { position:absolute; top:0; bottom:0; border-radius:6px; opacity:.45; }
+  .up { color:var(--green2); } .dn { color:var(--red2); }
+
+  /* Uygulanan meclis sayfası */
+  .entry { display:flex; gap:12px; align-items:center; background:var(--cream); border-radius:11px; padding:8px 12px 8px 6px; box-shadow:0 3px 0 var(--slot2); }
+  .entry .s { width:8px; align-self:stretch; border-radius:4px; }
+  .entry .tx { flex:1; }
+  .entry .tx b { font-family:"PGM Display"; font-weight:400; font-size:16px; display:block; }
+  .entry .tx span { font-size:12px; color:#6a6258; font-weight:700; }
+  .entry .tg { font-family:"PGM Display"; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Yasa ekranları · konseptler</h1>
+  <p>Meclis penceresi artık tek sayfa (0.0.366'da uygulandı, en üstte). Aşağıdaki üç aile Grup Yasası, Vergi Yasası ve Anayasa Değişikliği sayfalarını AYNI iskeletle çiziyor: üstte "‹ Meclis" ve başlık, ortada seçim alanı, altta ne gerektiği (oy eşiği) ve tek MECLİSE SUN düğmesi. Bir aile seç; istersen ailelerden parça birleştirebiliriz.</p>
+</header>
+<div class="wrap">
+
+<section class="family">
+  <h2><span class="code">0</span>Meclis ana sayfası (uygulandı)</h2>
+  <p>Sekme yok; beş hamle sıra sıra. Yasalar kendi sayfasına geçer (sıra sende değilken de bakılır). Gensoru ve erken seçimin alt menüsü yok: seçince "Emin misin?" sayfası açılır.</p>
+  <div class="row">
+    <div><div class="cap">LİSTE</div>
+    <div class="win">
+      <div class="top"><div class="ttl" style="text-align:left">MECLİS</div><span class="muted">sıra sende · bir hamle seç</span></div>
+      <div class="entry"><div class="s" style="background:var(--censure)"></div><div class="tx"><b style="color:#852848">GENSORU</b><span>Hükümeti düşürmek için oylama iste.</span></div><div class="tg" style="color:#852848">SEÇ ›</div></div>
+      <div class="entry"><div class="s" style="background:var(--purple)"></div><div class="tx"><b style="color:var(--purple2)">GRUP YASASI</b><span>Bir seçmen grubu için yasa: o grup ısınır, karşıtı soğur.</span></div><div class="tg" style="color:var(--purple2)">AÇ ›</div></div>
+      <div class="entry"><div class="s" style="background:var(--green2)"></div><div class="tx"><b style="color:#186e3c">VERGİ YASASI</b><span>Vergi kademesini değiştir.</span></div><div class="tg" style="color:#186e3c">AÇ ›</div></div>
+      <div class="entry"><div class="s" style="background:var(--gold2)"></div><div class="tx"><b style="color:#916810">ANAYASA DEĞİŞİKLİĞİ</b><span>Partin bu dönem anayasa değişikliği sundu.</span></div><div class="tg" style="color:var(--dim)">BAK ›</div></div>
+      <div class="entry"><div class="s" style="background:#9dbbe8"></div><div class="tx"><b style="color:var(--dim)">ERKEN SEÇİM ÖNERGESİ</b><span>Bu seçim döneminde önerge verdin.</span></div><div class="tg" style="color:var(--dim)">KAPALI</div></div>
+      <div class="grow"></div>
+      <div class="btn ghost" style="align-self:center;padding:10px 26px">Haritaya dön</div>
+    </div></div>
+    <div><div class="cap">ONAY (GENSORU)</div>
+    <div class="win">
+      <div class="disp" style="text-align:center;font-size:28px;color:#852848">GENSORU</div>
+      <div style="border-bottom:2px solid var(--edge)"></div>
+      <div style="text-align:center;font-weight:700;font-size:14px;line-height:1.5">Hükümeti düşürmek için meclisten oylama istiyorsun.<br>EVET diyen vekiller HAYIR diyenlerden fazlaysa hükümet düşer.<br><span class="muted">Reddedilirse küçük bir itibar kaybı yaşarsın. · Bedelsiz</span></div>
+      <div class="grow"></div>
+      <div class="disp" style="text-align:center;font-size:18px">Emin misin?</div>
+      <div style="display:flex;gap:10px"><div class="btn ghost grow">VAZGEÇ</div><div class="btn grow" style="background:var(--censure);box-shadow:0 4px 0 #6e2140">GENSORU VER</div></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="family">
+  <h2><span class="code">A</span>Kanun tasarısı kâğıdı</h2>
+  <p>Her yasa çizgili bir tasarı kâğıdı. Seçimler "Madde 1, Madde 2" diye kâğıda yazılır; seçim alanı kâğıdın altında çipler. Altta oy ibresi: gereken eşik çizgisi ve senin tahmini desteğin. Sakin, belge hissi; en az yer kaplayan aile.</p>
+  <div class="row">
+    <div><div class="cap">GRUP YASASI</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">GRUP YASASI</div></div>
+      <div class="bill"><div class="no">TASARI · 4. DÖNEM</div><h3 class="disp">Emekli Refah Yasası</h3>
+        <div class="clause"><span class="n">Madde 1</span>Emekliler sana ısınır: +6 puan</div>
+        <div class="clause"><span class="n">Madde 2</span>Öğrenciler soğur: −6 puan</div>
+        <div class="clause"><span class="n">Ödül</span>Geçerse +3 skor · bedelsiz</div>
+        <div class="stamp">TASLAK</div></div>
+      <div class="chips">
+        <div class="chip"><span class="ic" style="background:#E85D75">İ</span>İşçi</div><div class="chip"><span class="ic" style="background:#3D8BDB">İ</span>İşveren</div>
+        <div class="chip"><span class="ic" style="background:#F2B632">Ö</span>Öğrenci</div><div class="chip sel"><span class="ic" style="background:#8B70D6">E</span>Emekli</div>
+        <div class="chip"><span class="ic" style="background:#2EAA79">M</span>Muhafazakâr</div><div class="chip"><span class="ic" style="background:#E65AB7">İ</span>İlerici</div>
+        <div class="chip"><span class="ic" style="background:#16A6A1">B</span>Bölgeselci</div><div class="chip"><span class="ic" style="background:#E87532">M</span>Milliyetçi</div>
+      </div>
+      <div class="grow"></div>
+      <div><div class="meter"><i style="width:44%;background:var(--purple)"></i><b style="left:50%"></b></div><div class="meterlbl"><span>senin yanındakiler ~220</span><span>çoğunluk 251</span></div></div>
+      <div class="btn purple">MECLİSE SUN</div>
+    </div></div>
+    <div><div class="cap">VERGİ YASASI</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">VERGİ YASASI</div></div>
+      <div class="bill"><div class="no">TASARI · 4. DÖNEM</div><h3 class="disp">Vergi İndirimi Yasası</h3>
+        <div class="clause"><span class="n">Madde 1</span>Vergi Normal'den Düşük'e iner</div>
+        <div class="clause"><span class="n">Madde 2</span>Hazine geliri dönemde −40 M</div>
+        <div class="clause"><span class="n">Seçmen</span>Yavaş yavaş memnun olur</div>
+        <div class="stamp">TASLAK</div></div>
+      <div class="opt3"><div class="sel">Düşük</div><div class="cur">Normal · yürürlükte</div><div>Yüksek</div></div>
+      <div class="grow"></div>
+      <div><div class="meter"><i style="width:56%;background:var(--green2)"></i><b style="left:50%"></b></div><div class="meterlbl"><span>senin yanındakiler ~281</span><span>çoğunluk 251</span></div></div>
+      <div class="btn green">MECLİSE SUN</div>
+    </div></div>
+    <div><div class="cap">ANAYASA DEĞİŞİKLİĞİ</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">ANAYASA DEĞİŞİKLİĞİ</div></div>
+      <div class="bill"><div class="no">ANAYASA TEKLİFİ</div><h3 class="disp">Seçim Düzeni Değişikliği</h3>
+        <div class="clause"><span class="n">Madde 1</span>Seçim barajı %5 → %3</div>
+        <div class="clause"><span class="n">Madde 2</span>Sayım: D'Hondt → Kazanan hepsini alır</div>
+        <div class="clause"><span class="n">Diğer</span><span class="muted" style="line-height:26px">seçim sıklığı, il ve ülke vekili aynı</span></div>
+        <div class="stamp">TASLAK</div></div>
+      <div class="opt3"><div>Baraj ‹ %3 ›</div><div>Sıklık ‹ 4 yıl ›</div><div>Sayım ‹ KHA ›</div></div>
+      <div class="opt3"><div>İl vekili ‹ 3 ›</div><div>Ülke vekili ‹ 50 ›</div></div>
+      <div class="grow"></div>
+      <div><div class="meter"><i style="width:58%;background:var(--gold2)"></i><b style="left:66.6%"></b></div><div class="meterlbl"><span>senin yanındakiler ~290</span><span>üçte iki 334</span></div></div>
+      <div class="btn gold">MECLİSE SUN</div>
+    </div></div>
+  </div>
+</section>
+
+<section class="family">
+  <h2><span class="code">B</span>Karolar ve özet sütunu</h2>
+  <p>Solda büyük, dokunması kolay seçim karoları (masa oyunu kartları gibi); sağda her üç yasada aynı yerde duran ÖZET sütunu: ne değişir, gereken oy, bedel ve MECLİSE SUN. Seçim yapılmadan düğme sönük. En "oyun" hissi veren aile.</p>
+  <div class="row">
+    <div><div class="cap">GRUP YASASI</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">GRUP YASASI</div></div>
+      <div class="split"><div class="main">
+        <div class="tiles">
+          <div class="tile" style="background:#c74d63"><span class="ic">İ</span>İşçi</div><div class="tile" style="background:#3274b8"><span class="ic">İ</span>İşveren</div>
+          <div class="tile" style="background:#c9952a"><span class="ic">Ö</span>Öğrenci</div><div class="tile sel" style="background:#735cb5"><span class="ic">E</span>Emekli</div>
+          <div class="tile" style="background:#268c64"><span class="ic">M</span>Muhafazakâr</div><div class="tile" style="background:#c24b99"><span class="ic">İ</span>İlerici<span class="k">kriz</span></div>
+          <div class="tile" style="background:#128a86"><span class="ic">B</span>Bölgeselci</div><div class="tile" style="background:#c4622a"><span class="ic">M</span>Milliyetçi</div>
+        </div>
+        <div class="muted">Karşıt gruplar üst üste. Kriz grubundaki yasa çok daha etkili.</div>
+      </div>
+      <div class="side"><h4>ÖZET</h4>
+        <div class="kv"><span>Emekli</span><span class="up">+6</span></div><div class="kv"><span>Öğrenci</span><span class="dn">−6</span></div>
+        <div class="kv"><span>Geçerse</span><span>+3 skor</span></div><div class="kv"><span>Bedel</span><span>yok</span></div>
+        <div class="grow"></div><div class="kv"><span>Gereken</span><span>251</span></div>
+        <div class="btn purple" style="font-size:14px;padding:10px 4px">MECLİSE SUN</div></div></div>
+    </div></div>
+    <div><div class="cap">VERGİ YASASI</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">VERGİ YASASI</div></div>
+      <div class="split"><div class="main">
+        <div class="taxcards">
+          <div class="taxcard sel" style="border-color:var(--green)"><div class="nm">Düşük</div><div class="v">gelir 80 M</div><div class="t">seçmen memnun</div></div>
+          <div class="taxcard cur" style="border-color:var(--gold)"><div class="nm">Normal</div><div class="v">gelir 120 M</div><div class="t">yürürlükte</div></div>
+          <div class="taxcard" style="border-color:var(--red)"><div class="nm">Yüksek</div><div class="v">gelir 160 M</div><div class="t">seçmen kızar</div></div>
+        </div>
+        <div class="muted">Vergi indirimi seçmene yavaş yansır; seçimden birkaç dönem önce yap.</div>
+      </div>
+      <div class="side"><h4>ÖZET</h4>
+        <div class="kv"><span>Vergi</span><span>Normal › Düşük</span></div><div class="kv"><span>Hazine</span><span class="dn">−40 M</span></div>
+        <div class="kv"><span>Seçmen</span><span class="up">ısınır</span></div><div class="kv"><span>Bedel</span><span>yok</span></div>
+        <div class="grow"></div><div class="kv"><span>Gereken</span><span>251</span></div>
+        <div class="btn green" style="font-size:14px;padding:10px 4px">MECLİSE SUN</div></div></div>
+    </div></div>
+    <div><div class="cap">ANAYASA DEĞİŞİKLİĞİ</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">ANAYASA</div></div>
+      <div class="split"><div class="main">
+        <div class="dial ch"><span class="nm">Seçim barajı</span><span class="st">‹</span><span class="val">%3</span><span class="st">›</span></div>
+        <div class="dial"><span class="nm">Seçim sıklığı</span><span class="st">‹</span><span class="val">4 yıl</span><span class="st">›</span></div>
+        <div class="dial ch"><span class="nm">Sayım</span><span class="st">‹</span><span class="val" style="font-size:12px">Kazanan alır</span><span class="st">›</span></div>
+        <div class="dial"><span class="nm">İl vekili</span><span class="st">‹</span><span class="val">3</span><span class="st">›</span></div>
+        <div class="dial"><span class="nm">Ülke vekili</span><span class="st">‹</span><span class="val">50</span><span class="st">›</span></div>
+      </div>
+      <div class="side"><h4>ÖZET</h4>
+        <div class="kv"><span>Değişen</span><span>2 madde</span></div><div class="kv"><span>Baraj</span><span>%5 › %3</span></div>
+        <div class="kv"><span>Sayım</span><span>› KHA</span></div>
+        <div class="grow"></div><div class="kv"><span>Gereken</span><span>334 (2/3)</span></div>
+        <div class="btn gold" style="font-size:14px;padding:10px 4px">MECLİSE SUN</div></div></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="family">
+  <h2><span class="code">C</span>Önce / sonra</h2>
+  <p>Her yasa "ŞU AN → TEKLİF" olarak okunur. Grup yasasında grupların sana bakışı çubukla, gölge kısmı teklifle gelecek değişim; vergide iki büyük kutu; anayasada her madde tek satırda eski değer, ok, yeni değer. Değişen satır altın. Ne olacağını en açık gösteren aile.</p>
+  <div class="row">
+    <div><div class="cap">GRUP YASASI</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">GRUP YASASI</div></div>
+      <div class="muted" style="text-align:center">Bir grup seç: o grup sana ısınır, karşıtı soğur.</div>
+      <div class="bars">
+        <div class="bar"><span>İşçi</span><div class="tr"><i style="width:52%;background:#E85D75"></i></div><span>52</span></div>
+        <div class="bar"><span>İşveren</span><div class="tr"><i style="width:40%;background:#3D8BDB"></i></div><span>40</span></div>
+        <div class="bar"><span>Öğrenci</span><div class="tr"><i style="width:39%;background:#F2B632"></i><u style="left:39%;width:6%;background:var(--red)"></u></div><span class="dn">45›39</span></div>
+        <div class="bar" style="background:#fff1c9;border-radius:6px"><span><b>Emekli</b></span><div class="tr"><i style="width:48%;background:#8B70D6"></i><u style="left:48%;width:6%;background:var(--green)"></u></div><span class="up">48›54</span></div>
+        <div class="bar"><span>Muhafazakâr</span><div class="tr"><i style="width:61%;background:#2EAA79"></i></div><span>61</span></div>
+        <div class="bar"><span>İlerici</span><div class="tr"><i style="width:30%;background:#E65AB7"></i></div><span>30</span></div>
+        <div class="bar"><span>Bölgeselci</span><div class="tr"><i style="width:44%;background:#16A6A1"></i></div><span>44</span></div>
+        <div class="bar"><span>Milliyetçi</span><div class="tr"><i style="width:57%;background:#E87532"></i></div><span>57</span></div>
+      </div>
+      <div class="grow"></div>
+      <div style="display:flex;gap:10px;align-items:center"><span class="muted grow">Gereken: çoğunluk 251 · bedelsiz · geçerse +3</span><div class="btn purple" style="padding:10px 18px">MECLİSE SUN</div></div>
+    </div></div>
+    <div><div class="cap">VERGİ YASASI</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">VERGİ YASASI</div></div>
+      <div class="diff">
+        <div class="box"><div class="lab">ŞU AN</div><div class="big">Normal</div><div class="muted">gelir 120 M / dönem</div></div>
+        <div class="arrow">›</div>
+        <div class="box new"><div class="lab">TEKLİF</div><div class="big">Düşük</div><div class="muted">gelir 80 M / dönem</div></div>
+      </div>
+      <div class="opt3"><div class="sel">Düşük</div><div class="cur">Normal</div><div>Yüksek</div></div>
+      <div class="lines">
+        <div class="ln"><span>Hazine geliri</span><span class="o">120 M</span><span class="ar">›</span><span class="n dn">80 M</span><span></span></div>
+        <div class="ln"><span>Seçmen</span><span class="o">nötr</span><span class="ar">›</span><span class="n up">ısınır</span><span></span></div>
+      </div>
+      <div class="grow"></div>
+      <div style="display:flex;gap:10px;align-items:center"><span class="muted grow">Gereken: çoğunluk 251 · bedelsiz</span><div class="btn green" style="padding:10px 18px">MECLİSE SUN</div></div>
+    </div></div>
+    <div><div class="cap">ANAYASA DEĞİŞİKLİĞİ</div>
+    <div class="win">
+      <div class="top"><div class="back">‹ Meclis</div><div class="ttl">ANAYASA DEĞİŞİKLİĞİ</div></div>
+      <div class="lines">
+        <div class="ln ch"><span>Seçim barajı</span><span class="o">%5</span><span class="ar">›</span><span class="n">%3</span><span class="ss"><span>‹</span><span>›</span></span></div>
+        <div class="ln"><span>Seçim sıklığı</span><span class="o">4 yıl</span><span class="ar">›</span><span class="n">4 yıl</span><span class="ss"><span>‹</span><span>›</span></span></div>
+        <div class="ln ch"><span>Sayım</span><span class="o">D'Hondt</span><span class="ar">›</span><span class="n" style="font-size:12px">Kazanan alır</span><span class="ss"><span>‹</span><span>›</span></span></div>
+        <div class="ln"><span>İl vekili</span><span class="o">3</span><span class="ar">›</span><span class="n">3</span><span class="ss"><span>‹</span><span>›</span></span></div>
+        <div class="ln"><span>Ülke vekili</span><span class="o">50</span><span class="ar">›</span><span class="n">50</span><span class="ss"><span>‹</span><span>›</span></span></div>
+      </div>
+      <div class="grow"></div>
+      <div><div class="meter"><i style="width:58%;background:var(--gold2)"></i><b style="left:66.6%"></b></div><div class="meterlbl"><span>2 madde değişiyor</span><span>üçte iki 334 vekil</span></div></div>
+      <div style="display:flex;gap:10px;align-items:center"><span class="muted grow">Bedelsiz · kabul edilirse yürürlüğe girer</span><div class="btn gold" style="padding:10px 18px">MECLİSE SUN</div></div>
+    </div></div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

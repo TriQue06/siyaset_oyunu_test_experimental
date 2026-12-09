@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · 2D Arayüz Konseptleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;800&family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800;900&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9e7e1;font-family:Nunito,sans-serif;color:#222}
+.page{max-width:1400px;margin:0 auto;padding:36px 28px 90px}
+.page>header h1{margin:0;font-size:40px;font-weight:900;letter-spacing:-.5px}
+.page>header p{margin:8px 0 0;font-size:17px;color:#555;max-width:820px}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+nav a{background:#fff;border-radius:999px;padding:8px 16px;color:#222;text-decoration:none;font-weight:800;font-size:15px}
+nav a:hover{background:#222;color:#fff}
+.concept{margin-top:64px}
+.concept h2{margin:0;font-size:30px;font-weight:900}
+.concept .lead{margin:6px 0 16px;color:#555;font-size:16px;max-width:900px}
+.stage{width:100%;border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.frame{position:relative;overflow:hidden}
+.menus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px}
+.menus figure{margin:0}
+.menus figcaption{font-size:14px;color:#555;margin-top:8px;font-weight:700}
+.ab{position:absolute}
+.fx{display:flex;align-items:center}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.e{width:24px;height:24px;fill:currentColor;flex:none}
+.map svg{width:100%;height:100%;display:block}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--g)}50%{box-shadow:0 0 0 10px transparent}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ============ A · ŞEKER ============ */
+.A{background:#cfe9ff;font-family:'Baloo 2',sans-serif;color:#1d2b4f}
+.A .pill{background:#fff;border-radius:999px;display:flex;align-items:center;gap:10px;font-weight:800}
+.A .tok{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+.A .disc{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;border:4px solid #fff;position:relative}
+.A .disc svg.e{width:30px;height:30px}
+.A .tok.act .disc{width:74px;height:74px;border-width:5px}
+.A .tok.act .disc svg.e{width:38px;height:38px}
+.A .seat{background:#fff;border-radius:999px;padding:0 12px;font-weight:800;font-size:18px;line-height:28px}
+.A .badge{position:absolute;top:-4px;right:-8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:3px solid #fff}
+.A .badge svg{width:16px;height:16px}
+.A .pop .disc{--g:#a46bffcc;animation:pulse 1.4s infinite}
+.A .rbtn{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;color:#fff;border:0;box-shadow:0 6px 0 rgba(0,0,0,.18);position:relative}
+.A .rbtn svg.i{width:34px;height:34px}
+.A .cnt{position:absolute;top:-4px;right:-4px;background:#fff;color:#1d2b4f;border-radius:999px;min-width:26px;height:26px;font-size:15px;font-weight:800;display:grid;place-items:center}
+.A .card{position:absolute;width:118px;height:160px;border-radius:20px;border:5px solid #fff;display:flex;flex-direction:column;align-items:center;padding-top:16px;gap:8px;color:#fff;font-weight:800;font-size:17px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.A .card .ic{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.28);display:grid;place-items:center}
+.A .card .ic svg{width:32px;height:32px}
+.A .cost{position:absolute;top:-12px;left:-12px;width:36px;height:36px;border-radius:50%;background:#ffd23d;color:#5a3d00;border:3px solid #fff;display:grid;place-items:center;font-size:15px}
+.A .box{background:#fff;border-radius:28px}
+.A .bigbtn{border:0;border-radius:999px;color:#fff;font-family:inherit;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+
+/* ============ B · ÇIKARTMA ============ */
+.B{background:#f3e8d0;font-family:Archivo,sans-serif;color:#141414}
+.B .stk{background:#fff;border:3px solid #141414;border-radius:14px;box-shadow:5px 5px 0 #141414}
+.B .num{font-family:'Archivo Black',sans-serif}
+.B .emb{width:50px;height:50px;border:3px solid #141414;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.B .emb svg.e{width:28px;height:28px}
+.B .tag{font-family:'Archivo Black';font-size:12px;padding:2px 7px;border:2.5px solid #141414;border-radius:6px;display:inline-block}
+.B .card{position:absolute;width:112px;height:156px;border:3px solid #141414;border-radius:14px;box-shadow:5px 5px 0 #141414;display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:10px;font-family:'Archivo Black';font-size:14px}
+.B .card .ic{width:60px;height:60px;border-radius:50%;background:#fff;border:3px solid #141414;display:grid;place-items:center}
+.B .card .ic svg{width:32px;height:32px}
+.B .price{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%) rotate(-4deg);background:#ffd400;border:3px solid #141414;border-radius:8px;padding:0 8px;font-family:'Archivo Black';font-size:15px;display:flex;align-items:center;gap:4px}
+.B .act{border:3px solid #141414;border-radius:14px;box-shadow:5px 5px 0 #141414;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:'Archivo Black';font-size:15px}
+.B .act svg.i{width:32px;height:32px;stroke-width:2.6}
+
+/* ============ C · GECE ============ */
+.C{background:#10142e;font-family:Rubik,sans-serif;color:#e8ecff}
+.C .pn{background:#1b2148;border-radius:22px}
+.C .dim{color:#8d96c9}
+.C .em{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#10142e;flex:none}
+.C .em svg.e{width:22px;height:22px}
+.C .tile{width:76px;height:108px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#10142e;font-weight:800;font-size:15px;position:relative}
+.C .tile svg.i{width:34px;height:34px;stroke-width:2.6}
+.C .sq{width:74px;height:74px;border-radius:20px;background:#283063;display:grid;place-items:center;position:relative}
+.C .sq svg.i{width:32px;height:32px}
+.C .dot{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#10142e;padding:0 6px}
+
+/* ============ D · SADE HARİTA ============ */
+.D{background:#faf8f3;font-family:Nunito,sans-serif;color:#2a2a35}
+.D .chip{background:#fff;border-radius:999px;box-shadow:0 2px 0 #e6e1d6;display:flex;align-items:center;gap:10px;font-weight:900}
+.D .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;position:relative;flex:none}
+.D .av svg.e{width:26px;height:26px}
+.D .sb{position:absolute;bottom:-6px;right:-10px;background:#fff;border-radius:999px;padding:0 7px;font-size:13px;font-weight:900;color:#2a2a35;box-shadow:0 1px 0 #e6e1d6}
+.D .cbtn{border-radius:50%;display:grid;place-items:center;color:#fff;position:absolute}
+.D .cbtn svg.i{width:30px;height:30px}
+</style>
+</head>
+<body>
+
+<!-- İKON SETİ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></symbol>
+<symbol id="i-parl" viewBox="0 0 24 24"><path d="M3 21h18M5 21V11M9.7 21V11M14.3 21V11M19 21V11M2.5 9 12 3.5 21.5 9z"/></symbol>
+<symbol id="i-aid" viewBox="0 0 24 24"><path d="M12 20s-8-4.5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.5 12 20 12 20z"/><path d="M12 10v5M9.5 12.5h5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-mega" viewBox="0 0 24 24"><path d="M3 10v4h3l8 5V5L6 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/></symbol>
+<symbol id="i-org" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3z"/><path d="M10 20v-5h4v5"/></symbol>
+<symbol id="i-invest" viewBox="0 0 24 24"><path d="M3 20h18M5 16l4.5-4.5 3 3L19 8"/><path d="M15 8h4v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-dash" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 18h16M4 18 3 8l5 4 4-7 4 7 5-4-1 10z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3c.5 3.5 6 5.5 6 11a6 6 0 0 1-12 0c0-3 1.7-4.6 3-6.5.6 1.6 1.5 2.5 2.6 2.8C11.2 7.6 11 5 12 3z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 14H11l-1 8 8.5-12H12z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10M3 20h18"/></symbol>
+<symbol id="i-ballot" viewBox="0 0 24 24"><path d="M4 12h16v8H4zM8 12V4h8v8M10.5 8l1.3 1.3L14 7"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.5 12 20 12 20z"/></symbol>
+<symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></symbol>
+<symbol id="i-cross" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13v-4"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.5 7.8 8 9 4.5-1.2 8-4.5 8-9V6z"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.8 3.5 5.8 3.5 9S14.5 18.2 12 21c-2.5-2.8-3.5-5.8-3.5-9S9.5 5.8 12 3z"/></symbol>
+<symbol id="i-fast" viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+<!-- parti amblemleri (dolgu) -->
+<symbol id="e-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8L7 8.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z"/></symbol>
+<symbol id="e-diamond" viewBox="0 0 24 24"><path d="M12 2l9 10-9 10-9-10z"/></symbol>
+<symbol id="e-tri" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/></symbol>
+<symbol id="e-star" viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8l-6.3 3.6 1.5-7.1L1.8 9.4 9 8.6z"/></symbol>
+<symbol id="e-leaf" viewBox="0 0 24 24"><path d="M20 3C9 3 4 8 4 15c0 2 .6 3.7 1.4 5L4 21.5 5.5 23l1.6-1.6C8.4 22.2 10 22.6 12 22.6 18 22.6 21 16 20 3zM8 19c2-5 5-8 9-10-3 3-6 6-9 10z"/></symbol>
+</defs>
+</svg>
+
+<div class="page">
+<header>
+<h1>PGM: Republic · 2D Arayüz Konseptleri</h1>
+<p>Dört bağımsız yön. Hepsi tamamen düz (2D) çizim: perspektif, ahşap doku, derinlik gölgesi yok. Bilgi sayılar, renkler ve ikonlarla verilir; ekranda açıklama metni yok, yazı yalnız tek kelimelik etiketlerde.</p>
+<nav>
+<a href="#A">A · Şeker</a><a href="#B">B · Çıkartma</a><a href="#C">C · Gece</a><a href="#D">D · Sade Harita</a>
+</nav>
+</header>
+
+<!-- ======================================================= A -->
+<section class="concept" id="A">
+<h2>A · Şeker</h2>
+<p class="lead">Gökyüzü mavisi zemin, yuvarlak ve tombul her şey. Partiler üstte renkli pullar, harita ortada altıgen karolar. Kartlar elde yelpaze, hamleler sağ altta büyük yuvarlak düğmeler. Mobil oyun sıcaklığında.</p>
+<div class="stage"><div class="frame A" data-w="1280" style="width:1280px;height:720px">
+
+  <div class="ab pill" style="left:24px;top:20px;padding:6px 18px 6px 6px">
+    <span style="width:44px;height:44px;border-radius:50%;background:#1d2b4f;color:#fff;display:grid;place-items:center"><svg class="i"><use href="#i-clock"/></svg></span>
+    <span style="font-size:26px">2000</span>
+    <span class="fx" style="gap:5px"><i style="width:12px;height:12px;border-radius:50%;background:#1d2b4f"></i><i style="width:12px;height:12px;border-radius:50%;border:2.5px solid #1d2b4f"></i></span>
+  </div>
+  <div class="ab pill" style="left:24px;top:78px;padding:4px 14px 4px 4px;font-size:16px">
+    <span style="width:32px;height:32px;border-radius:50%;background:#ffb02e;color:#fff;display:grid;place-items:center"><svg class="i" style="width:18px;height:18px"><use href="#i-ballot"/></svg></span>3 tur
+  </div>
+
+  <div class="ab fx" style="left:0;right:0;top:10px;justify-content:center;gap:22px;align-items:flex-start">
+    <div class="tok act"><div class="disc" style="background:#ff5d5d"><svg class="e"><use href="#e-sun"/></svg>
+      <svg class="ab" viewBox="0 0 90 90" style="inset:-13px;width:90px;height:90px;transform:rotate(-90deg)"><circle cx="45" cy="45" r="42" fill="none" stroke="#1d2b4f" stroke-width="5" stroke-dasharray="264" stroke-dashoffset="70" stroke-linecap="round"/></svg></div>
+      <span class="badge" style="background:#ffd23d;color:#5a3d00"><svg class="i"><use href="#i-crown"/></svg></span>
+      <span class="seat">128</span></div>
+    <div class="tok"><div class="disc" style="background:#4c8dff"><svg class="e"><use href="#e-diamond"/></svg></div><span class="badge" style="background:#fff;color:#ffb02e"><svg class="i"><use href="#i-star"/></svg></span><span class="seat">110</span></div>
+    <div class="tok"><div class="disc" style="background:#ffb02e"><svg class="e"><use href="#e-tri"/></svg></div><span class="badge" style="background:#fff;color:#ffb02e"><svg class="i"><use href="#i-star"/></svg></span><span class="seat">96</span></div>
+    <div class="tok pop"><div class="disc" style="background:#a46bff"><svg class="e"><use href="#e-star"/></svg></div><span class="badge" style="background:#ff8a3d;color:#fff"><svg class="i"><use href="#i-fire"/></svg></span><span class="seat">92</span></div>
+    <div class="tok"><div class="disc" style="background:#34c77b"><svg class="e"><use href="#e-leaf"/></svg></div><span class="seat">74</span></div>
+  </div>
+
+  <div class="ab pill" style="right:96px;top:22px;padding:6px 20px 6px 6px;font-size:26px">
+    <span style="width:42px;height:42px;border-radius:50%;background:#ffd23d;color:#5a3d00;display:grid;place-items:center"><svg class="i"><use href="#i-coin"/></svg></span>45</div>
+  <button class="ab rbtn" aria-label="Menü" style="position:absolute;right:20px;top:18px;width:62px;height:62px;background:#1d2b4f"><svg class="i" style="width:28px;height:28px"><use href="#i-menu"/></svg></button>
+
+  <div class="ab box" style="left:24px;top:136px;width:220px;padding:16px 16px 18px">
+    <div class="map" data-hemi="A" style="height:104px"></div>
+    <div style="text-align:center;font-size:26px;font-weight:800;margin-top:-8px">500</div>
+    <div class="fx" style="gap:10px;margin-top:10px">
+      <span style="color:#ff5d8f"><svg class="i" style="width:30px;height:30px;fill:#ff5d8f"><use href="#i-heart"/></svg></span>
+      <div style="flex:1;height:16px;border-radius:999px;background:#eef3fb;overflow:hidden"><div style="width:50%;height:100%;background:#ff5d8f;border-radius:999px"></div></div>
+      <b style="font-size:18px">50</b>
+    </div>
+  </div>
+  <div class="ab box" style="left:24px;top:372px;width:220px;padding:14px 16px">
+    <div class="fx" style="gap:10px"><span style="width:40px;height:40px;border-radius:50%;background:#1d2b4f;color:#fff;display:grid;place-items:center"><svg class="i"><use href="#i-bank"/></svg></span><b style="font-size:26px">200</b><span style="margin-left:auto;color:#21a35f;font-weight:800;font-size:18px">+150</span></div>
+    <div class="fx" style="gap:6px;margin-top:12px">
+      <span style="flex:1;height:34px;border-radius:12px;background:#eef3fb;display:grid;place-items:center;color:#8a97b5"><svg class="i"><use href="#i-down"/></svg></span>
+      <span style="flex:1;height:34px;border-radius:12px;background:#1d2b4f;display:grid;place-items:center;color:#fff"><svg class="i"><use href="#i-dash"/></svg></span>
+      <span style="flex:1;height:34px;border-radius:12px;background:#eef3fb;display:grid;place-items:center;color:#8a97b5"><svg class="i"><use href="#i-up"/></svg></span>
+    </div>
+  </div>
+
+  <div class="ab map" data-map="hexA" style="left:262px;top:122px;width:860px;height:410px"></div>
+
+  <div class="ab" style="left:60px;top:548px;width:600px;height:200px">
+    <div class="card" style="left:0;top:34px;transform:rotate(-12deg);background:#ff8a3d"><span class="cost">10</span><span class="ic"><svg class="i"><use href="#i-fire"/></svg></span>Popülizm</div>
+    <div class="card" style="left:104px;top:14px;transform:rotate(-6deg);background:#ff5d8f"><span class="cost">15</span><span class="ic"><svg class="i"><use href="#i-bolt"/></svg></span>Skandal</div>
+    <div class="card" style="left:210px;top:-6px;transform:rotate(0deg);background:#4cc3ff;outline:5px solid #1d2b4f"><span class="cost">5</span><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span>Anket</div>
+    <div class="card" style="left:316px;top:14px;transform:rotate(6deg);background:#7ad957"><span class="cost">8</span><span class="ic"><svg class="i"><use href="#i-mega"/></svg></span>Miting</div>
+    <div class="card" style="left:420px;top:34px;transform:rotate(12deg);background:#ffd23d;color:#5a3d00"><span class="cost">0</span><span class="ic"><svg class="i"><use href="#i-coin"/></svg></span>Bağış</div>
+  </div>
+
+  <div class="ab fx" style="right:250px;bottom:30px;gap:16px">
+    <button class="rbtn" aria-label="Kart pazarı" style="background:#ffb02e"><svg class="i"><use href="#i-cards"/></svg><span class="cnt">6</span></button>
+    <button class="rbtn" aria-label="Meclis" style="background:#a46bff"><svg class="i"><use href="#i-parl"/></svg><span class="cnt" style="background:#ff5d5d;color:#fff">!</span></button>
+    <button class="rbtn" aria-label="Yardım" style="background:#2ec4b6"><svg class="i"><use href="#i-aid"/></svg></button>
+  </div>
+  <button class="ab bigbtn" style="right:28px;bottom:30px;width:200px;height:84px;background:#21b36b;font-size:28px"><svg class="i" style="width:34px;height:34px"><use href="#i-next"/></svg>BİTİR</button>
+</div></div>
+
+<div class="menus">
+  <figure>
+    <div class="stage"><div class="frame A" data-w="420" style="width:420px;height:320px">
+      <div class="ab map" data-map="hexAzoom" style="inset:0"></div>
+      <div class="ab pill" style="left:16px;top:14px;padding:4px 16px 4px 4px;font-size:20px"><span style="width:40px;height:40px;border-radius:50%;background:#ff5d5d;color:#fff;display:grid;place-items:center;font-size:18px">20</span>Büyükkent</div>
+      <div class="ab fx" style="left:16px;bottom:14px;gap:6px">
+        <span class="pill" style="padding:4px 12px;font-size:15px"><svg class="i" style="width:18px;height:18px;color:#21b36b"><use href="#i-org"/></svg>0/3</span>
+      </div>
+    </div></div>
+    <figcaption>İl balonu: ile dokununca üç hamle çevresinde açılır; fiyat rozetle</figcaption>
+  </figure>
+  <figure>
+    <div class="stage"><div class="frame A" data-w="420" style="width:420px;height:320px;background:#1d2b4fcc">
+      <div class="ab box" style="left:40px;right:40px;top:26px;bottom:26px;display:flex;flex-direction:column;align-items:center;padding:18px 20px">
+        <div class="fx" style="gap:10px"><span style="width:56px;height:56px;border-radius:50%;background:#ffd23d;color:#5a3d00;display:grid;place-items:center;position:relative"><svg class="i" style="width:30px;height:30px"><use href="#i-coin"/></svg><svg class="i ab" style="right:-8px;top:-6px;width:24px;height:24px;background:#21b36b;color:#fff;border-radius:50%;padding:3px"><use href="#i-up"/></svg></span>
+        <b style="font-size:26px">VERGİ</b></div>
+        <div class="fx" style="width:100%;height:18px;border-radius:999px;overflow:hidden;margin-top:16px"><i style="width:48%;height:100%;background:#21b36b"></i><i style="width:14%;height:100%;background:#c7d0e3"></i><i style="width:38%;height:100%;background:#ff5d5d"></i></div>
+        <div class="fx" style="width:100%;justify-content:space-between;font-weight:800;font-size:16px;margin-top:4px"><span style="color:#21a35f">238</span><span style="color:#8a97b5">72</span><span style="color:#e04a4a">190</span></div>
+        <div class="fx" style="gap:18px;margin-top:auto">
+          <button class="bigbtn" aria-label="Evet" style="width:72px;height:72px;background:#21b36b"><svg class="i" style="width:36px;height:36px"><use href="#i-check"/></svg></button>
+          <button class="bigbtn" aria-label="Çekimser" style="width:56px;height:56px;background:#c7d0e3;color:#1d2b4f"><svg class="i"><use href="#i-dash"/></svg></button>
+          <button class="bigbtn" aria-label="Hayır" style="width:72px;height:72px;background:#ff5d5d"><svg class="i" style="width:36px;height:36px"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>Meclis oylaması: yasa ikonla, sayım çubukla, oy üç büyük düğmeyle</figcaption>
+  </figure>
+  <figure>
+    <div class="stage"><div class="frame A" data-w="420" style="width:420px;height:320px;background:#1d2b4fcc">
+      <div class="ab" style="left:80px;right:80px;top:22px;display:flex;flex-direction:column;gap:12px">
+        <button class="bigbtn" style="height:54px;background:#21b36b;font-size:22px"><svg class="i"><use href="#i-play"/></svg>Devam</button>
+        <button class="bigbtn" style="height:54px;background:#4c8dff;font-size:22px"><svg class="i"><use href="#i-save"/></svg>Kaydet</button>
+        <button class="bigbtn" style="height:54px;background:#ffb02e;font-size:22px"><svg class="i"><use href="#i-gear"/></svg>Ayarlar</button>
+        <button class="bigbtn" style="height:54px;background:#ff5d5d;font-size:22px"><svg class="i"><use href="#i-exit"/></svg>Çık</button>
+      </div>
+      <div class="ab fx" style="left:0;right:0;bottom:16px;justify-content:center;gap:12px">
+        <span class="pill" style="padding:8px;color:#1d2b4f"><svg class="i"><use href="#i-music"/></svg></span>
+        <span class="pill" style="padding:8px;color:#1d2b4f"><svg class="i"><use href="#i-sound"/></svg></span>
+        <span class="pill" style="padding:8px 14px;font-size:16px">TR</span>
+      </div>
+    </div></div>
+    <figcaption>Duraklat menüsü: dört renkli düğme, altında ses ve dil</figcaption>
+  </figure>
+</div>
+</section>
+
+<!-- ======================================================= B -->
+<section class="concept" id="B">
+<h2>B · Çıkartma</h2>
+<p class="lead">Krem kağıt zemin, kalın siyah kontur ve kaymış sert gölge: her öğe masaya yapıştırılmış bir çıkartma gibi. Derinlik yok, yalnız katman hissi var. Büyük siyah rakamlar okunur, renkler bağırır.</p>
+<div class="stage"><div class="frame B" data-w="1280" style="width:1280px;height:720px">
+
+  <div class="ab stk fx" style="left:24px;top:18px;padding:8px 18px;gap:10px;background:#ffd400;transform:rotate(-3deg)">
+    <span class="num" style="font-size:32px">2000</span><span class="fx" style="gap:5px"><i style="width:14px;height:14px;border-radius:50%;background:#141414"></i><i style="width:14px;height:14px;border-radius:50%;border:3px solid #141414"></i></span>
+  </div>
+  <div class="ab stk fx" style="left:50%;top:16px;transform:translateX(-50%);padding:6px 8px 6px 6px;gap:10px">
+    <span class="emb" style="width:44px;height:44px;background:#ff4b3e"><svg class="e"><use href="#e-sun"/></svg></span>
+    <span class="num" style="font-size:22px">SIRA SENDE</span>
+    <span class="num" style="background:#141414;color:#fff;border-radius:8px;padding:4px 10px;font-size:18px">1:29</span>
+  </div>
+  <div class="ab stk fx" style="right:96px;top:18px;padding:6px 14px 6px 6px;gap:8px">
+    <span class="emb" style="width:40px;height:40px;background:#ffd400;color:#141414"><svg class="i"><use href="#i-coin"/></svg></span><span class="num" style="font-size:26px">45</span>
+  </div>
+  <button class="ab stk" aria-label="Menü" style="right:24px;top:18px;width:56px;height:56px;display:grid;place-items:center;background:#141414;color:#fff;box-shadow:5px 5px 0 #ff4b3e"><svg class="i"><use href="#i-menu"/></svg></button>
+
+  <div class="ab" style="left:24px;top:100px;width:236px;display:flex;flex-direction:column;gap:14px" id="bParties"></div>
+
+  <div class="ab map" data-map="sqB" style="left:286px;top:98px;width:700px;height:420px"></div>
+
+  <div class="ab stk" style="left:1010px;top:98px;width:246px;padding:12px 14px 10px">
+    <div class="map" data-hemi="B" style="height:112px"></div>
+    <div class="num" style="text-align:center;font-size:28px;margin-top:-10px">500</div>
+  </div>
+  <div class="ab" style="left:1018px;top:276px;width:116px;height:116px;border-radius:50%;background:#19b46a;border:3px solid #141414;box-shadow:5px 5px 0 #141414;transform:rotate(-8deg);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff">
+    <svg class="i" style="width:28px;height:28px;fill:#fff;stroke:#141414"><use href="#i-heart"/></svg><span class="num" style="font-size:30px;line-height:1">%50</span></div>
+  <div class="ab stk" style="left:1150px;top:290px;width:106px;padding:10px;text-align:center;background:#8b4dff;color:#fff;transform:rotate(4deg)">
+    <svg class="i" style="width:28px;height:28px"><use href="#i-bank"/></svg><div class="num" style="font-size:24px">200</div><div class="num" style="font-size:14px;color:#ffd400">+150</div></div>
+  <div class="ab stk fx" style="left:1010px;top:424px;width:246px;padding:8px;gap:8px">
+    <span class="tag" style="flex:1;text-align:center;font-size:14px">DÜŞÜK</span><span class="tag" style="flex:1;text-align:center;font-size:14px;background:#141414;color:#fff">ORTA</span><span class="tag" style="flex:1;text-align:center;font-size:14px">YÜKSEK</span>
+  </div>
+
+  <div class="ab" style="left:40px;top:552px;width:640px;height:180px">
+    <div class="card" style="left:0;top:8px;transform:rotate(-4deg);background:#ff8c42"><span class="ic"><svg class="i"><use href="#i-fire"/></svg></span>POPÜLİZM<span class="price"><svg class="i" style="width:16px;height:16px"><use href="#i-coin"/></svg>10</span></div>
+    <div class="card" style="left:126px;top:0;transform:rotate(2deg);background:#ff5fa2"><span class="ic"><svg class="i"><use href="#i-bolt"/></svg></span>SKANDAL<span class="price"><svg class="i" style="width:16px;height:16px"><use href="#i-coin"/></svg>15</span></div>
+    <div class="card" style="left:252px;top:-14px;transform:rotate(-1deg);background:#3ec5ff"><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span>ANKET<span class="price"><svg class="i" style="width:16px;height:16px"><use href="#i-coin"/></svg>5</span></div>
+    <div class="card" style="left:378px;top:4px;transform:rotate(3deg);background:#7ddc4f"><span class="ic"><svg class="i"><use href="#i-mega"/></svg></span>MİTİNG<span class="price"><svg class="i" style="width:16px;height:16px"><use href="#i-coin"/></svg>8</span></div>
+    <div class="card" style="left:504px;top:10px;transform:rotate(-3deg);background:#fff;border-style:dashed;box-shadow:none;justify-content:center;padding:0"><svg class="i" style="width:40px;height:40px"><use href="#i-plus"/></svg></div>
+  </div>
+
+  <div class="ab" style="right:24px;top:552px;width:560px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+    <button class="act" style="height:136px;background:#ffd400"><svg class="i"><use href="#i-cards"/></svg>PAZAR</button>
+    <button class="act" style="height:136px;background:#8b4dff;color:#fff"><svg class="i"><use href="#i-parl"/></svg>MECLİS</button>
+    <button class="act" style="height:136px;background:#27d3c3"><svg class="i"><use href="#i-aid"/></svg>YARDIM</button>
+    <button class="act" style="height:136px;background:#19b46a;color:#fff;font-size:20px"><svg class="i" style="width:40px;height:40px"><use href="#i-next"/></svg>BİTİR</button>
+  </div>
+</div></div>
+
+<div class="menus">
+  <figure>
+    <div class="stage"><div class="frame B" data-w="420" style="width:420px;height:320px">
+      <div class="ab stk num" style="left:16px;top:14px;padding:4px 12px;font-size:20px;background:#ffd400;transform:rotate(-2deg)">PAZAR</div>
+      <button class="ab stk" aria-label="Yenile" style="right:18px;top:12px;width:46px;height:46px;display:grid;place-items:center"><svg class="i"><use href="#i-refresh"/></svg></button>
+      <div class="card" style="left:22px;top:82px;transform:rotate(-3deg);background:#ff5fa2"><span class="ic"><svg class="i"><use href="#i-bolt"/></svg></span>SKANDAL<span class="price"><svg class="i" style="width:16px;height:16px"><use href="#i-coin"/></svg>15</span></div>
+      <div class="card" style="left:154px;top:72px;background:#3ec5ff;outline:4px solid #ffd400;outline-offset:4px"><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span>KALKAN<span class="price"><svg class="i" style="width:16px;height:16px"><use href="#i-coin"/></svg>12</span></div>
+      <div class="card" style="left:286px;top:82px;transform:rotate(3deg);background:#7ddc4f"><span class="ic"><svg class="i"><use href="#i-people"/></svg></span>TRANSFER<span class="price"><svg class="i" style="width:16px;height:16px"><use href="#i-coin"/></svg>25</span></div>
+    </div></div>
+    <figcaption>Kart pazarı: üç çıkartma, fiyat etiketi, seçili kartta sarı çerçeve</figcaption>
+  </figure>
+  <figure>
+    <div class="stage"><div class="frame B" data-w="420" style="width:420px;height:320px">
+      <div class="ab stk num" style="left:16px;top:14px;padding:4px 12px;font-size:20px;background:#8b4dff;color:#fff;transform:rotate(-2deg)">KABİNE</div>
+      <div class="ab" style="left:16px;right:16px;top:74px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+        <div class="stk" style="height:200px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative">
+          <span class="emb" style="background:#ffd400;color:#141414"><svg class="i"><use href="#i-coin"/></svg></span><span class="num" style="font-size:13px">MALİYE</span>
+          <span class="emb" style="width:26px;height:26px;border-radius:50%;background:#2f6bff"></span>
+          <span class="num ab" style="bottom:22px;transform:rotate(-12deg);border:3px solid #19b46a;color:#19b46a;border-radius:8px;padding:0 6px;font-size:18px">ONAY</span></div>
+        <div class="stk" style="height:200px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative">
+          <span class="emb" style="background:#ff4b3e"><svg class="i"><use href="#i-cross"/></svg></span><span class="num" style="font-size:13px">SAĞLIK</span>
+          <span class="emb" style="width:26px;height:26px;border-radius:50%;background:#ffb800"></span>
+          <span class="num ab" style="bottom:22px;transform:rotate(10deg);border:3px solid #ff4b3e;color:#ff4b3e;border-radius:8px;padding:0 6px;font-size:18px">RET</span></div>
+        <div class="stk" style="height:200px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#fffbe6">
+          <span class="emb" style="background:#3ec5ff"><svg class="i"><use href="#i-book"/></svg></span><span class="num" style="font-size:13px">EĞİTİM</span>
+          <span class="emb" style="width:26px;height:26px;border-radius:50%;background:#2f6bff"></span>
+          <div class="fx" style="gap:8px;margin-top:auto">
+            <button class="emb" aria-label="Onayla" style="width:42px;height:42px;background:#19b46a"><svg class="i"><use href="#i-check"/></svg></button>
+            <button class="emb" aria-label="Reddet" style="width:42px;height:42px;background:#ff4b3e"><svg class="i"><use href="#i-x"/></svg></button></div></div>
+      </div>
+    </div></div>
+    <figcaption>Kabine: dosya çıkartmaları, karar damgası, nokta gönderen partinin rengi</figcaption>
+  </figure>
+  <figure>
+    <div class="stage"><div class="frame B" data-w="420" style="width:420px;height:320px">
+      <div class="ab stk num" style="left:16px;top:14px;padding:4px 12px;font-size:20px;background:#ff4b3e;color:#fff;transform:rotate(-2deg)">SONUÇ</div>
+      <div class="ab" style="left:24px;right:24px;bottom:22px;height:220px;display:flex;align-items:flex-end;gap:16px" id="bResult"></div>
+    </div></div>
+    <figcaption>Seçim sonucu: sütun çıkartmalar, değişim ok ile, birinciye taç</figcaption>
+  </figure>
+</div>
+</section>
+
+<!-- ======================================================= C -->
+<section class="concept" id="C">
+<h2>C · Gece</h2>
+<p class="lead">Lacivert zemin, parlak düz renkler. Harita nokta matrisi, partiler soldaki yarış çubuklarında. Seçime kalan süre üstte zaman çizgisi. Kartlar ve hamleler altta tek bir kumanda dokunda toplanır.</p>
+<div class="stage"><div class="frame C" data-w="1280" style="width:1280px;height:720px">
+
+  <div class="ab fx" style="left:28px;top:20px;gap:10px"><b style="font-size:30px">2000</b><span class="dim" style="font-size:18px;font-weight:700">I</span></div>
+  <div class="ab fx" style="left:300px;right:300px;top:30px;justify-content:space-between" id="cTimeline"></div>
+  <div class="ab fx pn" style="right:96px;top:16px;padding:6px 18px 6px 6px;gap:10px;border-radius:999px">
+    <span class="em" style="background:#ffc23d"><svg class="i" style="width:22px;height:22px"><use href="#i-coin"/></svg></span><b style="font-size:24px">45</b></div>
+  <button class="ab pn" aria-label="Menü" style="right:24px;top:16px;width:52px;height:52px;border:0;color:#e8ecff;display:grid;place-items:center"><svg class="i"><use href="#i-menu"/></svg></button>
+
+  <div class="ab pn" style="left:24px;top:84px;width:276px;height:428px;padding:16px;display:flex;flex-direction:column;gap:10px" id="cRace"></div>
+
+  <div class="ab map" data-map="dotC" style="left:318px;top:84px;width:644px;height:428px"></div>
+
+  <div class="ab pn" style="left:980px;top:84px;width:276px;height:200px;padding:16px;display:flex;flex-direction:column;align-items:center">
+    <svg viewBox="0 0 200 110" style="width:220px;height:120px" aria-hidden="true"><path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="#283063" stroke-width="22" stroke-linecap="round"/><path d="M20 100a80 80 0 0 1 80-80" fill="none" stroke="#ff7ab6" stroke-width="22" stroke-linecap="round"/><circle cx="100" cy="20" r="7" fill="#e8ecff"/></svg>
+    <div class="fx" style="gap:8px;margin-top:-34px"><svg class="i" style="color:#ff7ab6;fill:#ff7ab6"><use href="#i-heart"/></svg><b style="font-size:30px">50</b></div>
+  </div>
+  <div class="ab pn" style="left:980px;top:300px;width:276px;height:212px;padding:16px;display:flex;gap:16px;align-items:center">
+    <div style="position:relative;width:120px;height:120px" id="cDonut"></div>
+    <div style="display:flex;flex-direction:column;gap:10px;font-weight:700">
+      <span class="fx" style="gap:8px"><i style="width:12px;height:12px;border-radius:50%;background:#ff5a6e"></i>88</span>
+      <span class="fx" style="gap:8px"><i style="width:12px;height:12px;border-radius:50%;background:#4da3ff"></i>63</span>
+      <span class="fx" style="gap:8px"><i style="width:12px;height:12px;border-radius:50%;background:#ffc23d"></i>50</span>
+      <span class="fx" style="gap:6px;color:#3ee08f"><svg class="i" style="width:18px;height:18px"><use href="#i-up"/></svg>150</span>
+    </div>
+  </div>
+
+  <div class="ab pn fx" style="left:50%;transform:translateX(-50%);bottom:20px;height:150px;padding:0 20px;gap:12px;border-radius:30px">
+    <div class="tile" style="background:#ff9a52"><svg class="i"><use href="#i-fire"/></svg>10</div>
+    <div class="tile" style="background:#ff7ab6"><svg class="i"><use href="#i-bolt"/></svg>15</div>
+    <div class="tile" style="background:#5fd4ff;transform:translateY(-14px);box-shadow:0 0 0 4px #e8ecff"><svg class="i"><use href="#i-chart"/></svg>5</div>
+    <div class="tile" style="background:#8cf07a"><svg class="i"><use href="#i-mega"/></svg>8</div>
+    <div class="tile" style="background:#283063;color:#5a6399;border:3px dashed #3a4380"><svg class="i"><use href="#i-plus"/></svg></div>
+    <div style="width:2px;height:96px;background:#283063;margin:0 8px"></div>
+    <div class="sq" style="color:#ffc23d"><svg class="i"><use href="#i-cards"/></svg><span class="dot" style="background:#ffc23d">6</span></div>
+    <div class="sq" style="color:#b37cff"><svg class="i"><use href="#i-parl"/></svg><span class="dot" style="background:#ff5a6e;color:#fff">!</span></div>
+    <div class="sq" style="color:#3ee0c8"><svg class="i"><use href="#i-aid"/></svg></div>
+    <div style="width:110px;height:110px;border-radius:50%;background:#3ee08f;color:#10142e;display:grid;place-items:center;margin-left:8px;position:relative">
+      <svg class="i" style="width:46px;height:46px;stroke-width:3"><use href="#i-next"/></svg>
+      <svg viewBox="0 0 120 120" class="ab" style="inset:-5px;width:120px;height:120px;transform:rotate(-90deg)" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="none" stroke="#e8ecff" stroke-width="4" stroke-dasharray="358" stroke-dashoffset="110" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+</div></div>
+
+<div class="menus">
+  <figure>
+    <div class="stage"><div class="frame C" data-w="420" style="width:420px;height:320px">
+      <div class="ab fx" style="left:20px;right:20px;top:18px;gap:10px"><svg class="i" style="color:#ffc23d"><use href="#i-ballot"/></svg><div style="flex:1;height:10px;border-radius:999px;background:#283063"><div style="width:62%;height:100%;border-radius:999px;background:#e8ecff"></div></div><b>%62</b></div>
+      <div class="ab map" data-hemi="C" style="left:30px;right:30px;top:52px;height:170px"></div>
+      <div class="ab fx" style="left:16px;right:16px;bottom:22px;justify-content:space-between" id="cNight"></div>
+    </div></div>
+    <figcaption>Seçim gecesi: meclis noktalarla dolar, partiler altta sayıyla</figcaption>
+  </figure>
+  <figure>
+    <div class="stage"><div class="frame C" data-w="420" style="width:420px;height:320px">
+      <div class="ab fx" style="left:0;right:0;top:30px;justify-content:center;gap:18px">
+        <div style="text-align:center"><span class="em" style="width:76px;height:76px;background:#ff5a6e;margin:auto"><svg class="e" style="width:40px;height:40px"><use href="#e-sun"/></svg></span><div class="fx" style="gap:3px;justify-content:center;margin-top:8px"><i style="width:12px;height:12px;border-radius:50%;background:#ffc23d"></i><i style="width:12px;height:12px;border-radius:50%;background:#ffc23d"></i><i style="width:12px;height:12px;border-radius:50%;background:#ffc23d"></i></div></div>
+        <div style="text-align:center"><span class="em" style="width:60px;height:60px;background:#4da3ff;margin:12px auto 0"><svg class="e" style="width:30px;height:30px"><use href="#e-diamond"/></svg></span><div class="fx" style="gap:3px;justify-content:center;margin-top:8px"><i style="width:12px;height:12px;border-radius:50%;background:#ffc23d"></i><i style="width:12px;height:12px;border-radius:50%;background:#ffc23d"></i></div></div>
+        <div style="text-align:center"><span class="em" style="width:60px;height:60px;background:#3ee08f;margin:12px auto 0"><svg class="e" style="width:30px;height:30px"><use href="#e-leaf"/></svg></span><div class="fx" style="gap:3px;justify-content:center;margin-top:8px"><i style="width:12px;height:12px;border-radius:50%;background:#ffc23d"></i></div></div>
+        <div style="text-align:center"><span style="width:60px;height:60px;border-radius:50%;border:3px dashed #3a4380;display:grid;place-items:center;color:#5a6399;margin:12px auto 0"><svg class="i"><use href="#i-plus"/></svg></span></div>
+      </div>
+      <div class="ab" style="left:28px;right:28px;top:190px">
+        <div class="fx" style="height:22px;border-radius:999px;overflow:hidden;background:#283063;position:relative"><i style="width:25.6%;height:100%;background:#ff5a6e"></i><i style="width:22%;height:100%;background:#4da3ff"></i><i style="width:14.8%;height:100%;background:#3ee08f"></i><i class="ab" style="left:50%;top:-4px;bottom:-4px;width:3px;background:#e8ecff"></i></div>
+        <div class="fx" style="justify-content:space-between;margin-top:8px;font-weight:700"><span>312</span><span class="dim">251</span></div>
+      </div>
+      <button class="ab" style="left:50%;transform:translateX(-50%);bottom:18px;height:46px;padding:0 26px;border:0;border-radius:999px;background:#3ee08f;color:#10142e;font:800 18px Rubik;display:flex;align-items:center;gap:8px"><svg class="i"><use href="#i-check"/></svg>KUR</button>
+    </div></div>
+    <figcaption>Hükümet kurma: ortaklar pul olarak, makam puanı sarı noktalar, çoğunluk çizgisi</figcaption>
+  </figure>
+  <figure>
+    <div class="stage"><div class="frame C" data-w="420" style="width:420px;height:320px">
+      <div class="ab" style="left:24px;right:24px;top:22px;display:flex;flex-direction:column;gap:14px">
+        <div class="fx" style="gap:14px"><svg class="i"><use href="#i-music"/></svg><div style="flex:1;height:10px;border-radius:999px;background:#283063"><div style="width:70%;height:100%;border-radius:999px;background:#b37cff;position:relative"><i class="ab" style="right:-9px;top:-5px;width:20px;height:20px;border-radius:50%;background:#e8ecff"></i></div></div></div>
+        <div class="fx" style="gap:14px"><svg class="i"><use href="#i-sound"/></svg><div style="flex:1;height:10px;border-radius:999px;background:#283063"><div style="width:45%;height:100%;border-radius:999px;background:#4da3ff;position:relative"><i class="ab" style="right:-9px;top:-5px;width:20px;height:20px;border-radius:50%;background:#e8ecff"></i></div></div></div>
+        <div class="fx" style="gap:14px"><svg class="i"><use href="#i-globe"/></svg><div class="fx pn" style="padding:4px;gap:4px;background:#283063;border-radius:999px"><span style="padding:4px 16px;border-radius:999px;background:#e8ecff;color:#10142e;font-weight:800">TR</span><span style="padding:4px 16px;font-weight:800">EN</span></div></div>
+        <div class="fx" style="gap:14px"><svg class="i"><use href="#i-fast"/></svg><div class="fx" style="gap:6px"><span class="em" style="width:34px;height:34px;background:#283063;color:#e8ecff;font-weight:800">1</span><span class="em" style="width:34px;height:34px;background:#3ee08f;font-weight:800">2</span><span class="em" style="width:34px;height:34px;background:#283063;color:#e8ecff;font-weight:800">3</span></div></div>
+        <div class="fx" style="gap:14px"><svg class="i"><use href="#i-clock"/></svg><span style="width:56px;height:30px;border-radius:999px;background:#3ee08f;position:relative"><i class="ab" style="right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#10142e"></i></span></div>
+      </div>
+    </div></div>
+    <figcaption>Ayarlar: her satır bir ikon, yazı yok</figcaption>
+  </figure>
+</div>
+</section>
+
+<!-- ======================================================= D -->
+<section class="concept" id="D">
+<h2>D · Sade Harita</h2>
+<p class="lead">Harita bütün ekranı kaplar; iller sandalye sayısı kadar büyüyen renkli kabarcıklar. Arayüz köşelerde küçük çiplere çekilir. Kartlar sol altta deste, hamleler sağ altta başparmak kümesi. En az yazı, en çok boşluk.</p>
+<div class="stage"><div class="frame D" data-w="1280" style="width:1280px;height:720px">
+  <div class="ab map" data-map="bubD" style="left:110px;top:70px;width:1080px;height:520px"></div>
+
+  <div class="ab chip" style="left:24px;top:20px;padding:6px 16px 6px 6px">
+    <svg viewBox="0 0 40 40" style="width:40px;height:40px" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#efe9dc" stroke-width="6"/><circle cx="20" cy="20" r="16" fill="none" stroke="#f4b860" stroke-width="6" stroke-dasharray="100" stroke-dashoffset="62" transform="rotate(-90 20 20)"/></svg>
+    <span style="font-size:22px">2000</span></div>
+  <div class="ab chip" style="left:50%;transform:translateX(-50%);top:18px;padding:5px 18px 5px 5px">
+    <span class="av" style="width:44px;height:44px;background:#f2797a;box-shadow:0 0 0 4px #fff,0 0 0 7px #2a2a35"><svg class="e"><use href="#e-sun"/></svg></span><span style="font-size:18px;margin-left:6px">Sen</span><span style="color:#9a95a8;font-size:16px">1:29</span></div>
+  <div class="ab chip" style="right:92px;top:20px;padding:6px 16px 6px 6px;font-size:22px"><span class="av" style="width:38px;height:38px;background:#f4b860"><svg class="i" style="width:22px;height:22px"><use href="#i-coin"/></svg></span>45</div>
+  <button class="ab chip" aria-label="Menü" style="right:24px;top:18px;width:52px;height:52px;border:0;justify-content:center;color:#2a2a35"><svg class="i"><use href="#i-menu"/></svg></button>
+
+  <div class="ab" style="left:24px;top:130px;display:flex;flex-direction:column;gap:22px">
+    <span class="av" style="background:#f2797a;box-shadow:0 0 0 3px #2a2a35"><svg class="e"><use href="#e-sun"/></svg><span class="sb">128</span><svg class="i ab" style="left:-8px;top:-8px;width:20px;height:20px;background:#f4b860;color:#fff;border-radius:50%;padding:3px"><use href="#i-crown"/></svg></span>
+    <span class="av" style="background:#6f9cf0"><svg class="e"><use href="#e-diamond"/></svg><span class="sb">110</span></span>
+    <span class="av" style="background:#f4b860"><svg class="e"><use href="#e-tri"/></svg><span class="sb">96</span></span>
+    <span class="av" style="background:#a98af0;--g:#a98af0aa;animation:pulse 1.4s infinite"><svg class="e"><use href="#e-star"/></svg><span class="sb">92</span></span>
+    <span class="av" style="background:#6cc99a"><svg class="e"><use href="#e-leaf"/></svg><span class="sb">74</span></span>
+  </div>
+
+  <div class="ab" style="left:30px;bottom:26px;width:150px;height:150px">
+    <div class="ab" style="left:14px;top:20px;width:98px;height:126px;border-radius:16px;background:#a98af0;transform:rotate(-10deg)"></div>
+    <div class="ab" style="left:26px;top:12px;width:98px;height:126px;border-radius:16px;background:#6f9cf0;transform:rotate(-3deg)"></div>
+    <div class="ab" style="left:38px;top:6px;width:98px;height:126px;border-radius:16px;background:#f4b860;transform:rotate(5deg);display:grid;place-items:center;color:#fff"><svg class="i" style="width:44px;height:44px"><use href="#i-fire"/></svg></div>
+    <span class="ab chip" style="right:0;top:0;width:40px;height:40px;justify-content:center;font-size:20px;background:#2a2a35;color:#fff;box-shadow:none">4</span>
+  </div>
+
+  <div class="ab chip" style="left:50%;transform:translateX(-50%);bottom:30px;padding:10px 18px;gap:16px">
+    <span class="fx" style="gap:6px"><svg class="i" style="color:#f2797a;fill:#f2797a"><use href="#i-heart"/></svg><span style="font-size:20px">50</span></span>
+    <span style="width:2px;height:26px;background:#efe9dc"></span>
+    <span class="fx" style="width:280px;height:14px;border-radius:999px;overflow:hidden"><i style="width:25.6%;height:100%;background:#f2797a"></i><i style="width:22%;height:100%;background:#6f9cf0"></i><i style="width:19.2%;height:100%;background:#f4b860"></i><i style="width:18.4%;height:100%;background:#a98af0"></i><i style="width:14.8%;height:100%;background:#6cc99a"></i></span>
+    <span style="width:2px;height:26px;background:#efe9dc"></span>
+    <span class="fx" style="gap:6px"><svg class="i"><use href="#i-bank"/></svg><span style="font-size:20px">200</span></span>
+  </div>
+
+  <div class="ab" style="right:0;bottom:0;width:300px;height:300px">
+    <button class="cbtn" aria-label="Turu bitir" style="right:28px;bottom:28px;width:128px;height:128px;background:#2a2a35;border:0"><svg class="i" style="width:52px;height:52px;stroke-width:2.8"><use href="#i-next"/></svg></button>
+    <button class="cbtn" aria-label="Kart pazarı" style="right:178px;bottom:40px;width:70px;height:70px;background:#f4b860;border:0"><svg class="i"><use href="#i-cards"/></svg></button>
+    <button class="cbtn" aria-label="Meclis" style="right:160px;bottom:132px;width:70px;height:70px;background:#a98af0;border:0"><svg class="i"><use href="#i-parl"/></svg></button>
+    <button class="cbtn" aria-label="Yardım" style="right:72px;bottom:176px;width:70px;height:70px;background:#5cc7c0;border:0"><svg class="i"><use href="#i-aid"/></svg></button>
+  </div>
+</div></div>
+
+<div class="menus">
+  <figure>
+    <div class="stage"><div class="frame D" data-w="420" style="width:420px;height:320px">
+      <div class="ab" style="left:28px;top:34px;width:150px;height:150px;border-radius:50%;background:#6f9cf0;display:grid;place-items:center;color:#fff"><svg class="e" style="width:80px;height:80px"><use href="#e-diamond"/></svg></div>
+      <div class="ab chip" style="left:24px;top:206px;width:160px;padding:10px 14px;font-size:18px;box-shadow:inset 0 0 0 2px #efe9dc">Halkçı Cephe</div>
+      <div class="ab" style="left:210px;top:34px;display:grid;grid-template-columns:repeat(3,48px);gap:10px">
+        <span class="av" style="background:#efe9dc;color:#2a2a35"><svg class="e"><use href="#e-sun"/></svg></span>
+        <span class="av" style="background:#2a2a35"><svg class="e"><use href="#e-diamond"/></svg></span>
+        <span class="av" style="background:#efe9dc;color:#2a2a35"><svg class="e"><use href="#e-tri"/></svg></span>
+        <span class="av" style="background:#efe9dc;color:#2a2a35"><svg class="e"><use href="#e-star"/></svg></span>
+        <span class="av" style="background:#efe9dc;color:#2a2a35"><svg class="e"><use href="#e-leaf"/></svg></span>
+        <span class="av" style="background:#efe9dc;color:#2a2a35"><svg class="i"><use href="#i-plus"/></svg></span>
+      </div>
+      <div class="ab fx" style="left:210px;top:170px;gap:8px;flex-wrap:wrap;width:190px">
+        <i style="width:30px;height:30px;border-radius:50%;background:#f2797a"></i><i style="width:30px;height:30px;border-radius:50%;background:#6f9cf0;box-shadow:0 0 0 3px #fff,0 0 0 5px #2a2a35"></i><i style="width:30px;height:30px;border-radius:50%;background:#f4b860"></i><i style="width:30px;height:30px;border-radius:50%;background:#a98af0"></i><i style="width:30px;height:30px;border-radius:50%;background:#6cc99a"></i>
+      </div>
+      <button class="ab chip" style="right:20px;bottom:20px;height:52px;padding:0 24px;border:0;background:#2a2a35;color:#fff;font-size:18px;font-family:Nunito"><svg class="i"><use href="#i-check"/></svg>HAZIR</button>
+    </div></div>
+    <figcaption>Lobi: amblem ve renk seç, ad yaz, hazır de</figcaption>
+  </figure>
+  <figure>
+    <div class="stage"><div class="frame D" data-w="420" style="width:420px;height:320px;background:#2a2a3555">
+      <div class="ab" style="left:40px;right:40px;top:24px;bottom:24px;background:#fff;border-radius:28px;padding:20px">
+        <div class="fx" style="gap:14px"><span class="av" style="width:64px;height:64px;background:#a98af0"><svg class="e" style="width:34px;height:34px"><use href="#e-star"/></svg></span><div><div style="font-size:22px;font-weight:900">Özgürlük</div><div class="fx" style="gap:12px;color:#7a7588;font-weight:800"><span>92</span><span>%18,4</span></div></div></div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:22px">
+          <div class="fx" style="gap:12px"><svg class="i" style="color:#f4b860"><use href="#i-coin"/></svg><div style="flex:1;height:8px;border-radius:999px;background:#efe9dc;position:relative"><i class="ab" style="left:30%;top:-6px;width:20px;height:20px;border-radius:50%;background:#a98af0"></i></div></div>
+          <div class="fx" style="gap:12px"><svg class="i" style="color:#6f9cf0"><use href="#i-people"/></svg><div style="flex:1;height:8px;border-radius:999px;background:#efe9dc;position:relative"><i class="ab" style="left:75%;top:-6px;width:20px;height:20px;border-radius:50%;background:#a98af0"></i></div></div>
+          <div class="fx" style="gap:12px"><svg class="i" style="color:#6cc99a"><use href="#i-globe"/></svg><div style="flex:1;height:8px;border-radius:999px;background:#efe9dc;position:relative"><i class="ab" style="left:55%;top:-6px;width:20px;height:20px;border-radius:50%;background:#a98af0"></i></div></div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption>Parti kartı: avatara dokununca; eksenler ikonlu kaydırıcı</figcaption>
+  </figure>
+  <figure>
+    <div class="stage"><div class="frame D" data-w="420" style="width:420px;height:320px;background:#2a2a3555">
+      <div class="ab" style="left:120px;top:36px;width:180px;height:240px;border-radius:26px;background:#fff;transform:rotate(-3deg);display:flex;flex-direction:column;align-items:center;padding-top:28px;gap:14px">
+        <span class="av" style="width:84px;height:84px;background:#6cc99a"><svg class="i" style="width:44px;height:44px"><use href="#i-people"/></svg></span>
+        <div class="fx" style="gap:6px;font-weight:900;font-size:18px"><svg class="i" style="color:#6cc99a"><use href="#i-up"/></svg>EMEK</div>
+        <svg viewBox="0 0 40 40" style="width:42px;height:42px;margin-top:6px" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="#efe9dc" stroke-width="5"/><circle cx="20" cy="20" r="16" fill="none" stroke="#2a2a35" stroke-width="5" stroke-dasharray="100" stroke-dashoffset="35" transform="rotate(-90 20 20)"/></svg>
+      </div>
+      <button class="cbtn" aria-label="Hayır" style="left:22px;top:122px;width:76px;height:76px;background:#f2797a;border:0"><svg class="i" style="width:36px;height:36px"><use href="#i-x"/></svg></button>
+      <button class="cbtn" aria-label="Evet" style="right:22px;top:122px;width:76px;height:76px;background:#6cc99a;border:0"><svg class="i" style="width:36px;height:36px"><use href="#i-check"/></svg></button>
+      <button class="cbtn" aria-label="Çekimser" style="left:50%;transform:translateX(-50%);bottom:10px;width:44px;height:44px;background:#c9c4d6;border:0"><svg class="i" style="width:22px;height:22px"><use href="#i-dash"/></svg></button>
+    </div></div>
+    <figcaption>Oylama: yasa tek kart, sola hayır sağa evet, süre halkada</figcaption>
+  </figure>
+</div>
+</section>
+
+</div>
+
+<script>
+const PAL={
+  A:['#ff5d5d','#4c8dff','#ffb02e','#a46bff','#34c77b'],
+  B:['#ff4b3e','#2f6bff','#ffb800','#8b4dff','#19b46a'],
+  C:['#ff5a6e','#4da3ff','#ffc23d','#b37cff','#3ee08f'],
+  D:['#f2797a','#6f9cf0','#f4b860','#a98af0','#6cc99a']};
+const PARTIES=[{n:'Yeni Yol',s:128,v:24.5,e:'e-sun'},{n:'Halkçı Cephe',s:110,v:22.1,e:'e-diamond'},{n:'Millet',s:96,v:19.8,e:'e-tri'},{n:'Özgürlük',s:92,v:18.4,e:'e-star'},{n:'Yeşiller',s:74,v:15.2,e:'e-leaf'}];
+const SHAPE=["...XXXX..XX...",".XXXXXXXXXXXX.","XXXXXXXXXXXXXX",".XXXXXXXXXXXXX","..XXXXXXXXXXX.","...XXXX.XXXX..","....XX...XX..."];
+const SEEDS=[[0.5,2,1],[2.5,0,1],[3,3,0],[5.5,1,2],[6.5,4,0],[8.5,2,3],[10.5,1,4],[12,3,0],[10,5,2],[4.5,5.5,4],[1.5,4,0],[8,0.5,0],[13,2.5,3],[7,2,0]];
+const SEL=[6,2];
+function partyAt(x,y){let b=0,bd=1e9;SEEDS.forEach(s=>{const d=(s[0]-x)**2+(s[1]-y)**2*1.3;if(d<bd){bd=d;b=s[2]}});return b}
+const TILES=[];
+SHAPE.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='X'){const h=Math.abs(Math.sin(c*12.9898+r*78.233)*43758.5453)%1;TILES.push({c,r,p:partyAt(c+(r%2)*.5,r),seats:(c===SEL[0]&&r===SEL[1])?20:2+Math.floor(h*10)})}}));
+
+function hexMap(pal,o){
+  const s=o.s,w=Math.sqrt(3)*s,pad=o.pad||8,cols=o.cols||[0,14],rows=o.rows||[0,7];
+  const W=(cols[1]-cols[0])*w+w/2+pad*2,H=(rows[1]-rows[0]-1)*1.5*s+2*s+pad*2;
+  let g='',sel='';
+  TILES.forEach(t=>{
+    if(t.c<cols[0]||t.c>=cols[1]||t.r<rows[0]||t.r>=rows[1])return;
+    const cx=(t.c-cols[0])*w+(t.r%2)*w/2+w/2+pad,cy=(t.r-rows[0])*1.5*s+s+pad,R=s-(o.gap||3);
+    const pts=[...Array(6)].map((_,i)=>{const a=Math.PI/180*(60*i-30);return (cx+R*Math.cos(a)).toFixed(1)+','+(cy+R*Math.sin(a)).toFixed(1)}).join(' ');
+    const isSel=t.c===SEL[0]&&t.r===SEL[1];
+    const poly=`<polygon points="${pts}" fill="${pal[t.p]}" stroke="${isSel?'#1d2b4f':'none'}" stroke-width="${isSel?5:0}" stroke-linejoin="round"/>`;
+    const lab=`<text x="${cx}" y="${cy+s*.16}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="${s*(isSel?.6:.42)}" fill="#fff">${t.seats}</text>`;
+    if(isSel)sel=poly+lab+radial(cx,cy,s,o.radialScale||1);else g+=poly+(o.labels?lab:'');
+  });
+  return `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}${sel}</svg>`;
+}
+function radial(cx,cy,s,k){
+  const items=[['i-mega','#ff8a3d','10'],['i-org','#21b36b','5'],['i-invest','#4c8dff','20']];
+  let out='';const d=s*1.85*k,r=s*.72*k;
+  items.forEach((it,i)=>{const a=Math.PI/180*(-150+i*60),x=cx+d*Math.cos(a),y=cy+d*Math.sin(a);
+    out+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#fff" stroke-width="${s*.12}"/>`+
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="${it[1]}" stroke="#fff" stroke-width="${s*.12}"/>`+
+    `<use href="#${it[0]}" x="${x-r*.6}" y="${y-r*.6}" width="${r*1.2}" height="${r*1.2}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`+
+    `<circle cx="${x+r*.75}" cy="${y-r*.75}" r="${r*.42}" fill="#ffd23d" stroke="#fff" stroke-width="${s*.06}"/>`+
+    `<text x="${x+r*.75}" y="${y-r*.75+r*.15}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="${r*.42}" fill="#5a3d00">${it[2]}</text>`});
+  return out;
+}
+function sqMap(pal,o){
+  const t=o.t,gp=o.gap,W=14*(t+gp)+20,H=7*(t+gp)+20;let g='';
+  TILES.forEach(q=>{const x=10+q.c*(t+gp),y=10+q.r*(t+gp);const isSel=q.c===SEL[0]&&q.r===SEL[1];
+    g+=`<rect x="${x+4}" y="${y+4}" width="${t}" height="${t}" rx="9" fill="#141414"/>`+
+    `<rect x="${x}" y="${y}" width="${t}" height="${t}" rx="9" fill="${isSel?'#fff':pal[q.p]}" stroke="#141414" stroke-width="3"/>`+
+    `<text x="${x+t/2}" y="${y+t/2+8}" text-anchor="middle" font-family="Archivo Black" font-size="${isSel?24:18}" fill="${isSel?pal[q.p]:'#fff'}" stroke="${isSel?'none':'#141414'}" stroke-width="${isSel?0:.8}">${q.seats}</text>`});
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+}
+function dotMap(pal,o){
+  const d=o.d,W=14*3*d+2*d,H=7*3*d+d;let g='';
+  TILES.forEach(q=>{for(let i=0;i<3;i++)for(let j=0;j<3;j++){const fx=q.c*3+i+(q.r%2)*1.5,fy=q.r*3+j;const p=partyAt(fx/3,fy/3);const isSel=q.c===SEL[0]&&q.r===SEL[1];
+    g+=`<circle cx="${d+fx*d}" cy="${d+fy*d}" r="${d*(isSel?.44:.34)}" fill="${pal[p]}" opacity="${isSel?1:.9}"/>`}});
+  const sx=d+(SEL[0]*3+1)*d,sy=d+(SEL[1]*3+1)*d;
+  g+=`<circle cx="${sx}" cy="${sy}" r="${d*2.4}" fill="none" stroke="#e8ecff" stroke-width="3"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+}
+function bubMap(pal,o){
+  const s=o.s,w=Math.sqrt(3)*s,W=14*w+w,H=6*1.5*s+2.4*s;let g='',sel='';
+  TILES.forEach(t=>{const cx=t.c*w+(t.r%2)*w/2+w/2+4,cy=t.r*1.5*s+s*1.1,r=Math.min(s*.98,s*.26+Math.sqrt(t.seats)*s*.17);const isSel=t.c===SEL[0]&&t.r===SEL[1];
+    const c=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${pal[t.p]}" ${isSel?'stroke="#2a2a35" stroke-width="5"':''}/>`+(t.seats>=7||isSel?`<text x="${cx}" y="${cy+s*.14}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="${s*.4}" fill="#fff">${t.seats}</text>`:'');
+    if(isSel){const items=[['i-mega','#f2797a'],['i-org','#6cc99a'],['i-invest','#6f9cf0']];let rr='';const d=s*2.1,rad=s*.62;
+      items.forEach((it,i)=>{const a=Math.PI/180*(-90+(i-1)*55),x=cx+d*Math.cos(a),y=cy+d*Math.sin(a);rr+=`<circle cx="${x}" cy="${y}" r="${rad}" fill="#fff" stroke="${it[1]}" stroke-width="4"/><use href="#${it[0]}" x="${x-rad*.55}" y="${y-rad*.55}" width="${rad*1.1}" height="${rad*1.1}" fill="none" stroke="${it[1]}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`});
+      sel=`<circle cx="${cx}" cy="${cy}" r="${s*2.1}" fill="#2a2a35" opacity=".06"/>`+c+rr}else g+=c});
+  return `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" aria-hidden="true">${g}${sel}</svg>`;
+}
+function hemi(pal,o){
+  const n=o.n||100,rows=o.rows||5,r0=.42,R=[];for(let i=0;i<rows;i++)R.push(r0+(1-r0)*i/(rows-1));
+  const sum=R.reduce((a,b)=>a+b,0);let cnt=R.map(r=>Math.round(n*r/sum));cnt[rows-1]+=n-cnt.reduce((a,b)=>a+b,0);
+  const pts=[];R.forEach((r,i)=>{for(let k=0;k<cnt[i];k++){const th=Math.PI*(1-k/(cnt[i]-1));pts.push({x:r*Math.cos(th),y:-r*Math.sin(th),th})}});
+  pts.sort((a,b)=>b.th-a.th);const total=PARTIES.reduce((a,p)=>a+p.s,0);const order=o.order||[0,1,2,3,4];
+  let acc=0,bounds=order.map(i=>{acc+=PARTIES[i].s;return{i,b:acc/total*n}});
+  let g='';pts.forEach((p,k)=>{const bi=bounds.find(b=>k<b.b)||bounds[bounds.length-1];const col=(o.filled===undefined||k<o.filled*n)?pal[bi.i]:(o.empty||'#ddd');
+    g+=`<circle cx="${p.x.toFixed(3)}" cy="${p.y.toFixed(3)}" r="${o.dot||.045}" fill="${col}" ${o.stroke?`stroke="${o.stroke}" stroke-width=".012"`:''}/>`});
+  return `<svg viewBox="-1.06 -1.06 2.12 1.12" aria-hidden="true">${g}</svg>`;
+}
+const em=(e,c,sz)=>`<svg class="e" style="width:${sz}px;height:${sz}px;color:${c}"><use href="#${e}"/></svg>`;
+
+document.querySelectorAll('[data-map]').forEach(el=>{const k=el.dataset.map;
+  el.innerHTML=k==='hexA'?hexMap(PAL.A,{s:36,labels:true,radialScale:1.25}):k==='hexAzoom'?hexMap(PAL.A,{s:52,labels:true,cols:[3,10],rows:[0,5],radialScale:.9}):k==='sqB'?sqMap(PAL.B,{t:44,gap:8}):k==='dotC'?dotMap(PAL.C,{d:14}):bubMap(PAL.D,{s:44})});
+document.querySelectorAll('[data-hemi]').forEach(el=>{const k=el.dataset.hemi;
+  el.innerHTML=k==='A'?hemi(PAL.A,{n:80,rows:4,dot:.06}):k==='B'?hemi(PAL.B,{n:80,rows:4,dot:.06,stroke:'#141414'}):hemi(PAL.C,{n:120,rows:6,dot:.04,filled:.62,empty:'#283063'})});
+
+/* B partileri */
+document.getElementById('bParties').innerHTML=PARTIES.map((p,i)=>`<div class="stk fx" style="padding:8px 10px;gap:10px;${i===0?'transform:translateX(10px);border-width:4px;background:#fff6d6':''}">
+  <span class="emb" style="background:${PAL.B[i]}">${em(p.e,'#fff',28)}</span>
+  <div style="flex:1;min-width:0"><div class="fx" style="gap:6px"><span class="num" style="font-size:30px;line-height:1">${p.s}</span>${i===0?'<span class="tag" style="background:#ffd400">BB</span>':i<3?'<span class="tag">HÜK</span>':''}${i===3?'<svg class="i" style="color:#ff8c42;width:22px;height:22px"><use href="#i-fire"/></svg>':''}</div>
+  <div style="height:8px;border:2px solid #141414;border-radius:999px;margin-top:6px;background:#fff"><div style="width:${p.v*3}%;height:100%;background:${PAL.B[i]};border-radius:999px"></div></div></div></div>`).join('');
+/* B sonuç */
+const deltas=[+14,-8,+3,-6,-3];
+document.getElementById('bResult').innerHTML=PARTIES.map((p,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px">
+  ${i===0?'<svg class="i" style="width:28px;height:28px;color:#141414;fill:#ffd400"><use href="#i-crown"/></svg>':''}
+  <span class="num" style="font-size:18px">${p.s}</span>
+  <div class="stk" style="width:100%;height:${p.s*1.05}px;background:${PAL.B[i]};display:flex;justify-content:center;padding-top:6px;border-radius:10px">${em(p.e,'#fff',22)}</div>
+  <span class="num fx" style="font-size:13px;color:${deltas[i]>0?'#19b46a':'#ff4b3e'}"><svg class="i" style="width:14px;height:14px"><use href="#i-${deltas[i]>0?'up':'down'}"/></svg>${Math.abs(deltas[i])}</span></div>`).join('');
+/* C zaman çizgisi */
+let tl='';for(let i=0;i<8;i++){const past=i<2,cur=i===2;tl+=`<span style="width:${cur?26:14}px;height:${cur?26:14}px;border-radius:50%;background:${past?'#8d96c9':cur?'#e8ecff':'transparent'};border:3px solid ${past||cur?'transparent':'#3a4380'};flex:none;${cur?'box-shadow:0 0 0 6px #e8ecff22':''}"></span>`;if(i<7)tl+=`<i style="flex:1;height:3px;background:${i<2?'#8d96c9':'#3a4380'}"></i>`}
+tl+='<i style="flex:1;height:3px;background:#3a4380"></i><span class="em" style="background:#ffc23d;width:40px;height:40px"><svg class="i" style="width:22px;height:22px"><use href="#i-ballot"/></svg></span>';
+document.getElementById('cTimeline').innerHTML=tl;
+/* C yarış */
+document.getElementById('cRace').innerHTML=PARTIES.map((p,i)=>`<div class="fx" style="gap:10px;padding:10px;border-radius:16px;${i===0?'background:#283063':''}">
+  <span class="em" style="background:${PAL.C[i]};${i===0?'box-shadow:0 0 0 3px #1b2148,0 0 0 6px #e8ecff':''}${i===3?';--g:#b37cffaa;animation:pulse 1.4s infinite':''}">${em(p.e,'#10142e',22)}</span>
+  <div style="flex:1"><div style="height:14px;border-radius:999px;background:${PAL.C[i]};width:${p.s/128*100}%"></div>
+  <div class="fx dim" style="gap:6px;margin-top:6px;font-size:13px;font-weight:700">%${p.v.toString().replace('.',',')}${i===0?'<svg class="i" style="width:16px;height:16px;color:#ffc23d"><use href="#i-crown"/></svg>':i<3?'<svg class="i" style="width:16px;height:16px;color:#ffc23d"><use href="#i-star"/></svg>':''}</div></div>
+  <b style="font-size:22px;width:44px;text-align:right">${p.s}</b></div>`).join('');
+/* C donut */
+(()=>{const v=[88,63,50],c=['#ff5a6e','#4da3ff','#ffc23d'],tot=v.reduce((a,b)=>a+b),C=2*Math.PI*48;let off=0,s='';
+  v.forEach((x,i)=>{const L=x/tot*C;s+=`<circle cx="60" cy="60" r="48" fill="none" stroke="${c[i]}" stroke-width="18" stroke-dasharray="${L-3} ${C-L+3}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=L});
+  document.getElementById('cDonut').innerHTML=`<svg viewBox="0 0 120 120" style="width:120px;height:120px" aria-hidden="true">${s}<text x="60" y="68" text-anchor="middle" font-family="Rubik" font-weight="800" font-size="24" fill="#e8ecff">200</text></svg>`})();
+/* C seçim gecesi */
+const night=[80,68,60,57,45];
+document.getElementById('cNight').innerHTML=PARTIES.map((p,i)=>`<div style="text-align:center"><span class="em" style="background:${PAL.C[i]};margin:auto">${em(p.e,'#10142e',22)}</span><b style="display:block;margin-top:4px">${night[i]}</b></div>`).join('');
+
+/* ölçek */
+function fit(){document.querySelectorAll('.stage').forEach(st=>{const f=st.firstElementChild;f.style.zoom=st.clientWidth/parseFloat(f.dataset.w)})}
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>

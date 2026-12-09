@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {"name": "site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5173", "--directory", "website/public"], "port": 5173}
+    {"name": "site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5173", "--directory", "website/public"], "port": 5173},
+    {"name": "konsept", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5181", "--directory", "."], "port": 5181}
   ]
 }

@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · 2D Arayüz Konseptleri (oyun ekranı)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;800;900&family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@600;700;800;900&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9e7e1;font-family:Nunito,sans-serif;color:#222}
+.page{max-width:1400px;margin:0 auto;padding:36px 28px 90px}
+.page>header h1{margin:0;font-size:40px;font-weight:900;letter-spacing:-.5px}
+.page>header p{margin:8px 0 0;font-size:17px;color:#555;max-width:900px}
+nav.top{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+nav.top a{background:#fff;border-radius:999px;padding:8px 16px;color:#222;text-decoration:none;font-weight:800;font-size:15px}
+nav.top a:hover{background:#222;color:#fff}
+.concept{margin-top:64px}
+.concept h2{margin:0;font-size:30px;font-weight:900}
+.concept .lead{margin:6px 0 14px;color:#555;font-size:16px;max-width:980px}
+.scr{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.scr button{border:0;border-radius:999px;padding:8px 16px;font:800 14px Nunito;background:#fff;color:#333;cursor:pointer}
+.scr button.on{background:#222;color:#fff}
+.stage{width:100%;border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.frame{position:relative;overflow:hidden;width:1280px;height:720px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.e{width:22px;height:22px;fill:currentColor;flex:none}
+
+/* ---------- ortak bileşenler (temalar değişkenlerle boyar) ---------- */
+.frame{font-family:var(--font);color:var(--ink);background:var(--bg)}
+.R{position:absolute}
+.panel{background:var(--panel);border-radius:var(--rad);box-shadow:var(--sh);border:var(--bd)}
+.num{font-family:var(--fnum);font-weight:var(--fnw)}
+.fx{display:flex;align-items:center}
+.tabs{display:flex;gap:6px;padding:8px}
+.tab{flex:1;text-align:center;padding:6px 0;border-radius:var(--rads);background:var(--tab);color:var(--muted);font-weight:800;font-size:13px;border:var(--bds)}
+.tab.on{background:var(--tabOn);color:var(--tabOnInk)}
+.top{left:0;right:0;top:0;height:64px;display:flex;align-items:center;gap:14px;padding:0 16px}
+.yr{display:flex;align-items:center;gap:10px}
+.yr .y{font-size:28px;line-height:1}
+.half{display:flex;gap:4px}.half i{width:11px;height:11px;border-radius:50%;border:2.5px solid currentColor}.half i.on{background:currentColor}
+.yr .sub{display:flex;gap:10px;font-size:13px;font-weight:800;color:var(--muted)}
+.yr .sub span{display:flex;align-items:center;gap:4px}
+.turn{margin-left:auto;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--panel);border:var(--bd);box-shadow:var(--sh)}
+.turn .tt{background:var(--hot);color:#fff;font-weight:900;font-size:13px;padding:3px 9px;border-radius:7px}
+.turn b{font-size:17px}
+.turn .who{color:var(--muted);font-weight:800;font-size:13px}
+.turn .tm{display:flex;align-items:center;gap:4px;font-weight:900;font-size:14px}
+.menu{border:var(--bd);border-radius:var(--rads);background:var(--menuBg);color:var(--menuInk);font:800 17px var(--font);height:46px;padding:0 18px;display:flex;align-items:center;gap:8px;box-shadow:var(--ash)}
+.emb{width:40px;height:40px;border-radius:50%;background:var(--pc);display:grid;place-items:center;color:#fff;flex:none;border:var(--embBd)}
+.prow{display:flex;gap:10px;align-items:center;padding:8px 10px;margin:0 8px 8px;border-radius:var(--rads);background:var(--row);border:var(--bds);position:relative}
+.prow.me{box-shadow:inset 0 0 0 3px var(--pc)}
+.pmid{flex:1;min-width:0}
+.pl1{display:flex;align-items:center;gap:5px}
+.pn{font-size:15px;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps{font-size:22px;color:var(--pc);line-height:1}
+.tg{font-size:10px;font-weight:900;padding:2px 5px;border-radius:5px;background:var(--gold);color:#3b2a00;line-height:1.1}
+.tg.sen{background:var(--ink);color:var(--panel)}
+.tg.hk{background:var(--tagHk);color:var(--tagHkInk)}
+.pl2{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:700;margin-top:1px}
+.bar{height:7px;border-radius:9px;background:var(--track);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pc);border-radius:9px}
+.prow.pop{animation:popglow 1.3s ease-in-out infinite}
+.prow.pop::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 3px var(--pc);pointer-events:none}
+@keyframes popglow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--pc) 70%,transparent)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--pc) 0%,transparent),0 0 0 3px color-mix(in srgb,var(--pc) 50%,transparent)}}
+.ltabs{display:flex;gap:4px;padding:8px 8px 0}
+.lt{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 2px;font-size:12px;font-weight:800;border-radius:var(--rads) var(--rads) 0 0;background:var(--tab);color:var(--muted);white-space:nowrap}
+.lt.on{background:var(--sea);color:var(--seaInk)}
+.lt .sw{display:flex;gap:1px}.lt .sw i{width:7px;height:9px;border-radius:2px}
+.lt.goal{flex:0 0 auto;padding:7px 10px;background:var(--gold);color:#3b2a00;border-radius:var(--rads);margin-bottom:4px}
+.mapbox{position:absolute;left:8px;right:8px;top:42px;bottom:8px;background:var(--sea);border-radius:0 0 var(--rads) var(--rads);overflow:hidden}
+.mapbox>svg{position:absolute;inset:0;width:100%;height:100%}
+.mtog{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.mtog span{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--panel);font-size:12px;font-weight:800;border:var(--bds)}
+.mtog span.on{background:var(--ink);color:var(--panel)}
+.legend{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;align-items:center;padding:5px 10px;border-radius:999px;background:var(--panel);border:var(--bds)}
+.legend i{width:12px;height:12px;border-radius:50%}
+.sec{margin:0 8px 8px;padding:8px 10px;background:var(--row);border-radius:var(--rads);border:var(--bds);position:relative}
+.sh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:900;color:var(--muted)}
+.sh .r{margin-left:auto}
+.hemi{height:96px;margin-top:2px}.hemi svg{width:100%;height:100%}
+.seatb{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:10px;padding:1px 12px;font-size:20px}
+.hchips{display:flex;justify-content:center;gap:6px;margin-top:10px;font-size:11px;font-weight:900}
+.hchips span{padding:2px 7px;border-radius:6px;background:var(--track)}
+.gauge{display:flex;align-items:center;gap:12px}
+.gauge svg{width:84px;height:46px}
+.gauge .v{font-size:28px}
+.seg{display:flex;gap:3px;margin-left:auto}
+.seg span{font-size:10px;font-weight:900;padding:3px 6px;border-radius:6px;background:var(--track);color:var(--muted)}
+.seg span.on{background:var(--deep);color:#fff}
+.brow{display:flex;gap:10px;align-items:center;margin-top:8px}
+.brow .don{width:84px;height:84px;flex:none;position:relative}
+.bl{flex:1;display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:800}
+.bl div{display:flex;align-items:center;gap:5px;padding:3px 5px;border-radius:6px}
+.bl div.me{background:var(--track)}
+.bl i{width:9px;height:9px;border-radius:2px;flex:none}
+.bl b{margin-left:auto;font-size:12px}
+.bfoot{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:900}
+.pips{display:flex;gap:2px;margin-left:auto;align-items:center}.pips i{width:9px;height:9px;border-radius:2px;background:var(--track)}.pips i.on{background:var(--ink)}
+.hh{display:flex;gap:16px;font-weight:900;font-size:15px;align-items:center;color:var(--handInk)}
+.hh span{display:flex;align-items:center;gap:5px}
+.hcards{display:flex;gap:12px;margin-top:10px;align-items:flex-end}
+.card{width:98px;height:136px;border-radius:12px;background:var(--rc);padding:5px 5px 0;position:relative;display:flex;flex-direction:column;flex:none;border:var(--cardBd);box-shadow:var(--cardSh)}
+.card .art{flex:1;border-radius:8px;overflow:hidden}
+.card .art svg{width:100%;height:100%;display:block}
+.card .cn{font-size:9.5px;font-weight:900;text-align:center;color:#fff;padding:5px 0;white-space:nowrap;overflow:hidden;letter-spacing:.2px}
+.card .cat{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--rc);display:grid;place-items:center;border:2.5px solid var(--rc)}
+.card .cat svg{width:14px;height:14px}
+.card .pr{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);background:var(--panel);color:var(--ink);border:var(--bds);border-radius:7px;padding:1px 7px;font-size:11px;font-weight:900;white-space:nowrap;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.pack{width:92px;height:136px;flex:none;position:relative}
+.pack svg{width:100%;height:100%}
+.act{border:var(--bd);border-radius:var(--rads);background:var(--ac);color:#fff;font:var(--fnw) 19px var(--fnum);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;box-shadow:var(--ash);padding:0}
+.act .l1{display:flex;align-items:center;gap:8px}
+.act svg.i{width:24px;height:24px}
+.act .bd{position:absolute;top:-8px;right:-8px;min-width:28px;height:28px;padding:0 7px;border-radius:999px;background:var(--panel);color:var(--ink);font:900 14px var(--font);display:flex;align-items:center;justify-content:center;gap:3px;border:var(--bds);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.act .bd svg{width:14px;height:14px}
+.act.off{background:var(--off);color:var(--offInk)}
+.kasa{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.kasa .k{font-size:34px;color:var(--money);line-height:1}
+.kasa .kl{display:flex;align-items:center;gap:5px;color:var(--muted);font-weight:900;font-size:12px}
+.prov{padding:10px;display:flex;flex-direction:column;gap:8px}
+.pnav{display:flex;gap:6px}
+.ib{width:34px;height:34px;border-radius:var(--rads);background:var(--tab);display:grid;place-items:center;color:var(--ink);border:var(--bds)}
+.ib.x{margin-left:auto;background:var(--deep);color:#fff}
+.ptitle{display:flex;align-items:center;gap:10px}
+.ptitle .sn{width:44px;height:44px;border-radius:50%;background:var(--pc);color:#fff;display:grid;place-items:center;font-size:19px;border:var(--embBd);flex:none}
+.ptitle b{font-size:21px;line-height:1}
+.ptitle small{display:flex;align-items:center;gap:4px;color:var(--muted);font-weight:800;font-size:12px}
+.orow{display:flex;align-items:center;gap:8px;padding:8px;border-radius:var(--rads);background:var(--row);border:var(--bds)}
+.lv{display:flex;gap:4px}.lv i{width:16px;height:16px;border-radius:5px;background:var(--track)}
+.mini{margin-left:auto;border:var(--bds);border-radius:var(--rads);background:var(--deep);color:#fff;font:900 13px var(--font);padding:5px 10px;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.mini small{font-size:11px;opacity:.85}
+.big{border:var(--bd);border-radius:var(--rads);height:50px;background:var(--go);color:#fff;font:var(--fnw) 19px var(--fnum);display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--ash)}
+.big.dis{background:var(--off);color:var(--offInk)}
+.big.sm{height:38px;font-size:14px;background:var(--tab);color:var(--ink);box-shadow:none;border:var(--bds)}
+.vote{display:flex;align-items:center;gap:14px;padding:12px 16px}
+.vleft{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.vlaw{display:flex;align-items:center;gap:12px}
+.vlaw .lic{width:56px;height:56px;border-radius:14px;background:var(--gold);display:grid;place-items:center;color:#3b2a00;position:relative;flex:none}
+.vlaw .lic svg.i{width:30px;height:30px}
+.vlaw b{font-size:20px;display:block;line-height:1.1}
+.vchg{display:flex;align-items:center;gap:6px;font-weight:900;font-size:13px;color:var(--muted);margin-top:4px}
+.vchg span{padding:1px 7px;border-radius:6px;background:var(--track);color:var(--ink)}
+.tally{width:100%}
+.tbar{display:flex;height:18px;border-radius:999px;overflow:hidden;background:var(--track);position:relative}
+.tbar .mj{position:absolute;left:50%;top:0;bottom:0;width:3px;background:var(--ink)}
+.tnum{display:flex;justify-content:space-between;font-weight:900;font-size:14px;margin-top:5px}
+.tnum span{display:flex;align-items:center;gap:3px}
+.vbtns{display:flex;gap:10px}
+.vb{width:86px;height:84px;border:var(--bd);border-radius:var(--rads);color:#fff;font:var(--fnw) 14px var(--fnum);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:var(--ash)}
+.vb svg.i{width:30px;height:30px;stroke-width:3}
+.vtime{width:58px;height:58px;position:relative;display:grid;place-items:center;font-weight:900;flex:none}
+.vtime svg{position:absolute;inset:0}
+.selh{margin:0 8px 8px;border-radius:var(--rads);background:var(--deep);color:#fff;padding:8px 10px;display:flex;align-items:center;gap:10px}
+.selh .sn{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--deep);display:grid;place-items:center;font-size:20px;flex:none}
+.selh b{font-size:19px;display:block;line-height:1.1}
+.selh small{font-size:11px;font-weight:800;opacity:.85;display:flex;gap:6px;align-items:center}
+.gr{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;margin-top:3px}
+.gr .gi{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:#fff;flex:none}
+.gr .gi svg{width:12px;height:12px}
+.gr .gb{flex:1;height:8px;border-radius:9px;background:var(--track);display:flex;overflow:hidden}
+.st{width:100%;border-collapse:collapse;font-size:11px;font-weight:800;margin-top:4px}
+.st td{padding:1px 2px}.st td:not(:first-child){text-align:right}
+.st .d{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.ev{display:flex;gap:8px;align-items:center;font-size:11px;font-weight:800;margin-top:5px}
+.ev .ei{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none}
+.scrim{inset:0;background:var(--scrim)}
+.win{background:var(--panel);border-radius:var(--rad);border:var(--bd);box-shadow:var(--winSh)}
+.wtitle{font-size:30px;line-height:1}
+.xbtn{width:46px;height:46px;border-radius:var(--rads);background:var(--hot);color:#fff;display:grid;place-items:center;border:var(--bd);box-shadow:var(--ash)}
+.xbtn svg.i{width:24px;height:24px;stroke-width:3}
+.slots{display:flex;gap:5px;align-items:center}
+.slots i{width:20px;height:26px;border-radius:5px;border:2.5px solid var(--track2)}
+.slots i.f{background:var(--gold);border-color:var(--gold)}
+.slots i.p{background:var(--deep);border-color:var(--deep)}
+.rr{display:flex;align-items:center;gap:16px;padding:10px 14px;border-radius:var(--rads);background:var(--row);border:var(--bds);height:118px}
+.rr .rl{width:120px;flex:none}
+.rr .rl b{display:block;font-size:17px;color:var(--rc)}
+.rr .rl .p{font-size:24px;line-height:1.1}
+.rr .card{width:72px;height:94px;padding:3px 3px 0;margin-bottom:10px}
+.rr .card .cn{font-size:7.5px;padding:3px 0}
+.rr .card .pr{bottom:-19px}
+.pk{display:flex;gap:14px;align-items:center;padding:10px 14px;border-radius:var(--rads);background:var(--row);border:var(--bds);height:118px}
+.pk .pack{width:66px;height:98px}
+.pk b{display:block;font-size:16px}
+.pk .p{font-size:24px;line-height:1.1}
+.pk .ch{display:flex;gap:6px;margin-top:4px;font-size:12px;font-weight:900;color:var(--muted)}
+.pk .ch span{display:flex;align-items:center;gap:3px;padding:2px 6px;border-radius:6px;background:var(--track)}
+.opt{flex:1;border-radius:var(--rads);background:var(--row);border:var(--bds);padding:12px;display:flex;flex-direction:column;gap:8px;position:relative}
+.opt.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+.opt.cur{box-shadow:inset 0 0 0 3px var(--gold)}
+.opt .nm{font-size:15px;font-weight:900}
+.opt .val{font-size:30px;line-height:1}
+.opt .fx2{display:flex;align-items:center;gap:6px;font-weight:900;font-size:13px;padding:5px 8px;border-radius:8px;align-self:flex-start}
+.opt .stt{margin-top:auto;font-size:11px;font-weight:900;color:var(--muted);display:flex;align-items:center;gap:4px}
+.sum{border-radius:var(--rads);background:var(--row);border:var(--bds);padding:14px;display:flex;flex-direction:column;gap:10px}
+.sum .s{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800}
+.sum .s b{margin-left:auto;display:flex}
+.back{border:var(--bds);border-radius:var(--rads);background:var(--tab);color:var(--ink);font:800 15px var(--font);height:40px;padding:0 14px;display:flex;align-items:center;gap:6px}
+.lawpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lp{display:flex;align-items:center;gap:10px;height:50px;padding:0 12px;border-radius:var(--rads);background:var(--gc);color:#fff;font-weight:900;font-size:16px;border:var(--bds)}
+.lp .gi{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.3);display:grid;place-items:center}
+.lp.on{box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--ink)}
+
+/* ================= A · ŞEKER ================= */
+.tA{--bg:#cfe9ff;--panel:#ffffff;--row:#f1f7ff;--ink:#1d2b4f;--muted:#6f7fa3;--track:#e2ebf8;--track2:#c9d6ea;--tab:#e8f0fb;--tabOn:#1d2b4f;--tabOnInk:#fff;
+ --rad:26px;--rads:14px;--sh:none;--bd:0;--bds:0;--embBd:3px solid #fff;--font:'Baloo 2',sans-serif;--fnum:'Baloo 2',sans-serif;--fnw:800;
+ --gold:#ffc53d;--hot:#ff5d5d;--deep:#1d2b4f;--sea:#9fd3ff;--seaInk:#1d2b4f;--menuBg:#1d2b4f;--menuInk:#fff;--ash:0 5px 0 rgba(29,43,79,.25);
+ --off:#d6deea;--offInk:#8a97b5;--money:#1fae64;--handInk:#1d2b4f;--go:#21b36b;--scrim:rgba(29,43,79,.55);--winSh:0 10px 0 rgba(29,43,79,.25);
+ --tagHk:#ffe7a6;--tagHkInk:#5a3d00;--cardBd:0;--cardSh:0 5px 0 rgba(29,43,79,.2)}
+.tA .parties{left:16px;top:72px;width:262px;height:446px}
+.tA .mapp{left:290px;top:72px;width:696px;height:446px}
+.tA .right{left:998px;top:72px;width:266px;height:446px}
+.tA .hand{left:20px;top:530px;width:520px;height:180px}
+.tA .acts{left:556px;top:536px;width:546px;height:166px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tA .kasa{left:1116px;top:536px;width:148px;height:166px;background:#fff;border-radius:26px}
+.tA .prov{left:306px;top:122px;width:256px}
+.tA .vote{left:556px;top:536px;width:708px;height:166px}
+.tA .act{border-radius:22px}
+
+/* ================= B · ÇIKARTMA ================= */
+.tB{--bg:#f3e8d0;--panel:#ffffff;--row:#fffaf0;--ink:#141414;--muted:#5e564a;--track:#eadfc8;--track2:#cbbd9f;--tab:#f3e8d0;--tabOn:#141414;--tabOnInk:#fff;
+ --rad:16px;--rads:10px;--sh:6px 6px 0 #141414;--bd:3px solid #141414;--bds:2.5px solid #141414;--embBd:2.5px solid #141414;--font:Archivo,sans-serif;--fnum:'Archivo Black',sans-serif;--fnw:400;
+ --gold:#ffd400;--hot:#ff4b3e;--deep:#141414;--sea:#7fd3f5;--seaInk:#141414;--menuBg:#141414;--menuInk:#fff;--ash:5px 5px 0 #141414;
+ --off:#e2d8c4;--offInk:#8a8070;--money:#141414;--handInk:#141414;--go:#19b46a;--scrim:rgba(243,232,208,.75);--winSh:10px 10px 0 #141414;
+ --tagHk:#fff;--tagHkInk:#141414;--cardBd:2.5px solid #141414;--cardSh:4px 4px 0 #141414}
+.tB .tg{border:2px solid #141414;padding:1px 4px}
+.tB .pn{font-size:14px}.tB .parties .emb{width:36px;height:36px}.tB .prow{gap:8px;padding:8px}
+.tB .emb,.tB .ptitle .sn{border-radius:12px}
+.tB .top{height:70px}
+.tB .yr .y{background:#ffd400;border:3px solid #141414;box-shadow:4px 4px 0 #141414;padding:4px 10px;border-radius:10px;transform:rotate(-2deg)}
+.tB .turn{border-radius:12px}
+.tB .turn .tt{border:2px solid #141414}
+.tB .parties{left:18px;top:80px;width:256px;height:436px}
+.tB .mapp{left:292px;top:80px;width:690px;height:436px}
+.tB .right{left:1000px;top:80px;width:262px;height:436px}
+.tB .hand{left:18px;top:534px;width:520px;height:180px}
+.tB .acts{left:552px;top:542px;width:560px;height:156px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tB .act{font-size:15px;gap:6px}
+.tB .act .l1{flex-direction:column;gap:6px}
+.tB .act svg.i{width:34px;height:34px;stroke-width:2.6}
+.tB .kasa{left:1128px;top:542px;width:134px;height:156px;background:#ffd400;border:3px solid #141414;box-shadow:6px 6px 0 #141414;border-radius:16px;transform:rotate(2deg)}
+.tB .kasa .k{font-size:27px}
+.tB .kasa .kl{color:#141414}
+.tB .prov{left:308px;top:128px;width:256px}
+.tB .vote{left:552px;top:542px;width:710px;height:156px}
+.tB .seatb{border:2.5px solid #141414}
+.tB .vb{font-size:11px}
+.tB .mapbox{border:2.5px solid #141414;border-radius:0 0 10px 10px}
+.tB .card .cn{color:#141414;background:#fff;border-top:2.5px solid #141414;margin:0 -5px;border-radius:0 0 9px 9px}
+.tB .rr .card .cn{margin:0 -3px}
+.tB .wtitle{background:#ffd400;border:3px solid #141414;box-shadow:4px 4px 0 #141414;padding:6px 14px;border-radius:10px;transform:rotate(-2deg);display:inline-block}
+.tB .prow.pop{animation:none;box-shadow:5px 5px 0 var(--pc)}
+.tB .prow.me{box-shadow:inset 0 0 0 3px var(--pc),4px 4px 0 #141414}
+
+/* ================= C · GECE ================= */
+.tC{--bg:#10142e;--panel:#1b2148;--row:#232a57;--ink:#e8ecff;--muted:#8d96c9;--track:#2d3567;--track2:#3a4380;--tab:#232a57;--tabOn:#e8ecff;--tabOnInk:#10142e;
+ --rad:22px;--rads:12px;--sh:none;--bd:0;--bds:0;--embBd:0;--font:Rubik,sans-serif;--fnum:Rubik,sans-serif;--fnw:800;
+ --gold:#ffc23d;--hot:#ff5a6e;--deep:#4da3ff;--sea:#141a3d;--seaInk:#e8ecff;--menuBg:#232a57;--menuInk:#e8ecff;--ash:none;
+ --off:#2d3567;--offInk:#5a6399;--money:#3ee08f;--handInk:#e8ecff;--go:#3ee08f;--scrim:rgba(8,10,26,.7);--winSh:0 20px 60px rgba(0,0,0,.5);
+ --tagHk:#2d3567;--tagHkInk:#ffc23d;--cardBd:0;--cardSh:none}
+.tC .emb,.tC .ptitle .sn{color:#10142e}
+.tC .parties{left:18px;top:70px;width:262px;height:446px}
+.tC .mapp{left:292px;top:70px;width:696px;height:446px}
+.tC .right{left:1000px;top:70px;width:262px;height:446px}
+.tC .dock{left:18px;top:530px;width:1244px;height:176px;background:#1b2148;border-radius:30px}
+.tC .hand{left:40px;top:540px;width:520px;height:160px}
+.tC .acts{left:580px;top:552px;width:470px;height:136px;display:flex;gap:12px;align-items:center}
+.tC .act{width:96px;height:120px;flex:none;color:var(--ac);background:#232a57;font-size:12px}
+.tC .act .l1{flex-direction:column;gap:8px}
+.tC .act svg.i{width:34px;height:34px}
+.tC .act.end{width:130px;height:130px;border-radius:50%;background:#3ee08f;color:#10142e;font-size:14px;margin-left:auto}
+.tC .act.off{color:#5a6399}
+.tC .kasa{left:1068px;top:552px;width:176px;height:136px;background:#232a57;border-radius:20px}
+.tC .prov{left:308px;top:118px;width:256px;background:#232a57}
+.tC .prov .orow{background:#1b2148}
+.tC .vote{left:580px;top:540px;width:664px;height:160px;background:transparent}
+.tC .tg.sen{background:#e8ecff;color:#10142e}
+.tC .selh{background:#2d3567}
+.tC .selh .sn{background:#e8ecff}
+.tC .mtog span.on{background:#e8ecff;color:#10142e}
+.tC .card .cn{color:#10142e}
+
+/* ================= D · SADE HARİTA ================= */
+.tD{--bg:#faf8f3;--panel:#ffffff;--row:#f7f4ee;--ink:#2a2a35;--muted:#8a8597;--track:#eee9df;--track2:#d9d2c3;--tab:#f3efe7;--tabOn:#2a2a35;--tabOnInk:#fff;
+ --rad:24px;--rads:14px;--sh:0 2px 0 #e6e1d6,0 8px 24px rgba(42,42,53,.08);--bd:0;--bds:0;--embBd:0;--font:Nunito,sans-serif;--fnum:Nunito,sans-serif;--fnw:900;
+ --gold:#f4b860;--hot:#f2797a;--deep:#2a2a35;--sea:#eef3f6;--seaInk:#2a2a35;--menuBg:#fff;--menuInk:#2a2a35;--ash:0 2px 0 rgba(42,42,53,.15);
+ --off:#ece7de;--offInk:#aaa4b3;--money:#3da877;--handInk:#2a2a35;--go:#2a2a35;--scrim:rgba(42,42,53,.35);--winSh:0 20px 60px rgba(42,42,53,.2);
+ --tagHk:#f3efe7;--tagHkInk:#2a2a35;--cardBd:0;--cardSh:0 6px 16px rgba(42,42,53,.15)}
+.tD .mapp{left:0;top:0;width:1280px;height:720px;background:var(--sea);border-radius:0;box-shadow:none}
+.tD .mapp .mapbox{left:250px;right:250px;top:96px;bottom:130px;border-radius:0;background:transparent;overflow:visible}
+.tD .mapp .ltabs{position:absolute;left:50%;transform:translateX(-50%);top:66px;width:650px;padding:4px;background:#fff;border-radius:999px;box-shadow:var(--sh)}
+.tD .lt{border-radius:999px;padding:6px 2px}
+.tD .lt.on{background:#2a2a35;color:#fff}
+.tD .lt.goal{margin:0}
+.tD .mtog{right:-232px;top:-30px}
+.tD .legend{left:-234px;top:-30px;bottom:auto}
+.tD .yr{background:#fff;border-radius:999px;padding:6px 16px;box-shadow:var(--sh)}
+.tD .parties{left:12px;top:120px;width:244px;height:auto;padding-bottom:2px}
+.tD .parties .prow{padding:7px 9px;margin:0 6px 6px}.tD .pn{font-size:14px}.tD .parties .emb{width:36px;height:36px}
+.tD .hchips{gap:3px;font-size:10px}.tD .hchips span{padding:2px 4px}.tD .seg span{padding:3px 4px;font-size:9px}
+.tD .right{left:1032px;top:120px;width:232px;height:446px}
+.tD .hand{left:20px;top:558px;width:470px;height:150px}
+.tD .hand .hh{background:#fff;border-radius:999px;padding:4px 12px;display:inline-flex;box-shadow:var(--sh)}
+.tD .hcards{margin-top:8px}
+.tD .card{width:86px;height:118px}
+.tD .pack{width:80px;height:118px}
+.tD .acts{left:750px;top:598px;width:366px;height:106px;display:flex;gap:10px;align-items:flex-end}
+.tD .act{width:72px;height:72px;border-radius:50%;font-size:0}
+.tD .act .l1 b{display:none}
+.tD .act svg.i{width:30px;height:30px}
+.tD .act.end{width:104px;height:104px;background:#2a2a35;margin-left:auto}
+.tD .act.end svg.i{width:44px;height:44px}
+.tD .kasa{left:1130px;top:600px;width:134px;height:104px;background:#fff;border-radius:24px;box-shadow:var(--sh)}
+.tD .kasa .k{font-size:26px}
+.tD .prov{left:262px;top:150px;width:244px}
+.tD .vote{left:500px;top:580px;width:764px;height:128px;padding:10px 14px}
+.tD .vote .vb{height:72px;width:84px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></symbol>
+<symbol id="i-parl" viewBox="0 0 24 24"><path d="M3 21h18M5 21V11M9.7 21V11M14.3 21V11M19 21V11M2.5 9 12 3.5 21.5 9z"/></symbol>
+<symbol id="i-aid" viewBox="0 0 24 24"><path d="M12 20s-8-4.5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.5 12 20 12 20z"/><path d="M12 10v5M9.5 12.5h5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 8h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 8l12-4 1.5 4"/><path d="M16 14h2"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-mega" viewBox="0 0 24 24"><path d="M3 10v4h3l8 5V5L6 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/></symbol>
+<symbol id="i-org" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H3z"/><path d="M10 20v-5h4v5"/></symbol>
+<symbol id="i-invest" viewBox="0 0 24 24"><path d="M3 20h18M5 16l4.5-4.5 3 3L19 8"/><path d="M15 8h4v4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-dash" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+<symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 3c.5 3.5 6 5.5 6 11a6 6 0 0 1-12 0c0-3 1.7-4.6 3-6.5.6 1.6 1.5 2.5 2.6 2.8C11.2 7.6 11 5 12 3z"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 14H11l-1 8 8.5-12H12z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10M3 20h18"/></symbol>
+<symbol id="i-ballot" viewBox="0 0 24 24"><path d="M4 12h16v8H4zM8 12V4h8v8M10.5 8l1.3 1.3L14 7"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.5 12 20 12 20z"/></symbol>
+<symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.5 7.8 8 9 4.5-1.2 8-4.5 8-9V6z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h12l-2.5 4.5L17 13H5"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-chevL" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-chevR" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5v.5M15 9.5v.5"/></symbol>
+<symbol id="i-meh" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 15h7M9 9.5v.5M15 9.5v.5"/></symbol>
+<symbol id="i-frown" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 16.5a4 4 0 0 1 7 0M9 9.5v.5M15 9.5v.5"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.2" fill="currentColor"/><circle cx="17" cy="7" r="2.2" fill="currentColor"/><circle cx="7" cy="17" r="2.2" fill="currentColor"/><circle cx="17" cy="17" r="2.2" fill="currentColor"/></symbol>
+<symbol id="i-tri" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/></symbol>
+<symbol id="i-news" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></symbol>
+<symbol id="i-pack" viewBox="0 0 24 24"><path d="M6 3l2 1.5L10 3l2 1.5L14 3l2 1.5L18 3v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 11h6M9 14h6"/></symbol>
+<symbol id="i-tool" viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 1-2-2z"/></symbol>
+<symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></symbol>
+<symbol id="i-pray" viewBox="0 0 24 24"><path d="M12 3v18M7 8h10"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+<symbol id="e-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8L7 8.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z"/></symbol>
+<symbol id="e-diamond" viewBox="0 0 24 24"><path d="M12 2l9 10-9 10-9-10z"/></symbol>
+<symbol id="e-tri" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/></symbol>
+<symbol id="e-star" viewBox="0 0 24 24"><path d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8l-6.3 3.6 1.5-7.1L1.8 9.4 9 8.6z"/></symbol>
+<symbol id="e-leaf" viewBox="0 0 24 24"><path d="M20 3C9 3 4 8 4 15c0 2 .6 3.7 1.4 5L4 21.5 5.5 23l1.6-1.6C8.4 22.2 10 22.6 12 22.6 18 22.6 21 16 20 3zM8 19c2-5 5-8 9-10-3 3-6 6-9 10z"/></symbol>
+</defs>
+</svg>
+
+<div class="page">
+<header>
+<h1>PGM: Republic · 2D Arayüz Konseptleri</h1>
+<p>Oyunun gerçek ana ekranı, dört ayrı düz (2D) tarzda. Her konseptte aynı öğeler var: üst şerit (yıl, baraj, sonraki seçim, sıra, Menü), parti tablosu (VEKİL / PUAN), katman sekmeli harita, il paneli, HÜKÜMET / LOG / SEÇİLİ paneli, el kartları ve paket, dört hamle, parti kasası. Açıklama cümleleri ikon, sayı ve renge çevrildi. Her konseptin üstündeki düğmelerle ekranlar arasında geçilir.</p>
+<nav class="top"><a href="#A">A · Şeker</a><a href="#B">B · Çıkartma</a><a href="#C">C · Gece</a><a href="#D">D · Sade Harita</a></nav>
+</header>
+
+<section class="concept" id="A"><h2>A · Şeker</h2>
+<p class="lead">Gök mavisi zemin, beyaz yuvarlak paneller, altı düz gölgeli tombul düğmeler. Yerleşim bugünkü oyunla aynı; ahşap masa ve kabartmalar yerine düz renk.</p>
+<div class="scr" data-t="A"></div><div class="stage"><div class="frame tA" id="fA"></div></div></section>
+
+<section class="concept" id="B"><h2>B · Çıkartma</h2>
+<p class="lead">Krem kağıt zemin, kalın siyah kontur, kaymış sert gölge. Her panel masaya yapıştırılmış bir çıkartma. Büyük siyah rakamlar, bağıran renkler; hamleler dört kare çıkartma.</p>
+<div class="scr" data-t="B"></div><div class="stage"><div class="frame tB" id="fB"></div></div></section>
+
+<section class="concept" id="C"><h2>C · Gece</h2>
+<p class="lead">Lacivert zemin, parlak düz renkler. Harita koyu, iller parti renginde yarı saydam, vekil noktaları parti renginde. Kartlar, hamleler ve kasa altta tek bir kumanda dokunda; TURU BİTİR büyük yuvarlak.</p>
+<div class="scr" data-t="C"></div><div class="stage"><div class="frame tC" id="fC"></div></div></section>
+
+<section class="concept" id="D"><h2>D · Sade Harita</h2>
+<p class="lead">Harita bütün ekranı kaplar; paneller üstünde yüzen beyaz kartlar. Katman sekmeleri haritanın üstünde tek hap. Hamleler yuvarlak ikon düğmeler, el sol altta.</p>
+<div class="scr" data-t="D"></div><div class="stage"><div class="frame tD" id="fD"></div></div></section>
+</div>
+
+<script>
+const PAL={A:['#ff5d5d','#4c8dff','#ffaa22','#a46bff','#2fc27a'],B:['#ff4b3e','#2f6bff','#ffb800','#8b4dff','#19b46a'],C:['#ff5a6e','#4da3ff','#ffc23d','#b37cff','#3ee08f'],D:['#f2797a','#6f9cf0','#f4b860','#a98af0','#6cc99a']};
+const RAR={A:{y:'#2fc27a',n:'#4c8dff',d:'#a46bff',e:'#ff8a2a'},B:{y:'#19b46a',n:'#2f6bff',d:'#8b4dff',e:'#ff7a1a'},C:{y:'#3ee08f',n:'#4da3ff',d:'#b37cff',e:'#ff9a52'},D:{y:'#6cc99a',n:'#6f9cf0',d:'#a98af0',e:'#f4a060'}};
+const P=[{n:'Yeni Yol',w:'Sen',s:128,v:'24,5',e:'e-sun',t:[['BB',''],['SEN','sen']],me:1},{n:'Halkçı Cephe',w:'Bot Ayşe',s:110,v:'22,1',e:'e-diamond',t:[['HÜK','hk']]},{n:'Millet',w:'Bot Mehmet',s:96,v:'19,8',e:'e-tri',t:[['HÜK','hk']]},{n:'Özgürlük',w:'Bot Deniz',s:92,v:'18,4',e:'e-star',t:[],pop:1},{n:'Yeşiller',w:'Bot Can',s:74,v:'15,2',e:'e-leaf',t:[]}];
+const ic=(n,st='')=>`<svg class="i" style="${st}"><use href="#i-${n}"/></svg>`;
+const em=(n,st='')=>`<svg class="e" style="${st}"><use href="#${n}"/></svg>`;
+
+/* harita: ülke çokgeni + Voronoi illeri */
+const LAND=[[60,210],[110,160],[190,168],[250,118],[330,128],[392,86],[470,100],[548,62],[632,88],[712,70],[792,102],[866,92],[936,140],[958,212],[928,262],[950,322],[900,372],[822,382],[762,424],[682,402],[602,434],[522,412],[442,444],[362,404],[284,414],[222,374],[152,364],[110,304],[68,272]];
+const ISLE=[[30,52],[96,34],[146,62],[124,108],[58,106]];
+function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+const hsh=(a,b)=>Math.abs(Math.sin(a*12.9898+b*78.233)*43758.5453)%1;
+const SEEDS=[];
+for(let r=0,y=110;y<430;y+=74,r++)for(let x=80+(r%2)*44;x<950;x+=88){const p=[x+(hsh(x,y)-.5)*40,y+(hsh(y,x)-.5)*34];if(inPoly(p,LAND))SEEDS.push(p)}
+function clip(poly,a,b){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],d=[b[0]-a[0],b[1]-a[1]];const f=p=>(p[0]-m[0])*d[0]+(p[1]-m[1])*d[1];const out=[];
+  for(let i=0;i<poly.length;i++){const P1=poly[i],P2=poly[(i+1)%poly.length],f1=f(P1),f2=f(P2);if(f1<=0)out.push(P1);if((f1<=0)!==(f2<=0)){const t=f1/(f1-f2);out.push([P1[0]+(P2[0]-P1[0])*t,P1[1]+(P2[1]-P1[1])*t])}}return out}
+const REG=[[120,230,1],[300,150,1],[330,330,0],[470,140,2],[540,310,0],[650,210,3],[770,130,4],[830,300,0],[700,380,2],[420,400,4],[220,330,0],[890,200,3],[610,100,0],[380,240,0]];
+const partyAt=p=>{let b=0,bd=1e9;REG.forEach(s=>{const d=(s[0]-p[0])**2+(s[1]-p[1])**2;if(d<bd){bd=d;b=s[2]}});return b};
+let selIdx=0,selD=1e9;SEEDS.forEach((s,i)=>{const d=(s[0]-470)**2+(s[1]-250)**2;if(d<selD){selD=d;selIdx=i}});
+const PROV=SEEDS.map((s,i)=>{let poly=LAND;SEEDS.forEach((o,j)=>{if(j!==i)poly=clip(poly,s,o)});
+  let A=0,cx=0,cy=0;for(let k=0;k<poly.length;k++){const p=poly[k],q=poly[(k+1)%poly.length],c=p[0]*q[1]-q[0]*p[1];A+=c;cx+=(p[0]+q[0])*c;cy+=(p[1]+q[1])*c}A/=2;
+  return {poly,cx:cx/(6*A),cy:cy/(6*A),p:i===selIdx?0:partyAt(s),seats:i===selIdx?20:3+Math.floor(hsh(i,7)*10)}});
+PROV.push({poly:ISLE,cx:88,cy:72,p:1,seats:6});
+const INV=[[3,'100 M'],[Math.floor(PROV.length*.55),'50 M'],[PROV.length-1,'100 M']];
+function mapSVG(t){const pal=PAL[t];
+  const st={A:{op:1,stroke:'#fff',sw:2.5,dot:'#fff',ds:'',cw:0,sel:'#1d2b4f'},B:{op:1,stroke:'#141414',sw:2,dot:'#fff',ds:'#141414',cw:3,sel:'#141414'},C:{op:.38,stroke:'#10142e',sw:2,dot:'',ds:'',cw:2,sel:'#e8ecff'},D:{op:.85,stroke:'#fff',sw:3,dot:'#fff',ds:'',cw:0,sel:'#2a2a35'}}[t];
+  const pts=p=>p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
+  let g='';
+  if(t==='B')g+=`<polygon points="${pts(LAND)}" transform="translate(6 6)" fill="#141414"/><polygon points="${pts(ISLE)}" transform="translate(6 6)" fill="#141414"/>`;
+  if(t==='A')g+=`<polygon points="${pts(LAND)}" transform="translate(0 7)" fill="#6fa9da"/><polygon points="${pts(ISLE)}" transform="translate(0 7)" fill="#6fa9da"/>`;
+  if(t==='D')g+=`<polygon points="${pts(LAND)}" transform="translate(0 8)" fill="#dfe6ea"/><polygon points="${pts(ISLE)}" transform="translate(0 8)" fill="#dfe6ea"/>`;
+  PROV.forEach(v=>{g+=`<polygon points="${pts(v.poly)}" fill="${pal[v.p]}" fill-opacity="${st.op}" stroke="${st.stroke}" stroke-width="${st.sw}" stroke-linejoin="round"/>`});
+  if(st.cw)g+=`<polygon points="${pts(LAND)}" fill="none" stroke="${t==='C'?'#3a4380':'#141414'}" stroke-width="${st.cw}" stroke-linejoin="round"/><polygon points="${pts(ISLE)}" fill="none" stroke="${t==='C'?'#3a4380':'#141414'}" stroke-width="${st.cw}"/>`;
+  PROV.forEach(v=>{const n=v.seats,cols=Math.ceil(Math.sqrt(n*1.5)),rows=Math.ceil(n/cols),sp=9.5,r=3.4;
+    for(let k=0;k<n;k++){const cx=v.cx+((k%cols)-(cols-1)/2)*sp,cy=v.cy+(Math.floor(k/cols)-(rows-1)/2)*sp;g+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${st.dot||pal[v.p]}" ${st.ds?`stroke="${st.ds}" stroke-width="1"`:''}/>`}});
+  g+=`<polygon points="${pts(PROV[selIdx].poly)}" fill="none" stroke="${st.sel}" stroke-width="5" stroke-linejoin="round"/>`;
+  INV.forEach(([i,l])=>{const v=PROV[i];const x=v.cx+22,y=v.cy-20;g+=`<circle cx="${x}" cy="${y}" r="13" fill="#ffd23d" stroke="${t==='B'?'#141414':'#fff'}" stroke-width="3"/><use href="#i-coin" x="${x-8}" y="${y-8}" width="16" height="16" fill="none" stroke="#5a3d00" stroke-width="2.4"/><rect x="${x-19}" y="${y+14}" width="38" height="14" rx="7" fill="#fff" stroke="${t==='B'?'#141414':'none'}" stroke-width="2"/><text x="${x}" y="${y+24.5}" text-anchor="middle" font-size="9.5" font-weight="900" font-family="Nunito" fill="#1d1d1d">${l}</text>`});
+  return `<svg viewBox="20 20 950 440" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`}
+
+function hemi(pal,o={}){const n=o.n||120,rows=o.rows||6,r0=.42,R=[];for(let i=0;i<rows;i++)R.push(r0+(1-r0)*i/(rows-1));
+  const sum=R.reduce((a,b)=>a+b,0);const cnt=R.map(r=>Math.round(n*r/sum));cnt[rows-1]+=n-cnt.reduce((a,b)=>a+b,0);
+  const pts=[];R.forEach((r,i)=>{for(let k=0;k<cnt[i];k++){const th=Math.PI*(1-k/(cnt[i]-1));pts.push({x:r*Math.cos(th),y:-r*Math.sin(th),th})}});pts.sort((a,b)=>b.th-a.th);
+  let acc=0;const bounds=P.map((p,i)=>{acc+=p.s;return{i,b:acc/500*n}});let g='';
+  pts.forEach((p,k)=>{const bi=bounds.find(b=>k<b.b)||bounds[4];g+=`<circle cx="${p.x.toFixed(3)}" cy="${p.y.toFixed(3)}" r=".038" fill="${pal[bi.i]}" ${o.stroke?`stroke="${o.stroke}" stroke-width=".012"`:''}/>`});
+  return `<svg viewBox="-1.05 -1.05 2.1 1.1" aria-hidden="true">${g}</svg>`}
+function donut(vals,cols,track,ink,center){const size=84,w=13,r=(size-w)/2-1,C=2*Math.PI*r,tot=vals.reduce((a,b)=>a+b);let off=0,s=`<circle cx="42" cy="42" r="${r}" fill="none" stroke="${track}" stroke-width="${w}"/>`;
+  vals.forEach((v,i)=>{const L=v/tot*C;s+=`<circle cx="42" cy="42" r="${r}" fill="none" stroke="${cols[i]}" stroke-width="${w}" stroke-dasharray="${Math.max(0,L-2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 42 42)"/>`;off+=L});
+  return `<svg viewBox="0 0 84 84" style="width:100%;height:100%" aria-hidden="true">${s}<text x="42" y="45" text-anchor="middle" font-weight="900" font-size="20" fill="${ink}">${center}</text><text x="42" y="57" text-anchor="middle" font-weight="900" font-size="8" fill="${ink}" opacity=".6">HAZİNE</text></svg>`}
+
+/* düz kart resimleri */
+function art(k,bg){const W='#ffffff',D='rgba(0,0,0,.22)';
+  const a={
+   karalama:`<rect x="18" y="16" width="64" height="74" rx="4" fill="${W}"/><rect x="26" y="24" width="30" height="24" fill="#c9d3e6"/><circle cx="41" cy="33" r="6" fill="#7a8aa8"/><path d="M30 48c3-7 19-7 22 0z" fill="#7a8aa8"/><rect x="60" y="26" width="16" height="4" fill="#c9d3e6"/><rect x="60" y="34" width="16" height="4" fill="#c9d3e6"/><rect x="26" y="56" width="50" height="4" fill="#c9d3e6"/><rect x="26" y="64" width="50" height="4" fill="#c9d3e6"/><rect x="26" y="72" width="34" height="4" fill="#c9d3e6"/><circle cx="58" cy="46" r="13" fill="#ff3b5c"/><circle cx="70" cy="38" r="5" fill="#ff3b5c"/><circle cx="48" cy="60" r="4" fill="#ff3b5c"/>`,
+   kaset:`<rect x="14" y="30" width="72" height="46" rx="6" fill="#2a2a35"/><rect x="22" y="36" width="56" height="18" rx="3" fill="#ffd23d"/><circle cx="36" cy="64" r="7" fill="${W}"/><circle cx="64" cy="64" r="7" fill="${W}"/><circle cx="36" cy="64" r="2.5" fill="#2a2a35"/><circle cx="64" cy="64" r="2.5" fill="#2a2a35"/><path d="M8 22l14 8M92 20l-14 9" stroke="${W}" stroke-width="4" stroke-linecap="round"/>`,
+   vekil:`<rect x="0" y="68" width="100" height="32" fill="${D}"/><circle cx="38" cy="38" r="10" fill="#2a2a35"/><path d="M22 80c2-18 30-18 32 0z" fill="#2a2a35"/><path d="M58 48h22M72 40l8 8-8 8" stroke="${W}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+   anket:`<rect x="16" y="18" width="68" height="66" rx="6" fill="${W}"/><rect x="26" y="52" width="10" height="24" fill="#ff5d5d"/><rect x="40" y="38" width="10" height="38" fill="#4c8dff"/><rect x="54" y="46" width="10" height="30" fill="#ffaa22"/><rect x="68" y="60" width="8" height="16" fill="#2fc27a"/><circle cx="66" cy="30" r="8" fill="#a46bff"/><path d="M66 30V22a8 8 0 0 1 8 8z" fill="#ffd23d"/>`,
+   populizm:`<circle cx="20" cy="86" r="12" fill="${D}"/><circle cx="44" cy="90" r="12" fill="${D}"/><circle cx="68" cy="88" r="12" fill="${D}"/><circle cx="90" cy="90" r="12" fill="${D}"/><path d="M28 38v18h10l26 14V24L38 38z" fill="${W}"/><path d="M72 36c6 4 6 14 0 18M80 30c10 7 10 23 0 30" stroke="${W}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+   bagis:`<rect x="22" y="44" width="56" height="40" rx="4" fill="${W}"/><rect x="38" y="44" width="24" height="5" fill="#2a2a35"/><circle cx="50" cy="28" r="13" fill="#ffd23d"/><path d="M50 21v14" stroke="#8a6d00" stroke-width="3.5" stroke-linecap="round"/>`,
+   ic:`<circle cx="50" cy="52" r="30" fill="${D}"/><path d="M54 16 30 56h18l-6 30 26-42H50z" fill="${W}"/>`,
+   teskilat:`<path d="M18 50 50 26l32 24v34H18z" fill="${W}"/><rect x="42" y="62" width="16" height="22" fill="${bg}"/><rect x="24" y="56" width="12" height="10" fill="${bg}"/><rect x="64" y="56" width="12" height="10" fill="${bg}"/><path d="M50 26V10l14 5-14 5" fill="#ff5d5d"/>`,
+   engel:`<path d="M20 70 50 30l30 40z" fill="${W}"/><circle cx="50" cy="56" r="26" fill="none" stroke="#ff3b5c" stroke-width="8"/><path d="M32 74 68 38" stroke="#ff3b5c" stroke-width="8"/>`};
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><rect width="100" height="100" fill="${bg}"/>${a[k]}</svg>`}
+const ARTBG={karalama:'#9fb0d6',kaset:'#ff8a5c',vekil:'#6dc8a8',anket:'#ffd98a',populizm:'#ff9a52',bagis:'#7fc7ff',ic:'#7d5cc6',teskilat:'#ffc14d',engel:'#ff9a9a'};
+function card(t,name,k,r,cat,price){return `<div class="card" style="--rc:${RAR[t][r]}"><div class="art">${art(k,ARTBG[k])}</div><div class="cn">${name}</div><span class="cat">${ic(cat)}</span>${price?`<span class="pr">${price}</span>`:''}</div>`}
+function pack(c1,c2,lbl){return `<div class="pack"><svg viewBox="0 0 92 136"><path d="M6 8l6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6 6-6 6 6v120l-6 6-6-6-6 6-6-6-6 6-6-6-6 6-6-6-6 6-6-6-6 6-6-6-6 6z" fill="${c1}"/><rect x="12" y="20" width="68" height="96" rx="8" fill="${c2}"/><rect x="26" y="44" width="22" height="32" rx="3" fill="#fff" transform="rotate(-12 37 60)"/><rect x="44" y="44" width="22" height="32" rx="3" fill="#fff" opacity=".85" transform="rotate(12 55 60)"/><path d="M28 92h36M34 100h24" stroke="#fff" stroke-width="5" stroke-linecap="round"/>${lbl?`<circle cx="74" cy="16" r="13" fill="#fff"/><text x="74" y="21" text-anchor="middle" font-weight="900" font-size="14" fill="${c2}" font-family="Nunito">${lbl}</text>`:''}</svg></div>`}
+
+/* bileşenler */
+function topbar(t){return `<div class="R top"><div class="yr"><span class="y num">2000</span><span class="half"><i class="on"></i><i></i></span><div class="sub"><span>${ic('shield')}%0</span><span>${ic('ballot')}2001 · 2</span></div></div>
+ <div class="turn"><span class="emb" style="--pc:${PAL[t][0]};width:38px;height:38px">${em('e-sun')}</span><span class="tt">SIRA SENDE</span><b>Yeni Yol</b><span class="who">Sen</span><span class="tm">${ic('clock')}1:30</span></div>
+ <button class="menu">${ic('menu')}Menü</button></div>`}
+function parties(t){return `<div class="R parties panel"><div class="tabs"><span class="tab on">VEKİL</span><span class="tab">PUAN</span></div>${P.map((p,i)=>`<div class="prow ${p.me?'me':''} ${p.pop?'pop':''}" style="--pc:${PAL[t][i]}"><span class="emb">${em(p.e)}</span><div class="pmid"><div class="pl1"><span class="pn">${p.n}</span>${p.t.map(x=>`<span class="tg ${x[1]}">${x[0]}</span>`).join('')}${p.pop?ic('fire',`color:${PAL[t][i]};width:16px;height:16px`):''}<span class="ps num">${p.s}</span></div><div class="pl2"><span>${p.w}</span><span>%${p.v}</span></div><div class="bar"><i style="width:${parseFloat(p.v.replace(',','.'))*3.3}%"></i></div></div></div>`).join('')}</div>`}
+const LAY=[['Parti','flag'],['Güç','bolt'],['Teşkilat','org'],['Emek',['#e0533c','#3a6fd8']],['Kuşak',['#f1a93b','#7a5cc6']],['İnanç',['#2fa66b','#d04e9a']],['Yönetim',['#1f9aa6','#c46b2a']]];
+function mapp(t){return `<div class="R mapp panel"><div class="ltabs">${LAY.map((l,i)=>`<span class="lt ${i===0?'on':''}">${typeof l[1]==='string'?ic(l[1],'width:14px;height:14px'):`<span class="sw"><i style="background:${l[1][0]}"></i><i style="background:${l[1][1]}"></i></span>`}${l[0]}</span>`).join('')}<span class="lt goal">${ic('target','width:14px;height:14px')}2</span></div>
+ <div class="mapbox">${MAPS[t]}<div class="mtog"><span class="on">${ic('dots','width:14px;height:14px')}Vekil</span><span>${ic('tri','width:14px;height:14px')}Teşkilat</span></div><div class="legend">${ic('flag','width:14px;height:14px')}${PAL[t].map(c=>`<i style="background:${c}"></i>`).join('')}</div></div></div>`}
+function right(t,mode){const pal=PAL[t];const ink={A:'#1d2b4f',B:'#141414',C:'#e8ecff',D:'#2a2a35'}[t];const track={A:'#e2ebf8',B:'#eadfc8',C:'#2d3567',D:'#eee9df'}[t];
+ const tabs=`<div class="tabs"><span class="tab ${mode==='gov'?'on':''}">HÜKÜMET</span><span class="tab">LOG</span><span class="tab ${mode==='sel'?'on':''}">SEÇİLİ</span></div>`;
+ if(mode==='sel'){const G=[['Emek','tool','#e0533c',[34,22,18,14,12]],['Kuşak','cap','#f1a93b',[20,30,16,20,14]],['İnanç','pray','#2fa66b',[28,14,30,12,16]],['Yönetim','pin','#1f9aa6',[24,26,18,16,16]]];
+  return `<div class="R right panel">${tabs}<div class="selh"><span class="sn num">20</span><div><b>Büyükkent</b><small>${ic('org','width:13px;height:13px')}0/3 · ${ic('people','width:13px;height:13px')}1,2 M</small></div></div>
+  <div class="sec"><div class="sh">${ic('people','width:14px;height:14px')}SEÇMEN</div>${G.map(g=>`<div class="gr"><span class="gi" style="background:${g[2]}">${ic(g[1])}</span><span style="width:52px">${g[0]}</span><span class="gb">${g[3].map((v,i)=>`<i style="width:${v}%;background:${pal[i]}"></i>`).join('')}</span></div>`).join('')}</div>
+  <div class="sec"><div class="sh">${ic('ballot','width:14px;height:14px')}SANDIK<span class="r" style="display:flex;gap:14px"><span>SON</span><span>ANKET</span></span></div><table class="st">${P.map((p,i)=>`<tr><td><span class="d" style="background:${pal[i]}"></span>${p.n}</td><td>%${[31,22,18,16,13][i]}</td><td>%${[34,20,19,14,13][i]}</td></tr>`).join('')}</table></div>
+  <div class="sec"><div class="sh">${ic('news','width:14px;height:14px')}OLAYLAR</div><div class="ev"><span class="ei" style="background:${pal[0]}">${ic('mega','width:14px;height:14px')}</span>Yeni Yol mitingi<b style="margin-left:auto;color:var(--money)">+3</b></div></div></div>`}
+ return `<div class="R right panel">${tabs}
+ <div class="sec" style="height:150px"><div class="sh">${ic('parl','width:14px;height:14px')}MECLİS</div><div class="hemi">${hemi(pal,{stroke:t==='B'?'#141414':''})}</div><span class="seatb num">500</span><div class="hchips"><span style="color:${pal[0]}">HÜK 334</span><span>ÇOĞ 251</span><span>MUH 166</span></div></div>
+ <div class="sec gauge"><svg viewBox="0 0 84 46" aria-hidden="true"><path d="M8 42a34 34 0 0 1 68 0" fill="none" stroke="${track}" stroke-width="11" stroke-linecap="round"/><path d="M8 42a34 34 0 0 1 34-34" fill="none" stroke="${t==='C'?'#ff7ab6':'#ff5d8f'}" stroke-width="11" stroke-linecap="round"/><path d="M42 42 42 12" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><circle cx="42" cy="42" r="5" fill="${ink}"/></svg><div><div class="sh">${ic('heart','width:14px;height:14px')}ONAY</div><div class="v num">%50</div></div></div>
+ <div class="sec"><div class="sh">${ic('coin','width:14px;height:14px')}BÜTÇE<span class="seg"><span>DÜŞÜK</span><span class="on">NORMAL</span><span>YÜKSEK</span></span></div>
+  <div class="brow"><div class="don">${donut([75,62.5,62.5],pal.slice(0,3),track,ink,'200')}</div><div class="bl"><div class="me"><i style="background:${pal[0]}"></i>%38<b>75 M</b></div><div><i style="background:${pal[1]}"></i>%31<b>62,5 M</b></div><div><i style="background:${pal[2]}"></i>%31<b>62,5 M</b></div></div></div>
+  <div class="bfoot"><span style="color:var(--money);display:flex;align-items:center;gap:3px">${ic('refresh','width:13px;height:13px')}+140 M</span><span class="pips">${ic('meh','width:15px;height:15px;margin-right:3px')}<i class="on"></i><i></i><i></i><i></i></span></div></div></div>`}
+function hand(t){return `<div class="R hand"><div class="hh"><span>${ic('cards')}3/7</span><span>${ic('pack')}1/3</span></div><div class="hcards">${card(t,'KARALAMA','karalama','n','mega')}${card(t,'KASET SKANDALI','kaset','e','bolt')}${card(t,'VEKİL ÇALMA','vekil','y','people')}${pack('#d9b77a','#b8894a','1')}</div></div>`}
+function acts(t){const c={A:{s:'#ffaa22',m:'#a46bff',e:'#21b36b'},B:{s:'#ffd400',m:'#8b4dff',e:'#19b46a'},C:{s:'#ffc23d',m:'#b37cff',e:'#3ee08f'},D:{s:'#f4b860',m:'#a98af0',e:'#2a2a35'}}[t];
+ return `<div class="R acts"><button class="act" style="--ac:${c.s};${t==='B'?'color:#141414':''}"><span class="l1">${ic('cards')}<b>KART PAZARI</b></span><span class="bd">6</span></button><button class="act" style="--ac:${c.m}"><span class="l1">${ic('parl')}<b>MECLİS</b></span><span class="bd">${ic('bank')}2</span></button><button class="act off" style="--ac:#999"><span class="l1">${ic('aid')}<b>YARDIM</b></span></button><button class="act end" style="--ac:${c.e}"><span class="l1">${ic('next')}<b>TURU BİTİR</b></span></button></div>`}
+function kasa(){return `<div class="R kasa"><span class="k num">184,8 M</span><span class="kl">${ic('wallet','width:14px;height:14px')}KASA</span></div>`}
+function prov(t){return `<div class="R prov panel" style="--pc:${PAL[t][0]}"><div class="pnav"><span class="ib">${ic('chevL')}</span><span class="ib">${ic('chevR')}</span><span class="ib x">${ic('x')}</span></div>
+ <div class="ptitle"><span class="sn num">20</span><div><b class="num">Büyükkent</b><small>${ic('dots','width:12px;height:12px')}vekil · ${ic('people','width:12px;height:12px')}1,2 M</small></div></div>
+ <div class="orow">${ic('org','width:22px;height:22px')}<span class="lv"><i></i><i></i><i></i></span><button class="mini">KUR<small>5 M</small></button></div>
+ <div class="big">${ic('invest','width:22px;height:22px')}YATIRIM</div>
+ <div class="big dis">${ic('mega','width:22px;height:22px')}MİTİNG${ic('lock','width:16px;height:16px')}</div>
+ <div class="big sm">${ic('info')}İL BİLGİSİ</div></div>`}
+function vote(t){const pal=PAL[t];const Y=t==='D'?'#6cc99a':'#21b36b',N=t==='D'?'#f2797a':'#ff5d5d',A={A:'#c7d0e3',B:'#cbbd9f',C:'#3a4380',D:'#d9d2c3'}[t];
+ return `<div class="R vote panel"><div class="vleft"><div class="vlaw"><span class="lic">${ic('coin')}<span class="emb" style="--pc:${pal[1]};position:absolute;right:-8px;bottom:-8px;width:26px;height:26px">${em('e-diamond','width:14px;height:14px')}</span></span><div><b class="num">VERGİ YASASI</b><div class="vchg"><span>NORMAL</span>${ic('next','width:14px;height:14px')}<span style="background:${Y};color:#fff">DÜŞÜK</span></div></div></div>
+ <div class="tally"><div class="tbar"><i style="width:47%;background:${Y}"></i><i style="width:18%;background:${A}"></i><i style="width:15%;background:${N}"></i><span class="mj"></span></div><div class="tnum"><span style="color:${Y}">${ic('check','width:13px;height:13px')}236</span><span style="opacity:.7">${ic('dash','width:13px;height:13px')}90</span><span style="color:${N}">${ic('x','width:13px;height:13px')}74</span><span style="opacity:.7">${ic('clock','width:13px;height:13px')}100</span></div></div></div>
+ <div class="vbtns"><button class="vb" style="background:${Y}">${ic('check')}EVET</button><button class="vb" style="background:${A};color:${t==='C'?'#e8ecff':'#1d2b4f'}">${ic('dash')}ÇEKİMSER</button><button class="vb" style="background:${N}">${ic('x')}HAYIR</button></div>
+ <div class="vtime"><svg viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="25" fill="none" stroke="var(--track)" stroke-width="6"/><circle cx="29" cy="29" r="25" fill="none" stroke="var(--ink)" stroke-width="6" stroke-dasharray="157" stroke-dashoffset="60" transform="rotate(-90 29 29)" stroke-linecap="round"/></svg>18</div></div>`}
+function shop(t){const R=RAR[t];
+ const rows=[['YAYGIN','y','5 M',[['ANKET','anket','chart','5 M'],['VEKİL ÇALMA','vekil','people','5 M']]],['NADİR','n','12,5 M',[['KARALAMA','karalama','mega','12,5 M'],['POPÜLİZM','populizm','fire','']]],['DESTANSI','d','30 M',[['İÇ KARIŞIKLIK','ic','bolt','30 M'],['BAĞIŞ','bagis','coin',''],['TEŞKİLAT','teskilat','org','']]],['EFSANEVİ','e','75 M',[['KASET','kaset','bolt','75 M'],['VEKİL ÇALMA','vekil','people','75 M'],['PARTİ ENGELİ','engel','x','']]]];
+ const packs=[['TEMEL','12,5 M','#d9b77a','#b8894a',1],['GÜÇLÜ','37,5 M','#6fa2ff','#2a5fc9',2],['MİSTİK','62,5 M','#b98cff','#6d3fd0',2]];
+ return `<div class="R scrim"></div><div class="R win" style="left:60px;top:40px;width:1160px;height:650px;padding:22px 26px">
+ <div class="fx" style="gap:20px"><span class="wtitle num">KART PAZARI</span><span class="fx" style="gap:8px;padding:8px 14px;border-radius:var(--rads);background:var(--row);font-weight:900">${ic('wallet')}<span class="num" style="font-size:22px;color:var(--money)">184,8 M</span></span>
+ <span class="slots">${ic('cards')}<i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><span style="width:10px"></span>${ic('pack')}<i class="p"></i><i></i><i></i></span><span class="xbtn" style="margin-left:auto">${ic('x')}</span></div>
+ <div style="display:grid;grid-template-columns:1fr 340px;gap:18px;margin-top:18px"><div style="display:flex;flex-direction:column;gap:12px">${rows.map(r=>`<div class="rr" style="--rc:${R[r[1]]}"><div class="rl"><b>${r[0]}</b><span class="p num">${r[2]}</span></div><div class="fx" style="gap:34px">${r[3].map(c=>card(t,c[0],c[1],r[1],c[2],c[3]?'AL · '+c[3]:ic('pack','width:11px;height:11px;vertical-align:-1px')+' PAKET')).join('')}</div></div>`).join('')}</div>
+ <div style="display:flex;flex-direction:column;gap:12px">${packs.map(p=>`<div class="pk">${pack(p[2],p[3],'')}<div><b>${p[0]}</b><span class="p num">${p[1]}</span><div class="ch"><span>${ic('cards','width:12px;height:12px')}${p[4]}</span><span>+%50</span><span>${ic('lock','width:12px;height:12px')}</span></div></div></div>`).join('')}
+ <div class="big" style="margin-top:auto">${ic('refresh')}YENİLE · 2 M</div></div></div></div>`}
+function law(t){const Y=t==='D'?'#3da877':'#21b36b',N=t==='D'?'#e0605f':'#ff4b4b';const GR=[['İşçi','tool','#d04a55'],['Öğrenci','cap','#d9a12a'],['İşveren','bank','#3b6fd0'],['Emekli','people','#7a5cc6'],['Muhafazakâr','pray','#2f9a64'],['Bölgeselci','pin','#1f9aa6'],['İlerici','next','#c4479a'],['Milliyetçi','flag','#d0662a']];
+ return `<div class="R scrim"></div><div class="R win" style="left:170px;top:52px;width:940px;height:616px;padding:22px 24px">
+ <div class="fx" style="gap:14px"><button class="back">${ic('chevL')}Meclis</button><span class="fx" style="gap:6px;margin-left:12px"><span class="tab on" style="flex:none;padding:6px 14px">VERGİ</span><span class="tab" style="flex:none;padding:6px 14px">GRUP</span><span class="tab" style="flex:none;padding:6px 14px">ANAYASA</span></span><span class="wtitle num" style="margin-left:auto">VERGİ YASASI</span></div>
+ <div style="display:grid;grid-template-columns:1fr 270px;gap:18px;margin-top:20px;height:500px">
+ <div style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:12px;height:190px">
+  <div class="opt sel"><span class="nm" style="color:${Y}">DÜŞÜK</span><span class="val num">+80 M</span><span class="fx2" style="background:color-mix(in srgb,${Y} 18%,transparent);color:${Y}">${ic('smile')}${ic('up','width:14px;height:14px')}</span><span class="stt">${ic('check','width:14px;height:14px')}SEÇİLDİ</span></div>
+  <div class="opt cur"><span class="nm" style="color:#c98a00">NORMAL</span><span class="val num">+140 M</span><span class="fx2" style="background:var(--track)">${ic('meh')}${ic('dash','width:14px;height:14px')}</span><span class="stt">${ic('clock','width:14px;height:14px')}YÜRÜRLÜKTE</span></div>
+  <div class="opt"><span class="nm" style="color:${N}">YÜKSEK</span><span class="val num">+200 M</span><span class="fx2" style="background:color-mix(in srgb,${N} 18%,transparent);color:${N}">${ic('frown')}${ic('down','width:14px;height:14px')}</span><span class="stt">SEÇ</span></div></div>
+  <div class="sh" style="font-size:13px">${ic('people','width:15px;height:15px')}GRUP YASASI</div>
+  <div class="lawpick">${GR.map((g,i)=>`<div class="lp ${i===2?'on':''}" style="--gc:${g[2]}"><span class="gi">${ic(g[1],'width:16px;height:16px')}</span>${g[0]}</div>`).join('')}</div></div>
+ <div class="sum"><div class="sh" style="font-size:14px">ÖZET</div>
+  <div class="s">${ic('clock')}Şimdi<b>Normal</b></div><div class="s">${ic('next')}Teklif<b style="color:${Y}">Düşük</b></div><div class="s">${ic('bank')}Hazine<b style="color:${N}">−60 M</b></div><div class="s">${ic('people')}Seçmen<b style="color:${Y}">${ic('smile')}</b></div><div class="s">${ic('wallet')}Bedel<b>0</b></div>
+  <div style="margin-top:auto;border-top:2px solid var(--track);padding-top:10px" class="s">${ic('parl')}Gereken<b>251</b></div>
+  <div class="big" style="background:${{A:'#a46bff',B:'#8b4dff',C:'#b37cff',D:'#2a2a35'}[t]}">${ic('parl')}MECLİSE SUN</div></div></div></div>`}
+
+const MAPS={};['A','B','C','D'].forEach(t=>MAPS[t]=mapSVG(t));
+const SCREENS=[['main','Ana ekran · il paneli'],['shop','Kart pazarı'],['law','Yasa ekranı'],['vote','Oylama · SEÇİLİ sekmesi']];
+function frame(t,s){let h=topbar(t);
+  if(t==='D')h=mapp(t)+h+parties(t);else h+=parties(t)+mapp(t);
+  if(t==='C')h+='<div class="R dock"></div>';
+  h+=right(t,s==='vote'?'sel':'gov')+hand(t);
+  h+=s==='vote'?vote(t):acts(t)+kasa();
+  if(s==='main')h+=prov(t);
+  if(s==='shop')h+=shop(t);
+  if(s==='law')h+=law(t);
+  return h}
+function show(t,s){document.getElementById('f'+t).innerHTML=frame(t,s);document.querySelectorAll(`.scr[data-t="${t}"] button`).forEach(b=>b.classList.toggle('on',b.dataset.s===s))}
+document.querySelectorAll('.scr').forEach(el=>{const t=el.dataset.t;el.innerHTML=SCREENS.map(s=>`<button data-s="${s[0]}">${s[1]}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>show(t,b.dataset.s));show(t,'main')});
+function fit(){document.querySelectorAll('.stage').forEach(st=>{st.firstElementChild.style.zoom=st.clientWidth/1280})}
+addEventListener('resize',fit);fit();
+const QS=new URLSearchParams(location.search),q=QS.get('s'),solo=QS.get('solo');if(q)['A','B','C','D'].forEach(t=>show(t,q));
+if(solo){const f=document.getElementById('f'+solo);f.style.zoom=1;document.querySelector('.page').style.display='none';document.body.appendChild(f);document.body.style.margin='0'}
+</script>
+</body>
+</html>

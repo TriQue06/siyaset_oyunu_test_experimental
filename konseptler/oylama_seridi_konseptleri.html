@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oylama Şeridi</title>
+<style>
+@font-face{font-family:"Siyaset Display";src:url("../siyaset-oyunu/assets/fonts/SiyasetDisplay-Regular.ttf")}
+@font-face{font-family:"Nunito";src:url("../siyaset-oyunu/assets/fonts/Nunito.ttf");font-weight:200 1000}
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--line:#e3d5b0;--lip:#c9b689;
+  --teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;
+  --ink:#2d2a26;--muted:#7a7166;--green:#2fa866;--red:#d93636;
+  --yes:#8fd17e;--yes2:#5f9f50;--abs:#efd889;--abs2:#bba553;--no:#ea7f72;--no2:#b4544a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed;min-height:100vh}
+.page{max-width:1240px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 44px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 16px/1.45 "Nunito";color:#d8efe2;margin:10px 0 26px;max-width:1000px}
+.lead b{color:#fff6e0}
+.concept{margin:0 0 56px}
+.chead{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.chead .num{font:400 22px/1 "Siyaset Display";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 32px/1 "Siyaset Display";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 15.5px/1.45 "Nunito";color:#d8efe2;max-width:1060px;margin-bottom:16px}
+.cdesc b{color:#fff6e0}
+
+/* oyundaki meclis paneli (oylama görünümü) */
+.panel{position:relative;width:100%;max-width:1060px;aspect-ratio:830/470;background:var(--card);border-radius:14px;
+  box-shadow:inset 0 0 0 3px var(--mus),0 0 0 8px var(--board),0 0 0 11px var(--line),0 12px 24px rgba(0,0,0,.35);overflow:hidden;container-type:inline-size}
+.prop{position:absolute;left:1.6%;top:14%;display:flex;align-items:center;gap:.8cqw;background:var(--board);border-radius:1cqw;padding:.8cqw 1.6cqw .8cqw .8cqw;box-shadow:inset 0 0 0 2px var(--line)}
+.prop .ic{width:3cqw;height:3cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7a7a,#d61f2a 60%,#9b1119)}
+.prop span{font:800 1.6cqw/1 "Nunito"}
+.prop small{display:block;font:900 1cqw/1 "Nunito";color:var(--muted);letter-spacing:.05em;margin-bottom:.3cqw}
+.hemi{position:absolute;top:11.5%;left:30%;width:40%}
+.hemi svg{width:100%;display:block}
+.bar{position:absolute;left:21.6%;width:56.8%;top:52.5%;height:3.6%;background:var(--board2);box-shadow:inset 0 0 0 2px #6b5a3a;border-radius:3px;overflow:hidden}
+.bar .y{position:absolute;left:0;top:0;bottom:0;background:var(--green)}
+.bar .n{position:absolute;right:0;top:0;bottom:0;background:var(--red)}
+.bar .t{position:absolute;top:0;bottom:0;width:3px;background:var(--mus2)}
+.btxt{position:absolute;left:0;right:0;top:57.5%;text-align:center;font:400 2.1cqw/1 "Siyaset Display";color:var(--mus2)}
+.btns{position:absolute;left:1.2%;right:1.2%;top:64%;height:17%;display:grid;grid-template-columns:repeat(3,1fr);gap:1.2%}
+.btns div{border-radius:1.2cqw;display:grid;place-items:center;font:400 3.2cqw/1 "Siyaset Display";color:#2d2a26}
+.btns .e{background:var(--yes);box-shadow:0 .7cqw 0 var(--yes2)}.btns .c{background:var(--abs);box-shadow:0 .7cqw 0 var(--abs2)}.btns .h{background:var(--no);box-shadow:0 .7cqw 0 var(--no2)}
+.foot{position:absolute;left:0;right:0;bottom:3%;text-align:center;font:600 1.55cqw/1.45 "Nunito";color:#5b544b}
+
+/* ===== ÜST ŞERİT (üç oylamada aynı) ===== */
+.band{position:absolute;left:1.2%;right:1.2%;top:2%;height:9.5%;display:flex;gap:.8cqw;align-items:stretch}
+.band .t{background:var(--teal);color:#fff;border-radius:1cqw;padding:0 1.4cqw;display:flex;flex-direction:column;justify-content:center;box-shadow:0 .4cqw 0 var(--teal2);flex:none}
+.band .t b{font:400 1.7cqw/1 "Siyaset Display";letter-spacing:.04em;white-space:nowrap}
+.band .t small{font:800 1cqw/1 "Nunito";opacity:.85;margin-top:.3cqw;white-space:nowrap}
+.band .c{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0 1.2cqw;background:var(--board);border-radius:1cqw;box-shadow:inset 0 0 0 2px var(--line)}
+.band .c.wide{flex:2.2}
+.band .c.xwide{flex:3}
+.band .v .law{font:400 1.55cqw/1.1 "Siyaset Display";color:var(--teal);white-space:normal}
+.band .k{font:900 1.05cqw/1 "Nunito";letter-spacing:.07em;color:var(--muted);text-transform:uppercase}
+.band .v{font:800 1.5cqw/1 "Nunito";margin-top:.35cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .v .nw{font:400 1.9cqw/1 "Siyaset Display";color:var(--teal)}
+.band .v.txt{font:800 1.4cqw/1.15 "Nunito";white-space:normal}
+.band .old{color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px}
+.band .arr{color:var(--mus2);font-weight:900}
+.gdot{display:inline-block;width:1.5cqw;height:1.5cqw;border-radius:50%;vertical-align:-.2cqw;margin-right:.4cqw;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line)}
+
+.notes{margin-top:10px;background:rgba(255,250,240,.96);border-radius:16px;padding:18px 22px;box-shadow:0 6px 0 var(--lip)}
+.notes h3{font:400 24px/1 "Siyaset Display";color:var(--teal);margin-bottom:8px}
+.notes li{font:700 15px/1.5 "Nunito";margin-left:18px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Oylama şeridi · anayasa, vergi, grup yasası</h1>
+  <p class="lead">E konsepti, etki bilgileri çıkarılmış hâliyle: panelin en üstünde boydan boya bir şerit, yalnız <b>neyin oylandığı</b>. Solda teal başlık
+  (oylamanın türü ve getiren parti), sağında her değişen kural kendi kutusunda: eski değer üstü çizili, ok, yeni değer büyük. Üç oylama türü birebir aynı şeridi kullanıyor;
+  yalnız kutuların sayısı ve içeriği değişiyor. Getiren partinin kartı şeridin altında, yarım dairenin solunda kalıyor; grup yasasındaki ayrı grup kartı kalkıyor (grup artık şeritte).</p>
+
+  <section class="concept"><div class="chead"><span class="num">1</span><h2>Anayasa değişikliği</h2></div>
+    <p class="cdesc">Yalnız değişen kurallar şeritte (değişmeyen kural kutusu hiç çıkmaz). Üç kural birden değişince üç kutu; yalnız baraj değişirse tek kutu ve kutu şeridi doldurur.</p>
+    <div class="panel" id="P1"></div></section>
+
+  <section class="concept"><div class="chead"><span class="num">2</span><h2>Vergi yasası</h2></div>
+    <p class="cdesc">Tek kutu: yürürlükteki vergi üstü çizili, önerilen vergi büyük. Bugünkü "Tur geliri" satırı etki bilgisi olduğu için çıkıyor.</p>
+    <div class="panel" id="P2"></div></section>
+
+  <section class="concept"><div class="chead"><span class="num">3</span><h2>Grup yasası</h2></div>
+    <p class="cdesc">Değişen bir değer olmadığı için ok yok: kutularda yasanın adı, hedef seçmen grubu (grup rengiyle) ve yasanın çözdüğü sorun. Bugün yarım dairenin solunda duran ayrı grup kartı kalkar.</p>
+    <div class="panel" id="P3"></div></section>
+
+  <section class="concept"><div class="chead"><span class="num">1b</span><h2>Anayasa · tek kural değişince</h2></div>
+    <p class="cdesc">Aynı şerit, yalnız seçim sıklığı değişen bir öneride.</p>
+    <div class="panel" id="P4"></div></section>
+
+  <div class="notes"><h3>Uygulamada</h3><ul>
+    <li>Şerit, oylama görünümünde meclis panelinin üstüne oturur; yarım daire biraz küçülüp aşağı iner, köşedeki kartlarla üst üste binme kalkar.</li>
+    <li>Alttaki uzun "... oylanıyor — ..." cümlesi kısalır: "EVET 149 / gereken 200 (2/3) · 0:29 kaldı". Kural bilgisi yalnız şeritte olur.</li>
+    <li>Gensoru, erken seçim ve hükümet oylamalarına dokunulmaz (onlarda değişen bir kural yok).</li>
+  </ul></div>
+</div>
+
+<script>
+const P=[
+  {c:"#e0262f",n:60},{c:"#ec5a9c",n:46},{c:"#555a60",n:54},{c:"#e8a41c",n:72},{c:"#8a52d6",n:43},{c:"#2fa866",n:17},{c:"#2f8ad6",n:8}];
+const VOTE=[1,1,0,0,1,-1,-1];
+const HP=(()=>{const rows=10,pts=[];const rad=[...Array(rows)].map((_,i)=>0.42+0.58*i/(rows-1));const tot=rad.reduce((a,b)=>a+b,0);
+  let left=300;rad.forEach((r,i)=>{const n=i===rows-1?left:Math.round(300*r/tot);left-=n;for(let k=0;k<n;k++){const a=Math.PI*(1-(k+.5)/n);pts.push({x:Math.cos(a)*r,y:Math.sin(a)*r,a})}});
+  return pts.sort((p,q)=>q.a-p.a)})();
+function hemi(){let s="",i=0;P.forEach((p,j)=>{for(let k=0;k<p.n;k++){const q=HP[i++];
+  s+=`<circle cx="${(q.x*100+105).toFixed(1)}" cy="${(106-q.y*100).toFixed(1)}" r="3.6" fill="${p.c}" opacity="${VOTE[j]?1:.45}"/>`}});
+  return `<div class="hemi"><svg viewBox="0 0 210 110">${s}<rect x="78" y="72" width="54" height="34" rx="6" fill="#1f6e70"/><text x="105" y="99" text-anchor="middle" font-family="Siyaset Display" font-size="26" fill="#fff">300</text></svg></div>`}
+function panel(band,{kind,need,yes,no}){const t=need===200?"(2/3 = 200)":"(salt çoğunluk)";
+  return `${band}<div class="prop"><span class="ic"></span><div><small>${kind}</small><span>Yeni Yol</span></div></div>${hemi()}
+  <div class="bar"><div class="y" style="width:${yes/3}%"></div><div class="n" style="width:${no/3}%"></div><div class="t" style="left:${need/3}%"></div></div>
+  <div class="btxt">EVET ${yes} · HAYIR ${no} &nbsp; kabul için ${need-yes} oy daha ${t}</div>
+  <div class="btns"><div class="e">EVET</div><div class="c">ÇEKİMSER</div><div class="h">HAYIR</div></div>
+  <div class="foot">EVET ${yes} / gereken ${need} ${t.replace(/[()]/g,"").replace(/ = \d+/,"")} · 0:29 kaldı</div>`}
+const head=(t)=>`<div class="t"><b>${t}</b><small>Yeni Yol getirdi</small></div>`;
+const chg=(k,o,n)=>`<div class="c"><span class="k">${k}</span><span class="v"><span class="old">${o}</span> <span class="arr">→</span> <span class="nw">${n}</span></span></div>`;
+
+document.getElementById("P1").innerHTML=panel(`<div class="band">${head("ANAYASA")}${chg("Baraj","%3","%7")}${chg("Seçim sıklığı","2 yılda bir","3 yılda bir")}${chg("Sayım yöntemi","D'Hondt","Hare kotası")}</div>`,
+  {kind:"DEĞİŞİKLİĞİ GETİREN",need:200,yes:149,no:25});
+document.getElementById("P2").innerHTML=panel(`<div class="band">${head("VERGİ YASASI")}${chg("Vergi","Normal","Düşük")}</div>`,
+  {kind:"YASAYI GETİREN",need:151,yes:106,no:71});
+document.getElementById("P3").innerHTML=panel(`<div class="band">${head("GRUP YASASI")}
+  <div class="c xwide"><span class="k">Yasa</span><span class="v" style="white-space:normal"><span class="law">Asgari Ücret ve Sendika Hakları Yasası</span></span></div>
+  <div class="c"><span class="k">Seçmen grubu</span><span class="v"><span class="gdot" style="background:#E85D75"></span><span class="nw">İşçi</span></span></div>
+  <div class="c wide"><span class="k">Sorun</span><span class="v txt">Düşük ücretler ve güvencesiz çalışma</span></div></div>`,
+  {kind:"YASAYI GETİREN",need:151,yes:106,no:71});
+document.getElementById("P4").innerHTML=panel(`<div class="band">${head("ANAYASA")}${chg("Seçim sıklığı","2 yılda bir","3 yılda bir")}</div>`,
+  {kind:"DEĞİŞİKLİĞİ GETİREN",need:200,yes:149,no:25});
+</script>
+</body>
+</html>

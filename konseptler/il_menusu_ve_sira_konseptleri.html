@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İl Menüsü ve Sıra Vurgusu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--slot:#eadfc4;--line:#e3d5b0;--lip:#c9b689;
+  --edge:#b79a68;--edge2:#8f744a;--teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;
+  --ink:#2d2a26;--muted:#7a7166;--muted2:#9a9082;--green:#2fa866;--green2:#1f8a4c;--red:#d93636;--red2:#a12424;
+  --org:#2569cf;--mit:#d93636;--inv:#2e9e52;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed}
+.page{max-width:1280px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 44px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.45 "Nunito";color:#d8efe2;margin:10px 0 30px;max-width:1060px}
+.part{font:400 34px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28;margin:24px 0 18px;padding-top:22px;border-top:2px dashed rgba(255,246,224,.25)}
+.concept{margin:0 0 54px}
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.chead .n{font:400 22px/1 "Lilita One";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 30px/1 "Lilita One";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1080px;margin-bottom:16px}
+.states{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+.state{display:flex;flex-direction:column;gap:10px}
+.cap{font:800 12.5px/1.2 "Nunito";color:#bfe0cf;letter-spacing:.05em;text-transform:uppercase}
+
+/* --- İL MENÜSÜ: oyundaki sabit boy 320 × 430 ------------------------------ */
+.menu{width:320px;height:430px;border-radius:18px;padding:16px;position:relative;overflow:hidden;
+  background:linear-gradient(var(--board),var(--board2));
+  box-shadow:inset 0 0 0 4px var(--board),inset 0 0 0 6px var(--teal),0 8px 0 var(--edge),0 18px 26px rgba(0,0,0,.4);
+  display:flex;flex-direction:column;gap:9px}
+.nav{display:flex;gap:6px}
+.nav b{font:400 13px/1 "Lilita One";color:#fff;background:var(--teal);border-radius:9px;padding:9px 12px;box-shadow:0 3px 0 var(--teal2);cursor:pointer}
+.nav b.off{opacity:.45}
+.nav i{flex:1}
+.ttl{font:400 21px/1 "Lilita One";color:var(--ink)}
+.sub{font:800 11.5px/1.2 "Nunito";color:var(--muted);margin-top:-4px}
+.sec{font:900 10px/1 "Nunito";color:var(--muted);letter-spacing:.09em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.sec::after{content:"";flex:1;height:2px;background:var(--line);border-radius:2px}
+.big{border:0;border-radius:14px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:var(--c);box-shadow:inset 0 3px 0 rgba(255,255,255,.3),inset 0 -4px 0 rgba(0,0,0,.12),0 5px 0 color-mix(in srgb,var(--c) 60%,#000);
+  font:400 19px/1 "Lilita One";text-shadow:0 2px 0 rgba(0,0,0,.25);padding:10px 8px;transition:transform .08s,box-shadow .08s}
+.big small{font:800 11.5px/1 "Nunito";opacity:.9;text-shadow:none}
+.big:active{transform:translateY(4px);box-shadow:inset 0 3px 0 rgba(255,255,255,.3),0 1px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.big.dim{--c:#b9ad95!important;cursor:default}
+.ghost{border:0;border-radius:12px;background:var(--slot);color:#5d6b6b;font:400 14px/1 "Lilita One";padding:11px;box-shadow:0 3px 0 var(--lip);cursor:pointer}
+
+/* Teşkilat satırı: seviye pulları + doğrudan düğme */
+.orgrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:9px 10px;box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 var(--lip)}
+.pips{display:flex;gap:4px}
+.pips span{width:14px;height:14px;border-radius:5px;background:var(--slot);box-shadow:inset 0 2px 0 rgba(0,0,0,.08)}
+.pips span.on{background:var(--org);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 2px 0 #174a96}
+.orgrow .lv{font:400 15px/1 "Lilita One";color:var(--ink)}
+.orgrow .lv small{display:block;font:800 10.5px/1.2 "Nunito";color:var(--muted);margin-top:2px}
+.orgrow .go{margin-left:auto;--c:var(--org);font-size:14px;padding:9px 11px;border-radius:11px}
+
+/* Miting: boy segmenti */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.seg b{border-radius:11px;padding:9px 4px 8px;text-align:center;cursor:pointer;background:#f1c9c9;color:#7b2323;box-shadow:0 3px 0 #d79c9c;font:400 14px/1 "Lilita One"}
+.seg b small{display:block;font:800 11px/1 "Nunito";margin-top:4px}
+.seg b.on{background:var(--mit);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 3px 0 var(--red2)}
+.seg b.on small{color:#ffe1a0}
+
+/* Grup pulları: yuvarlatılmış dikdörtgen, simge + yüzde */
+.gtok{border:0;cursor:pointer;display:flex;align-items:center;gap:6px;border-radius:11px;padding:6px 8px;
+  background:color-mix(in srgb,var(--g) 30%,var(--card));box-shadow:0 3px 0 color-mix(in srgb,var(--g) 45%,var(--lip));color:var(--ink);
+  font:400 14px/1 "Lilita One";transition:transform .08s}
+.gtok svg{width:24px;height:24px;flex:none;fill:color-mix(in srgb,var(--g) 55%,#2d2a26)}
+.gtok.on{background:var(--g);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 color-mix(in srgb,var(--g) 60%,#000),0 0 0 2.5px var(--mus)}
+.gtok.on svg{fill:#fff}
+.gtok.full{opacity:.45;cursor:default}
+.gtok .p{font:800 12px/1 "Nunito";opacity:.85}
+.gtok.sb{justify-content:space-between;padding:4px 8px}
+.gtok.sb svg{width:20px;height:20px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid4 .gtok{flex-direction:column;gap:3px;padding:7px 2px 6px}
+.pairs{display:flex;flex-direction:column;gap:6px}
+.pair{display:grid;grid-template-columns:1fr 18px 1fr;align-items:center;gap:4px}
+.pair .vs{font:900 9px/1 "Nunito";color:var(--muted2);text-align:center}
+.pair .gtok{justify-content:space-between}
+.pair .gtok.r{flex-direction:row-reverse}
+.slots{display:flex;gap:4px;margin-left:auto}
+.slots span{width:12px;height:12px;border-radius:4px;background:var(--slot)}
+.slots span.on{background:var(--mus);box-shadow:0 2px 0 var(--mus2)}
+.spacer{flex:1}
+.tabsin{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.tabsin b{text-align:center;font:400 13px/1 "Lilita One";padding:9px 0 8px;border-radius:11px 11px 6px 6px;background:var(--line);color:#5d6b6b;box-shadow:0 3px 0 var(--lip);cursor:pointer}
+.tabsin b.on{color:#fff;background:var(--c);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 3px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.mini{display:flex;gap:6px}
+.mini .big{flex:1;font-size:16px;padding:9px 4px}
+
+/* --- SIRA VURGUSU: sol parti listesi ------------------------------------- */
+.list{width:300px;padding:12px;border-radius:18px;background:linear-gradient(var(--board),var(--board2));
+  box-shadow:inset 0 0 0 4px var(--board),inset 0 0 0 6px var(--teal),0 8px 0 var(--edge),0 18px 26px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px}
+.prow{position:relative;display:flex;align-items:center;gap:9px;padding:8px 10px 8px 14px;border-radius:13px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 var(--lip)}
+.prow::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:4px;border-radius:3px;background:var(--pc)}
+.badge{width:34px;height:34px;border-radius:50%;background:var(--pc);display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 2px 0 rgba(0,0,0,.18);flex:none}
+.badge svg{width:20px;height:20px;fill:#fff}
+.pn{font:400 15px/1 "Lilita One"}
+.pn small{display:block;font:800 10.5px/1.2 "Nunito";color:var(--muted);margin-top:2px}
+.seats{margin-left:auto;font:400 20px/1 "Lilita One";color:var(--teal)}
+.snake{position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);pointer-events:none;overflow:visible}
+.snake rect{fill:none;stroke-linecap:round}
+/* A: renkli yılan — parti renginde tek uzun yılan, kuyruğu solar */
+.sA .s1{stroke:var(--pc);stroke-width:4;stroke-dasharray:34 66;animation:run 2.2s linear infinite}
+.sA .s2{stroke:var(--pc);stroke-width:4;opacity:.35;stroke-dasharray:14 86;stroke-dashoffset:-34;animation:run2 2.2s linear infinite}
+.sA .base{stroke:color-mix(in srgb,var(--pc) 35%,transparent);stroke-width:2}
+@keyframes run{to{stroke-dashoffset:-100}}
+@keyframes run2{from{stroke-dashoffset:-34}to{stroke-dashoffset:-134}}
+/* B: iki yılan (altın + parti rengi) karşılıklı */
+.sB .s1{stroke:var(--mus);stroke-width:4;stroke-dasharray:22 28;animation:run 2.6s linear infinite}
+.sB .s2{stroke:var(--pc);stroke-width:4;stroke-dasharray:22 28;stroke-dashoffset:-25;animation:run2b 2.6s linear infinite}
+@keyframes run2b{from{stroke-dashoffset:-25}to{stroke-dashoffset:-125}}
+/* C: gökkuşağı yılanı + nefes alan parıltı */
+.sC .s1{stroke:url(#rain);stroke-width:5;stroke-dasharray:46 54;animation:run 1.8s linear infinite}
+.glowC{animation:breath 1.8s ease-in-out infinite}
+@keyframes breath{0%,100%{box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 var(--lip),0 0 0 0 rgba(242,182,50,0)}50%{box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 var(--lip),0 0 18px 4px rgba(242,182,50,.55)}}
+.turn{background:#fff6dc;transform:scale(1.03);z-index:2}
+.tag{position:absolute;right:-6px;top:-9px;font:400 11px/1 "Lilita One";color:#4a3203;background:var(--mus);border-radius:7px;padding:4px 7px;box-shadow:0 2px 0 var(--mus2)}
+.ctl{display:flex;gap:10px;align-items:center;margin:0 0 22px;flex-wrap:wrap}
+.ctl span{font:800 14px/1 "Nunito";color:#d8efe2}
+.ctl button{font:400 16px/1 "Lilita One";background:var(--board);color:var(--teal);border:0;border-radius:12px;padding:10px 16px;box-shadow:0 4px 0 #b79a68;cursor:pointer}
+@media(max-width:700px){.menu{width:100%}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>İl menüsü ve sıra vurgusu</h1>
+  <p class="lead">İl bağlam menüsü oyundaki sabit boyunda (320 × 430) çizildi; hiçbir sayfada kaydırma yok. Teşkilat için ayrı onay sayfası yok: ilk ekrandan doğrudan kurulur ya da geliştirilir. Miting ekranında ek yazı yok: üstte miting boyu, altta hedef gruplar. Grup düğmeleri yalnız simge ve ildeki yüzdeyi taşıyan yuvarlatılmış dikdörtgenler. Gruplara ve boylara tıklayıp deneyebilirsin.</p>
+
+  <div class="part">1 · İl bağlam menüsü</div>
+
+  <section class="concept">
+    <div class="chead"><span class="n">A</span><h2>Tek ekran + 4'lü pul ızgarası</h2></div>
+    <p class="cdesc">Ana ekranın tepesinde teşkilat satırı: seviye pulları ve yanında doğrudan KUR / GELİŞTİR düğmesi (bedeli üstünde). Altında MİTİNG ve YATIRIM. Mitingte gruplar 4 × 2 ızgarada: simge üstte, yüzde altta. Seçim sayısı başlıktaki küçük kutucuklarla görünür, yazı yok.</p>
+    <div class="states">
+      <div class="state"><div class="cap">Ana ekran</div><div class="menu" id="a-main"></div></div>
+      <div class="state"><div class="cap">Miting (1 grup hedeflenen il)</div><div class="menu" id="a-mit1"></div></div>
+      <div class="state"><div class="cap">Miting (2 grup hedeflenen il)</div><div class="menu" id="a-mit2"></div></div>
+    </div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">B</span><h2>Menü içi sekmeler</h2></div>
+    <p class="cdesc">GERİ / İLERİ yerine menünün üstünde üç renkli sekme: TEŞKİLAT · MİTİNG · YATIRIM. Teşkilat sekmesi tek büyük düğme (seviye pulları içinde). Mitingte gruplar yan yana iki sütun: simge solda, yüzde sağda. Sekmeler arası geçişte menü boyu değişmez.</p>
+    <div class="states">
+      <div class="state"><div class="cap">Teşkilat sekmesi</div><div class="menu" id="b-org"></div></div>
+      <div class="state"><div class="cap">Miting sekmesi</div><div class="menu" id="b-mit"></div></div>
+    </div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">C</span><h2>Eksen çiftleri</h2></div>
+    <p class="cdesc">Gruplar dört eksen halinde karşılıklı dizilir (İşçi – İşveren, Öğrenci – Emekli, Muhafazakâr – İlerici, Bölgeselci – Milliyetçi). "5 kazan 3 kaybet" kuralı göz önünde: bir grubu seçince karşısındaki pul hafifçe kızarır, çünkü o ildeki o seçmenden kayıp gelecek. Ana ekran A ile aynı.</p>
+    <div class="states">
+      <div class="state"><div class="cap">Miting</div><div class="menu" id="c-mit"></div></div>
+    </div>
+  </section>
+
+  <div class="part">2 · Sıra vurgusu (soldaki parti listesi)</div>
+  <div class="ctl"><span>Sıra:</span><button onclick="nextTurn()">Sonraki oyuncu</button></div>
+
+  <section class="concept">
+    <div class="chead"><span class="n">A</span><h2>Parti renginde yılan</h2></div>
+    <p class="cdesc">Sırası gelen partinin kartı hafif büyür ve açık krem zemine geçer; çevresinde parti renginde uzun bir yılan döner, arkasında soluk bir kuyruk bırakır. Altında kartı çevreleyen ince, soluk parti rengi iz.</p>
+    <div class="states"><div class="list" id="la"></div></div>
+  </section>
+  <section class="concept">
+    <div class="chead"><span class="n">B</span><h2>Altın ve parti rengi, iki yılan</h2></div>
+    <p class="cdesc">Kartın çevresinde iki yılan aynı yönde kovalar: biri altın (oyunun vurgu rengi), biri parti renginde. Sağ üstte küçük altın "SIRA" etiketi.</p>
+    <div class="states"><div class="list" id="lb"></div></div>
+  </section>
+  <section class="concept">
+    <div class="chead"><span class="n">C</span><h2>Gökkuşağı yılanı + parıltı</h2></div>
+    <p class="cdesc">En göze çarpan seçenek: sekiz seçmen grubunun renklerinden oluşan yılan hızlı döner, kart da altın bir parıltıyla nefes alır.</p>
+    <div class="states"><div class="list" id="lc"></div></div>
+  </section>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="rain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E85D75"/><stop offset=".15" stop-color="#F2B632"/><stop offset=".3" stop-color="#2EAA79"/>
+      <stop offset=".45" stop-color="#16A6A1"/><stop offset=".6" stop-color="#3D8BDB"/><stop offset=".75" stop-color="#8B70D6"/>
+      <stop offset=".9" stop-color="#E65AB7"/><stop offset="1" stop-color="#E87532"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<script>
+const ICONS = {
+ isci:"M756-120 537-339l84-84 219 219-84 84Zm-552 0-84-84 276-276-68-68-28 28-51-51v82l-28 28-121-121 28-28h82l-50-50 142-142q20-20 43-29t47-9q24 0 47 9t43 29l-92 92 50 50-28 28 68 68 90-90q-4-11-6.5-23t-2.5-24q0-59 40.5-99.5T701-841q15 0 28.5 3t27.5 9l-99 99 72 72 99-99q7 14 9.5 27.5T841-701q0 59-40.5 99.5T701-561q-12 0-24-2t-23-7L204-120Z",
+ isveren:"M336-120q-91 0-153.5-62.5T120-336q0-38 13-74t37-65l142-171-97-194h530l-97 194 142 171q24 29 37 65t13 74q0 91-63 153.5T624-120H336Zm144-200q-33 0-56.5-23.5T400-400q0-33 23.5-56.5T480-480q33 0 56.5 23.5T560-400q0 33-23.5 56.5T480-320Zm-95-360h190l40-80H345l40 80Zm-49 480h288q57 0 96.5-39.5T760-336q0-24-8.5-46.5T728-423L581-600H380L232-424q-15 18-23.5 41t-8.5 47q0 57 39.5 96.5T336-200Z",
+ genc:"M480-120 200-272v-240L40-600l440-240 440 240v320h-80v-276l-80 44v240L480-120Zm0-332 274-148-274-148-274 148 274 148Zm0 241 200-108v-151L480-360 280-470v151l200 108Zm0-241Zm0 90Zm0 0Z",
+ emekli:"m320-40-64-48 104-139v-213q0-31 5-67.5t15-67.5l-60 33v142h-80v-188l176-100q25-14 43.5-21.5T494-717q25 0 45.5 21.5T587-628q32 54 58 81t56 41q11-8 19-11t19-3q25 0 43 18t18 42v420h-40v-420q0-8-6-14t-14-6q-8 0-14 6t-6 14v50h-40v-19q-54-23-84-51.5T543-557q-11 28-17.5 68.5T521-412l79 112v260h-80v-200l-71-102-9 142L320-40Zm220-700q-33 0-56.5-23.5T460-820q0-33 23.5-56.5T540-900q33 0 56.5 23.5T620-820q0 33-23.5 56.5T540-740Z",
+ dindar:"M40-120v-491q-18-11-29-28.5T0-680q0-23 24-56t56-64q32 31 56 64t24 56q0 23-11 40.5T120-611v171h80v-80q0-25 16-48t46-30q-11-17-16.5-37t-5.5-41q0-40 19-74t51-56l170-114 170 114q32 22 51 56t19 74q0 21-5.5 41T698-598q30 7 46 30t16 48v80h80v-171q-18-11-29-28.5T800-680q0-23 24-56t56-64q32 31 56 64t24 56q0 23-11 40.5T920-611v491H520v-160q0-17-11.5-28.5T480-320q-17 0-28.5 11.5T440-280v160H40Zm356-480h168q32 0 54-22t22-54q0-20-9-36.5T606-740l-126-84-126 84q-16 11-25 27.5t-9 36.5q0 32 22 54t54 22ZM120-200h240v-80q0-50 35-85t85-35q50 0 85 35t35 85v80h240v-160H680v-160H280v160H120v160Zm360-320Zm0-80Zm0 2Z",
+ ilerici:"M100-240v-480l360 240-360 240Zm400 0v-480l360 240-360 240ZM180-480Zm400 0Zm-400 90 136-90-136-90v180Zm400 0 136-90-136-90v180Z",
+ ozerkci:"M400-160h160v-160H400v160ZM160-400h160v-160H160v160Zm240 0h160v-160H400v160Zm240 0h160v-160H640v160Zm0-240h160v-160H640v160ZM320-80v-240H80v-320h480v-240h320v560H640v240H320Z",
+ milliyetci:"M200-120v-680h360l16 80h224v400H520l-16-80H280v280h-80Zm300-440Zm86 160h134v-240H510l-16-80H280v240h290l16 80Z",
+ p01:"M480-28 346-160H160v-186L28-480l132-134v-186h186l134-132 134 132h186v186l132 134-132 134v186H614L480-28Zm141.5-310.5Q680-397 680-480t-58.5-141.5Q563-680 480-680t-141.5 58.5Q280-563 280-480t58.5 141.5Q397-280 480-280t141.5-58.5ZM395-395q-35-35-35-85t35-85q35-35 85-35t85 35q35 35 35 85t-35 85q-35 35-85 35t-85-35Zm85 255 100-100h140v-140l100-100-100-100v-140H580L480-820 380-720H240v140L140-480l100 100v140h140l100 100Zm0-340Z",
+ p07:"M121-121q-41-41-41-99t41-99q41-41 99-41 18 0 35 4.5t32 12.5l153-153v-110q-44-13-72-49.5T340-740q0-58 41-99t99-41q58 0 99 41t41 99q0 48-28 84.5T520-606v110l154 153q15-8 31.5-12.5T740-360q58 0 99 41t41 99q0 58-41 99t-99 41q-58 0-99-41t-41-99q0-18 4.5-35t12.5-32L480-424 343-287q8 15 12.5 32t4.5 35q0 58-41 99t-99 41q-58 0-99-41Z",
+ p12:"M440-80v-73l-64 54-52-61 116-98v-152l-132 76-27 149-79-14 15-83-64 37-40-69 64-37-79-29 27-75 143 51 132-76-132-76-143 52-27-76 79-28-64-37 40-69 64 37-15-83 79-14 27 149 132 76v-152l-116-98 52-61 64 54v-74h80v74l64-54 52 61-116 98v152l131-76 27-149 79 14-15 83 64-37 40 69-64 37 79 28-27 76-143-52-131 76 131 76 143-51 27 75-79 29 64 37-40 69-64-37 15 83-79 14-27-149-131-76v152l116 98-52 61-64-54v73h-80Z",
+ p05:"m390-80-68-120H190l-90-160 68-120-68-120 90-160h132l68-120h180l68 120h132l90 160-68 120 68 120-90 160H638L570-80H390Z"
+};
+const G = {isci:"#E85D75",isveren:"#3D8BDB",genc:"#F2B632",emekli:"#8B70D6",dindar:"#2EAA79",ilerici:"#E65AB7",ozerkci:"#16A6A1",milliyetci:"#E87532"};
+const ORDER = ["isci","genc","dindar","ozerkci","isveren","emekli","ilerici","milliyetci"];  // karşıt grup altta
+const PAIRS = [["isci","isveren"],["genc","emekli"],["dindar","ilerici"],["ozerkci","milliyetci"]];
+const PROFILE = {isci:46,isveren:54,genc:29,emekli:71,dindar:25,ilerici:75,ozerkci:66,milliyetci:34};
+const OPP = {}; PAIRS.forEach(([a,b])=>{OPP[a]=b;OPP[b]=a});
+const ico = (k)=>`<svg viewBox="0 -960 960 960"><path d="${ICONS[k]}"/></svg>`;
+const TIERS = [["KÜÇÜK","¤ 10 M"],["ORTA","¤ 15 M"],["BÜYÜK","¤ 25 M"]];
+
+const nav = (back)=>`<div class="nav"><b class="${back?'':'off'}">GERİ</b><i></i><b class="off">İLERİ</b><b>X</b></div>`;
+const head = (lv)=>`<div class="ttl">Karaburun</div><div class="sub">6 vekil</div>`;
+const pips = (lv)=>`<div class="pips">${[0,1].map(i=>`<span class="${i<lv?'on':''}"></span>`).join('')}</div>`;
+const slotPips = (n,focus)=>`<span class="slots">${Array.from({length:n},(_,i)=>i<focus.length?`<span class="on" style="background:${G[focus[i]]};box-shadow:0 2px 0 color-mix(in srgb,${G[focus[i]]} 60%,#000)"></span>`:'<span></span>').join('')}</span>`;
+
+const state = {};
+function S(id, init){ return state[id] ??= init; }
+
+function tok(id, g, cls, s){
+  const on = s.focus.includes(g), full = !on && s.focus.length>=s.slots;
+  const warn = cls.includes('pairtok') && s.focus.includes(OPP[g]) && !on;
+  return `<button class="gtok ${cls} ${on?'on':''} ${full?'full':''}" style="--g:${G[g]};${warn?'box-shadow:0 3px 0 #d79c9c,0 0 0 2px var(--red);':''}" onclick="pick('${id}','${g}')">${ico(g)}<span class="p">%${PROFILE[g]}</span></button>`;
+}
+function seg(id, s){
+  return `<div class="seg">${TIERS.map((t,i)=>`<b class="${s.tier==i?'on':''}" onclick="tier('${id}',${i})">${t[0]}<small>${t[1]}</small></b>`).join('')}</div>`;
+}
+function go(s){
+  const ok = s.focus.length==s.slots;
+  return `<div class="spacer"></div><button class="big ${ok?'':'dim'}" style="--c:var(--green2)">MİTİNG YAP<small>${TIERS[s.tier][1]}</small></button>`;
+}
+function renderA(id){
+  const el = document.getElementById(id);
+  if(id=='a-main'){
+    el.innerHTML = nav(false)+head()+
+      `<div class="orgrow">${pips(1)}<div class="lv">Teşkilat<small>1. seviye</small></div><button class="big go">GELİŞTİR<small>¤ 30 M</small></button></div>`+
+      `<button class="big" style="--c:var(--mit);min-height:70px">MİTİNG<small>bu sıra 5/5</small></button>`+
+      `<button class="big" style="--c:var(--inv);min-height:70px">YATIRIM<small>bu sıra 5/5</small></button>`+
+      `<div class="spacer"></div><button class="ghost">İL BİLGİSİ</button>`;
+    return;
+  }
+  const s = S(id,{tier:1,focus:[],slots:id=='a-mit1'?1:2});
+  el.innerHTML = nav(true)+head()+`<div class="sec">Miting boyu</div>`+seg(id,s)+
+    `<div class="sec">Hedef grup ${slotPips(s.slots,s.focus)}</div>`+
+    `<div class="grid4">${ORDER.map(g=>tok(id,g,'',s)).join('')}</div>`+go(s);
+}
+function renderB(id){
+  const el = document.getElementById(id);
+  const tabs = (on)=>`<div class="tabsin">${[["TEŞKİLAT","var(--org)"],["MİTİNG","var(--mit)"],["YATIRIM","var(--inv)"]].map((t,i)=>`<b class="${i==on?'on':''}" style="--c:${t[1]}">${t[0]}</b>`).join('')}</div>`;
+  if(id=='b-org'){
+    el.innerHTML = `<div class="nav"><div class="ttl" style="flex:1">Karaburun</div><b>X</b></div><div class="sub">6 vekil</div>`+tabs(0)+
+      `<div class="spacer"></div><button class="big" style="--c:var(--org);min-height:120px;gap:10px">${pips(1).replace('class="pips"','class="pips" style="transform:scale(1.6)"')}TEŞKİLATI GELİŞTİR<small>2. seviye · ¤ 30 M</small></button><div class="spacer"></div><button class="ghost">İL BİLGİSİ</button>`;
+    return;
+  }
+  const s = S(id,{tier:0,focus:["ilerici"],slots:2});
+  el.innerHTML = `<div class="nav"><div class="ttl" style="flex:1">Karaburun</div><b>X</b></div><div class="sub">6 vekil</div>`+tabs(1)+
+    `<div class="sec">Miting boyu</div>`+seg(id,s)+`<div class="sec">Hedef grup ${slotPips(s.slots,s.focus)}</div>`+
+    `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">${ORDER.map(g=>tok(id,g,'sb',s)).join('')}</div>`+go(s);
+}
+function renderC(id){
+  const el = document.getElementById(id);
+  const s = S(id,{tier:2,focus:["dindar"],slots:2});
+  el.innerHTML = nav(true)+head()+`<div class="sec">Miting boyu</div>`+seg(id,s)+`<div class="sec">Hedef grup ${slotPips(s.slots,s.focus)}</div>`+
+    `<div class="pairs">${PAIRS.map(([a,b])=>`<div class="pair">${tok(id,a,'pairtok',s)}<span class="vs">—</span>${tok(id,b,'pairtok r',s)}</div>`).join('')}</div>`+go(s);
+}
+function pick(id,g){ const s=state[id]; const i=s.focus.indexOf(g); if(i>=0)s.focus.splice(i,1); else if(s.focus.length<s.slots)s.focus.push(g); draw(id); }
+function tier(id,t){ state[id].tier=t; draw(id); }
+function draw(id){ if(id.startsWith('a'))renderA(id); else if(id.startsWith('b'))renderB(id); else renderC(id); }
+['a-main','a-mit1','a-mit2','b-org','b-mit','c-mit'].forEach(draw);
+
+// --- Sıra vurgusu ---------------------------------------------------------
+const PARTIES = [
+  {n:"Yeni Yol",l:"Barış Yılmaz",c:"#e0283a",i:"p01",s:118},
+  {n:"SUP",l:"Esra Gümüşyay",c:"#2bb5a8",i:"p05",s:94},
+  {n:"NDP",l:"Devlet Bakırcı",c:"#ef8a1a",i:"p07",s:61},
+  {n:"EKP",l:"Osman Irmak",c:"#7b5bd6",i:"p12",s:27}
+];
+let turn = 0;
+function snake(kind){
+  const r = `<rect x="2.5" y="2.5" width="calc(100% - 5px)" height="calc(100% - 5px)" rx="16" pathLength="100"`;
+  if(kind=='A') return `<svg class="snake sA"><g>${r} class="base"/>${r} class="s2"/>${r} class="s1"/></g></svg>`;
+  if(kind=='B') return `<svg class="snake sB">${r} class="s1"/>${r} class="s2"/></svg>`;
+  return `<svg class="snake sC">${r} class="s1"/></svg>`;
+}
+function list(id,kind){
+  document.getElementById(id).innerHTML = PARTIES.map((p,i)=>{
+    const t = i==turn;
+    return `<div class="prow ${t?'turn':''} ${t&&kind=='C'?'glowC':''}" style="--pc:${p.c}">
+      <div class="badge">${ico(p.i)}</div><div class="pn">${p.n}<small>${p.l}</small></div><div class="seats">${p.s}</div>
+      ${t?snake(kind):''}${t&&kind=='B'?'<span class="tag">SIRA</span>':''}</div>`;
+  }).join('');
+  // SVG rect width/height calc desteklenmez: gerçek ölçüyle yaz.
+  document.querySelectorAll('#'+id+' .snake').forEach(svg=>{
+    const w = svg.getBoundingClientRect().width, h = svg.getBoundingClientRect().height;
+    svg.querySelectorAll('rect').forEach(rc=>{rc.setAttribute('width',w-5);rc.setAttribute('height',h-5)});
+  });
+}
+function nextTurn(){ turn=(turn+1)%PARTIES.length; drawLists(); }
+function drawLists(){ list('la','A'); list('lb','B'); list('lc','C'); }
+drawLists();
+</script>
+</body>
+</html>

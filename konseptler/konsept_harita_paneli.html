@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Harita paneli konseptleri</title>
+<style>
+  :root { --cream:#f6efe0; --cream2:#efe4cc; --slot:#e6dcc3; --teal:#2f8f8a; --teal2:#1f625e; --ink:#1c1e21; --wood:#7a5233; --wood2:#5b3d26;
+    --gold:#e8b13a; --gold2:#b8862a; --muted:#7c705e; --sea:#93d2d7;
+    --isci:#E85D75; --isveren:#3D8BDB; --genc:#F2B632; --emekli:#8B70D6; --dindar:#2EAA79; --ilerici:#E65AB7; --ozerkci:#16A6A1; --milliyetci:#E87532; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#16402e radial-gradient(circle at 30% 10%, #1f5a40, #123625); font-family:"Nunito","Segoe UI",sans-serif; color:var(--ink); }
+  header { padding:22px 32px 4px; color:#fff7e6; }
+  header h1 { margin:0; font-size:30px; text-shadow:0 3px 0 #0b2418; }
+  header p { margin:6px 0 0; max-width:1100px; opacity:.9; font-weight:700; }
+  .wrap { padding:18px 32px 50px; display:grid; gap:30px; }
+  .concept { display:grid; grid-template-columns: 300px 1fr; gap:22px; align-items:start; }
+  .about { color:#fff7e6; }
+  .about .code { display:inline-block; background:var(--gold); color:#3a2a08; font-weight:900; border-radius:8px; padding:3px 10px; letter-spacing:1px; }
+  .about h2 { margin:10px 0 6px; font-size:22px; }
+  .about p { margin:0 0 8px; font-weight:700; opacity:.88; font-size:14px; line-height:1.4; }
+  .about ul { margin:0; padding-left:18px; font-size:13.5px; opacity:.85; font-weight:700; }
+  .board { background:linear-gradient(var(--cream), var(--cream2)); border-radius:18px; padding:16px; box-shadow:0 8px 0 #b08a5a, 0 20px 26px rgba(0,0,0,.35); position:relative; }
+  .board:before { content:""; position:absolute; inset:5px; border:2px solid var(--teal); border-radius:14px; pointer-events:none; }
+  .map { position:relative; height:250px; border-radius:12px; background:var(--sea) repeating-linear-gradient(170deg, transparent 0 14px, rgba(255,255,255,.18) 14px 15px); border:3px solid var(--teal); overflow:hidden; }
+  .map svg { position:absolute; inset:0; width:100%; height:100%; }
+  button { font-family:inherit; cursor:pointer; }
+
+  /* A — Sekmeli klasör */
+  .A .tabs { display:flex; gap:4px; align-items:flex-end; margin-bottom:-3px; position:relative; z-index:2; }
+  .A .tab { border:0; background:var(--slot); color:var(--muted); font-weight:900; font-size:13px; padding:9px 14px 10px; border-radius:12px 12px 0 0; box-shadow:inset 0 -3px 0 rgba(0,0,0,.08); }
+  .A .tab.on { background:var(--sea); color:var(--ink); padding-bottom:13px; box-shadow:none; }
+  .A .tab .sw { display:inline-block; width:22px; height:9px; border-radius:3px; margin-left:6px; vertical-align:1px; }
+  .A .tab .sw.split { background:linear-gradient(90deg, var(--a) 50%, var(--b) 50%); }
+  .A .tabs .sep { flex:1; }
+  .A .pins { position:absolute; right:12px; top:12px; display:flex; gap:6px; z-index:3; }
+  .A .pin { border:0; background:rgba(255,248,234,.92); border-radius:20px; padding:6px 12px; font-weight:900; font-size:12px; box-shadow:0 3px 0 rgba(0,0,0,.18); color:var(--muted); }
+  .A .pin.on { background:var(--ink); color:#fff; }
+  .A .legend { position:absolute; left:12px; bottom:12px; background:rgba(255,248,234,.95); border-radius:10px; padding:7px 10px; font-size:12px; font-weight:800; display:flex; align-items:center; gap:8px; box-shadow:0 3px 0 rgba(0,0,0,.15); }
+
+  /* B — Jeton rafı */
+  .B .rack { display:flex; align-items:center; gap:14px; background:linear-gradient(#8a5d3a, #6e4a2d); border-radius:14px; padding:10px 14px; margin-bottom:12px; box-shadow:inset 0 2px 0 rgba(255,220,170,.35), 0 4px 0 #4a3020; }
+  .B .label { color:#ffe8c4; font-weight:900; font-size:11px; letter-spacing:1.5px; writing-mode:vertical-rl; transform:rotate(180deg); opacity:.85; }
+  .B .chips { display:flex; gap:9px; }
+  .B .chip { width:52px; height:52px; border-radius:50%; border:0; position:relative; background:var(--c, #ddd); box-shadow:0 4px 0 rgba(0,0,0,.35), inset 0 0 0 4px rgba(255,255,255,.55), inset 0 0 0 7px var(--c, #ddd), inset 0 0 0 8px rgba(0,0,0,.18); color:#fff; font-weight:900; font-size:10px; text-shadow:0 1px 0 rgba(0,0,0,.4); }
+  .B .chip.split { background:linear-gradient(90deg, var(--a) 50%, var(--b) 50%); box-shadow:0 4px 0 rgba(0,0,0,.35), inset 0 0 0 4px rgba(255,255,255,.55), inset 0 0 0 8px rgba(0,0,0,.12); }
+  .B .chip.on { transform:translateY(-6px); box-shadow:0 10px 0 rgba(0,0,0,.3), inset 0 0 0 4px #fff, inset 0 0 0 7px var(--gold), inset 0 0 0 8px rgba(0,0,0,.2); }
+  .B .chip span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  .B .divider { width:2px; align-self:stretch; background:rgba(0,0,0,.25); box-shadow:1px 0 0 rgba(255,220,170,.2); }
+  .B .pawns { display:flex; gap:8px; }
+  .B .pawn { width:44px; height:52px; border:0; border-radius:12px; background:rgba(255,232,196,.12); color:#ffe8c4; font-weight:900; font-size:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+  .B .pawn.on { background:#ffe8c4; color:var(--wood2); }
+  .B .legendcard { margin-left:auto; background:var(--cream); border-radius:8px; padding:6px 10px; font-size:11.5px; font-weight:800; transform:rotate(-1.5deg); box-shadow:0 3px 0 rgba(0,0,0,.25); display:flex; gap:7px; align-items:center; }
+
+  /* C — Pirinç kadran şeridi */
+  .C .strip { display:grid; grid-template-columns: 1fr auto; gap:10px; margin-bottom:12px; }
+  .C .ruler { position:relative; background:linear-gradient(#fbf4e4, #eadcbc); border-radius:12px; padding:8px 10px; box-shadow:inset 0 0 0 2px #c9b689, 0 3px 0 #c9b689; display:flex; }
+  .C .stop { flex:1; text-align:center; border:0; background:none; font-weight:900; font-size:12.5px; color:var(--muted); padding:8px 2px 12px; position:relative; }
+  .C .stop:after { content:""; position:absolute; left:50%; bottom:2px; width:2px; height:6px; background:#b9a77e; }
+  .C .stop .bar { display:block; height:5px; border-radius:3px; margin:5px 14px 0; background:linear-gradient(90deg, var(--a) 50%, var(--b) 50%); }
+  .C .stop.on { color:var(--ink); }
+  .C .knob { position:absolute; top:4px; bottom:4px; border-radius:9px; background:linear-gradient(#f6cf6d, #d39b2c); box-shadow:inset 0 2px 0 rgba(255,255,255,.55), 0 3px 0 #9c6f1c; transition:left .2s; z-index:0; }
+  .C .stop { z-index:1; }
+  .C .toggles { display:flex; gap:6px; background:var(--ink); border-radius:12px; padding:6px; }
+  .C .tg { border:0; border-radius:8px; background:transparent; color:#cfc6b3; font-weight:900; font-size:12px; padding:6px 12px; }
+  .C .tg.on { background:var(--cream); color:var(--ink); }
+  .C .legend { position:absolute; right:12px; bottom:12px; display:flex; flex-direction:column; gap:4px; background:rgba(28,30,33,.86); color:#fff; border-radius:10px; padding:8px 10px; font-size:11.5px; font-weight:800; }
+
+  /* D — Pano kenarı damga */
+  .D .board { padding-left:84px; }
+  .D .side { position:absolute; left:14px; top:16px; bottom:16px; width:60px; display:flex; flex-direction:column; gap:6px; }
+  .D .stamp { flex:1; border:0; border-radius:10px; background:var(--slot); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:9.5px; font-weight:900; color:var(--muted); box-shadow:inset 0 -3px 0 rgba(0,0,0,.08); }
+  .D .stamp .dot { width:24px; height:24px; border-radius:50%; background:var(--c); box-shadow:0 2px 0 rgba(0,0,0,.25); }
+  .D .stamp .dot.split { background:linear-gradient(90deg, var(--a) 50%, var(--b) 50%); }
+  .D .stamp.on { background:var(--teal); color:#fff; box-shadow:0 3px 0 var(--teal2); }
+  .D .top { position:absolute; right:26px; top:26px; display:flex; gap:6px; z-index:3; }
+  .D .seal { width:40px; height:40px; border-radius:50%; border:0; background:var(--cream); box-shadow:0 3px 0 rgba(0,0,0,.25); font-size:9px; font-weight:900; color:var(--muted); }
+  .D .seal.on { background:var(--gold); color:#3a2a08; }
+
+  /* E — Gazete şeridi */
+  .E .paper { background:#fbf7ec; border-radius:6px; padding:8px 12px 10px; margin-bottom:12px; box-shadow:0 2px 0 #d8ccad, 0 6px 10px rgba(0,0,0,.08); border-top:3px double var(--ink); border-bottom:1px solid var(--ink); }
+  .E .row { display:flex; align-items:baseline; gap:14px; font-family:Georgia, "Times New Roman", serif; }
+  .E .kicker { font-family:"Nunito",sans-serif; font-size:10px; letter-spacing:2px; font-weight:900; color:#a03a2a; }
+  .E .item { border:0; background:none; font-family:Georgia, serif; font-size:15px; color:#6c6352; padding:2px 0; border-bottom:2px solid transparent; }
+  .E .item.on { color:var(--ink); font-weight:700; border-bottom-color:var(--ink); }
+  .E .item i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; background:var(--c); vertical-align:1px; }
+  .E .item i.split { background:linear-gradient(90deg, var(--a) 50%, var(--b) 50%); }
+  .E .rule { flex:1; border-bottom:1px dotted #b5aa90; margin-bottom:5px; }
+  .E .caption { font-family:Georgia, serif; font-style:italic; font-size:12.5px; color:#5d5444; margin-top:6px; display:flex; gap:10px; align-items:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Harita paneli · beş konsept</h1>
+  <p>Hepsinde aynı içerik var: RENK (Parti, Güç, Teşkilat, Sade ve 4 seçmen spektrumu) ve İŞARET (vekil noktaları, teşkilat şekilleri), artı renk anahtarı ve HEDEF. Spektrumlar artık grupların kendi renklerinde. Düğmeler tıklanabilir; harita her konseptte örnek olarak boyanıyor. Beğendiğini harfiyle söyle (birden fazlasını karıştırmak da olur).</p>
+</header>
+<div class="wrap" id="wrap"></div>
+<script>
+const MODES = [
+  {k:"parti", t:"Parti", c:"#d9473f"}, {k:"guc", t:"Güç", c:"#3fa36b"}, {k:"teskilat", t:"Teşkilat", c:"#c58b2e"}, {k:"sade", t:"Sade", c:"#d9d2c2"},
+  {k:"emek", t:"Emek", a:"var(--isci)", b:"var(--isveren)", ga:"İşçi", gb:"İşveren", ca:"#E85D75", cb:"#3D8BDB"},
+  {k:"kusak", t:"Kuşak", a:"var(--genc)", b:"var(--emekli)", ga:"Öğrenci", gb:"Emekli", ca:"#F2B632", cb:"#8B70D6"},
+  {k:"inanc", t:"İnanç", a:"var(--dindar)", b:"var(--ilerici)", ga:"Muhafazakâr", gb:"İlerici", ca:"#2EAA79", cb:"#E65AB7"},
+  {k:"yonetim", t:"Yönetim", a:"var(--ozerkci)", b:"var(--milliyetci)", ga:"Bölgeselci", gb:"Milliyetçi", ca:"#16A6A1", cb:"#E87532"},
+];
+const NS = "http://www.w3.org/2000/svg";
+// Basit ülke: 14 il (hücre), her il için sabit "pay" değeri.
+const CELLS = [
+  "M60 60 L150 40 L170 110 L95 140 L50 110Z","M150 40 L250 30 L265 100 L170 110Z","M250 30 L360 45 L350 110 L265 100Z","M360 45 L470 60 L455 125 L350 110Z",
+  "M470 60 L560 80 L555 150 L455 125Z","M95 140 L170 110 L190 180 L120 205Z","M170 110 L265 100 L280 175 L190 180Z","M265 100 L350 110 L360 185 L280 175Z",
+  "M350 110 L455 125 L450 190 L360 185Z","M455 125 L555 150 L540 210 L450 190Z","M120 205 L190 180 L230 225 L170 240Z","M190 180 L280 175 L300 230 L230 225Z",
+  "M280 175 L360 185 L380 235 L300 230Z","M360 185 L450 190 L470 230 L380 235Z"];
+const SHARE = [62, 55, 48, 71, 44, 58, 39, 51, 66, 35, 53, 47, 60, 42];
+const ORG = {1:1, 3:2, 6:3, 8:1, 11:2};
+const PARTY = ["#d9473f","#3d6fd1","#d9473f","#e0a52e","#3d6fd1","#d9473f","#7a4fd6","#e0a52e","#d9473f","#3d6fd1","#7a4fd6","#d9473f","#e0a52e","#3d6fd1"];
+function mix(a, b, t){ const p=x=>[1,3,5].map(i=>parseInt(x.substr(i,2),16)); const A=p(a),B=p(b); return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join(""); }
+function colorFor(mode, i){
+  const m = MODES.find(x => x.k === mode);
+  if (mode === "parti") return mix(PARTY[i], "#ffffff", .15);
+  if (mode === "sade") return "#f7f3ea";
+  if (mode === "teskilat") return ORG[i] ? mix("#f7f3ea", "#d9473f", ORG[i]/3) : "#f7f3ea";
+  if (mode === "guc") return ["#7a1012","#e0503a","#f2d34a","#5bbf4d","#0d5a22"][Math.min(4, Math.floor(SHARE[i]/15)-1)] || "#9aa0a8";
+  const d = SHARE[i] - 50; if (Math.abs(d) < 1) return "#eee7da";
+  const t = Math.min(1, (Math.abs(d)-1)/24); const base = d > 0 ? m.ca : m.cb;
+  return mix(mix(base, "#fff8ea", .72), mix(base, "#000000", .18), t);
+}
+function drawMap(svg, mode, marks){
+  svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0 600 270");
+  CELLS.forEach((d, i) => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("transform", "translate(0,6)");
+    p.setAttribute("fill", colorFor(mode, i)); p.setAttribute("stroke", ["sade","teskilat"].includes(mode) || MODES.find(x=>x.k===mode).a ? "#3a3a44" : "#fffaf0"); p.setAttribute("stroke-width", 1.6); svg.appendChild(p); });
+  CELLS.forEach((d, i) => { const nums = d.match(/[\d.]+/g).map(Number); let cx=0, cy=0, n=nums.length/2; for (let k=0;k<nums.length;k+=2){cx+=nums[k];cy+=nums[k+1];} cx/=n; cy/=n; cy+=6;
+    if (marks === "vekil") { for (let k=0;k<4;k++){ const c=document.createElementNS(NS,"circle"); c.setAttribute("cx", cx-9+(k%2)*18); c.setAttribute("cy", cy-6+Math.floor(k/2)*12); c.setAttribute("r",4.5); c.setAttribute("fill", PARTY[(i+k)%14]); c.setAttribute("stroke","#1c1e21"); c.setAttribute("stroke-width",1.6); svg.appendChild(c);} }
+    if (marks === "teskilat" && ORG[i]) { const lv = ORG[i]; const s = document.createElementNS(NS, lv===1?"circle":"path");
+      if (lv===1){ s.setAttribute("cx",cx); s.setAttribute("cy",cy); s.setAttribute("r",7); } else if (lv===2){ const h=11; s.setAttribute("d",`M${cx} ${cy-h} L${cx+h*.95} ${cy+h*.62} L${cx-h*.95} ${cy+h*.62}Z`);} else { const q=8; s.setAttribute("d",`M${cx-q} ${cy-q}H${cx+q}V${cy+q}H${cx-q}Z`);}
+      s.setAttribute("fill","#d9473f"); s.setAttribute("stroke","#1c1e21"); s.setAttribute("stroke-width",2.2); s.setAttribute("paint-order","stroke"); svg.appendChild(s); } });
+}
+function legendHTML(mode){
+  const m = MODES.find(x => x.k === mode);
+  if (m.a) return `<b>${m.ga}</b> <span style="display:inline-block;width:110px;height:10px;border-radius:3px;background:linear-gradient(90deg, ${mix(m.ca,"#000000",.18)}, ${mix(m.ca,"#fff8ea",.72)}, #eee7da, ${mix(m.cb,"#fff8ea",.72)}, ${mix(m.cb,"#000000",.18)});box-shadow:inset 0 0 0 1px #1c1e21"></span> <b>${m.gb}</b>`;
+  if (mode === "guc") return `vekil yok <span style="display:inline-block;width:110px;height:10px;border-radius:3px;background:linear-gradient(90deg,#7a1012,#e0503a,#f2d34a,#5bbf4d,#0d5a22)"></span> yarısı`;
+  if (mode === "teskilat") return `Teşkilat seviyem 0 <span style="display:inline-block;width:80px;height:10px;border-radius:3px;background:linear-gradient(90deg,#f7f3ea,#d9473f)"></span> 3`;
+  if (mode === "parti") return "İlde en çok vekili alan parti";
+  return "Sade harita";
+}
+function chipStyle(m){ return m.a ? `--a:${m.a};--b:${m.b}` : `--c:${m.c}`; }
+
+const CONCEPTS = [
+  {id:"A", name:"Klasör sekmeleri", desc:"Renk seçenekleri haritanın üstüne yapışık klasör sekmeleri; seçili sekme denizle aynı renge karışıp haritaya bağlanır. İşaretler haritanın sağ üstünde yüzen haplar, renk anahtarı sol altta kâğıt etiket.",
+    pros:["Harita alanı en büyük kalır","Seçili mod çok net okunur","Mevcut sekme diline yakın"], build(root, st){
+    root.innerHTML = `<div class="tabs">${MODES.map(m=>`<button class="tab ${st.mode===m.k?"on":""}" data-m="${m.k}">${m.t}${m.a?`<span class="sw split" style="${chipStyle(m)}"></span>`:""}</button>`).join("")}<span class="sep"></span><button class="tab">HEDEF · 2</button></div>
+      <div class="map"><svg></svg><div class="pins">${["vekil","teskilat"].map(k=>`<button class="pin ${st.marks===k?"on":""}" data-k="${k}">${k==="vekil"?"● Vekil":"▲ Teşkilat"}</button>`).join("")}</div><div class="legend">${legendHTML(st.mode)}</div></div>`; }},
+  {id:"B", name:"Jeton rafı", desc:"Ahşap bir rafın üstünde poker jetonu gibi renk jetonları; spektrum jetonları iki grubun renginde ikiye bölünmüş. Seçili jeton yukarı kalkar, altın halka alır. İşaretler piyon yuvaları, anahtar rafın ucunda eğik bir kart.",
+    pros:["En 'masa oyunu' hissi","Spektrum renkleri jetonda doğrudan görünür","Dokunmatikte büyük hedefler"], build(root, st){
+    root.innerHTML = `<div class="rack"><span class="label">RENK</span><div class="chips">${MODES.map(m=>`<button class="chip ${m.a?"split":""} ${st.mode===m.k?"on":""}" style="${chipStyle(m)}" data-m="${m.k}"><span>${m.t.toUpperCase()}</span></button>`).join("")}</div>
+      <span class="divider"></span><span class="label">İŞARET</span><div class="pawns">${["vekil","teskilat"].map(k=>`<button class="pawn ${st.marks===k?"on":""}" data-k="${k}"><span style="font-size:16px">${k==="vekil"?"⬤":"▲"}</span>${k==="vekil"?"VEKİL":"TEŞKİLAT"}</button>`).join("")}</div>
+      <div class="legendcard">${legendHTML(st.mode)}</div></div><div class="map"><svg></svg></div>`; }},
+  {id:"C", name:"Pirinç kadran", desc:"Krem bir cetvel şeridi üzerinde kayan pirinç sürgü: seçilen moda doğru kayar. Spektrumların altında grup renklerinden ince çizgi. İşaretler koyu bir anahtar kutusunda; renk anahtarı haritanın sağ altında koyu bir lejant kartı.",
+    pros:["Çok derli toplu, tek satır","Geçiş animasyonu doğal (sürgü kayar)","Lejant haritanın üstünde, göze yakın"], build(root, st){
+    const idx = MODES.findIndex(m=>m.k===st.mode);
+    root.innerHTML = `<div class="strip"><div class="ruler"><div class="knob" style="left:calc(10px + ${idx} * (100% - 20px) / ${MODES.length});width:calc((100% - 20px) / ${MODES.length})"></div>${MODES.map(m=>`<button class="stop ${st.mode===m.k?"on":""}" data-m="${m.k}">${m.t}${m.a?`<span class="bar" style="${chipStyle(m)}"></span>`:""}</button>`).join("")}</div>
+      <div class="toggles">${["vekil","teskilat"].map(k=>`<button class="tg ${st.marks===k?"on":""}" data-k="${k}">${k==="vekil"?"Vekil":"Teşkilat"}</button>`).join("")}<button class="tg">HEDEF</button></div></div>
+      <div class="map"><svg></svg><div class="legend">${legendHTML(st.mode)}</div></div>`; }},
+  {id:"D", name:"Pano kenarı damgalar", desc:"Panonun sol kenarında dikey damga sütunu (renkli yuvarlak + kısa ad); seçili damga deniz yeşili. İşaretler haritanın sağ üstünde iki mühür. Üst bar yok: harita yukarı kadar uzar.",
+    pros:["Haritanın üstü tamamen boş","Renk yuvarlakları anahtar görevi de görür","Sütun dar (60 px)"], build(root, st){
+    root.innerHTML = `<div class="side">${MODES.map(m=>`<button class="stamp ${st.mode===m.k?"on":""}" data-m="${m.k}"><span class="dot ${m.a?"split":""}" style="${chipStyle(m)}"></span>${m.t}</button>`).join("")}</div>
+      <div class="top">${["vekil","teskilat"].map(k=>`<button class="seal ${st.marks===k?"on":""}" data-k="${k}">${k==="vekil"?"VEKİL":"TEŞK."}</button>`).join("")}</div><div class="map" style="height:300px"><svg></svg></div>`; }},
+  {id:"E", name:"Gazete şeridi", desc:"Haritanın üstünde, seçim gecesi gazetesini anımsatan bir manşet şeridi: serif yazılı seçenekler, seçilen altı çizili. Renk anahtarı şeridin altında italik bir fotoğraf altı yazısı gibi.",
+    pros:["Seçim gecesi / gazete temasıyla bütün","Yazı odaklı, sakin","İnce, az yer kaplar"], build(root, st){
+    root.innerHTML = `<div class="paper"><div class="row"><span class="kicker">HARİTA</span>${MODES.map(m=>`<button class="item ${st.mode===m.k?"on":""}" data-m="${m.k}"><i class="${m.a?"split":""}" style="${chipStyle(m)}"></i>${m.t}</button>`).join("")}<span class="rule"></span><span class="kicker">İŞARET</span>${["vekil","teskilat"].map(k=>`<button class="item ${st.marks===k?"on":""}" data-k="${k}">${k==="vekil"?"Vekil":"Teşkilat"}</button>`).join("")}</div>
+      <div class="caption">${legendHTML(st.mode)}</div></div><div class="map"><svg></svg></div>`; }},
+];
+
+const wrap = document.getElementById("wrap");
+CONCEPTS.forEach((c, n) => {
+  const st = {mode: ["emek","kusak","parti","inanc","yonetim"][n], marks: n % 2 ? "teskilat" : "vekil"};
+  const el = document.createElement("div"); el.className = "concept " + c.id;
+  el.innerHTML = `<div class="about"><span class="code">${c.id}</span><h2>${c.name}</h2><p>${c.desc}</p><ul>${c.pros.map(p=>`<li>${p}</li>`).join("")}</ul></div><div class="board"></div>`;
+  wrap.appendChild(el);
+  const board = el.querySelector(".board");
+  const render = () => { c.build(board, st); drawMap(board.querySelector("svg"), st.mode, st.marks);
+    board.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { st.mode = b.dataset.m; render(); });
+    board.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { st.marks = st.marks === b.dataset.k ? "" : b.dataset.k; render(); }); };
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Bütçe paneli A+B konseptleri</title>
+<style>
+  @font-face { font-family:"PGM Display"; src:url("../pgm_republic/assets/fonts/PGMDisplay-Regular.ttf"); }
+  @font-face { font-family:"Nunito"; src:url("../pgm_republic/assets/fonts/Nunito.ttf"); font-weight:200 1000; }
+  :root { --cream:#f6efe0; --cream2:#efe4cc; --slot:#e6dcc3; --slot2:#d9ceb4; --teal:#2f8f8a; --teal2:#1f625e; --ink:#1c1e21; --wood:#7a5233; --wood2:#5b3d26;
+    --gold:#e8b13a; --gold2:#b8862a; --muted:#7c705e; --red:#c8453a; --red2:#8e2b23; --green:#3f9a52; --green2:#2a6e3a; --paper:#fbf6ea; --money:#2f8a4a;
+    --p1:#d9433b; --p2:#2d6fb8; --p3:#7a9c2e; --p4:#8a4fb8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#16402e radial-gradient(circle at 30% 10%, #1f5a40, #123625); font-family:"Nunito","Segoe UI",sans-serif; color:var(--ink); }
+  h1,h2,h3,.disp { font-family:"PGM Display","Nunito",sans-serif; font-weight:400; letter-spacing:.5px; }
+  header { padding:24px 34px 4px; color:#fff7e6; }
+  header h1 { margin:0; font-size:34px; text-shadow:0 3px 0 #0b2418; }
+  header p { margin:6px 0 0; max-width:1240px; opacity:.9; font-weight:700; line-height:1.45; }
+
+  /* ---------- Kontrol masası ---------- */
+  .controls { margin:16px 34px 0; background:linear-gradient(var(--cream), var(--cream2)); border-radius:16px; padding:12px 16px; display:flex; flex-wrap:wrap; gap:18px; align-items:center;
+    box-shadow:0 6px 0 #b08a5a, 0 14px 20px rgba(0,0,0,.3); position:sticky; top:8px; z-index:20; }
+  .ctl { display:flex; align-items:center; gap:6px; }
+  .ctl .cap { font-weight:900; font-size:12px; letter-spacing:1px; color:var(--muted); margin-right:2px; }
+  .seg { border:0; border-radius:10px; padding:7px 12px; font-family:"PGM Display"; font-size:15px; background:var(--slot); color:var(--muted); box-shadow:0 3px 0 #c9bb98; cursor:pointer; }
+  .seg.on { background:var(--teal); color:#fff; box-shadow:0 3px 0 var(--teal2); }
+  .seg.act { background:var(--gold); color:#3a2a08; box-shadow:0 3px 0 var(--gold2); }
+
+  .wrap { padding:22px 34px 60px; display:grid; gap:40px; }
+  .concept { display:grid; grid-template-columns:300px 1fr; gap:24px; align-items:start; }
+  .about { color:#fff7e6; }
+  .about .code { display:inline-block; background:var(--gold); color:#3a2a08; font-weight:900; border-radius:8px; padding:3px 10px; letter-spacing:1px; }
+  .about h2 { margin:10px 0 6px; font-size:24px; }
+  .about p { margin:0 0 8px; font-weight:700; opacity:.88; font-size:14px; line-height:1.45; }
+  .about ul { margin:0; padding-left:18px; font-size:13.5px; opacity:.85; font-weight:700; line-height:1.45; }
+  .about .fix { margin-top:10px; background:rgba(255,247,230,.12); border-left:4px solid var(--gold); padding:8px 10px; border-radius:6px; font-size:13px; font-weight:800; }
+  .stage { display:flex; gap:26px; align-items:flex-start; flex-wrap:wrap; }
+  .lbl-above { color:#fff7e6; font-weight:900; font-size:12px; letter-spacing:1.5px; opacity:.75; margin:0 0 6px 4px; }
+
+  /* Oyundaki sağ sütun ve alt bant ölçüsü (1920 px konsept ölçeği) */
+  .col { width:380px; background:linear-gradient(var(--cream), var(--cream2)); border-radius:18px; padding:14px; box-shadow:0 8px 0 #b08a5a, 0 20px 26px rgba(0,0,0,.35); position:relative; }
+  .col:before { content:""; position:absolute; inset:5px; border:2px solid var(--teal); border-radius:14px; pointer-events:none; }
+  .hud { width:600px; background:linear-gradient(#8a5d3a, #6e4a2d); border-radius:16px; padding:14px; box-shadow:0 6px 0 #4a311d, 0 16px 22px rgba(0,0,0,.35); display:flex; gap:12px; align-items:stretch; }
+  .sec { display:flex; align-items:center; gap:8px; margin:2px 2px 10px; }
+  .sec h3 { margin:0; font-size:20px; }
+  .sec .sp { flex:1; }
+  .sec .tag { font-weight:900; font-size:11px; letter-spacing:1px; color:var(--muted); }
+
+  .card { background:#fff8ea; border-radius:14px; padding:12px 14px; box-shadow:0 3px 0 #d8c9a6; }
+  .cap { font-weight:900; font-size:11px; letter-spacing:1.2px; color:var(--muted); }
+  .num { font-family:"PGM Display"; line-height:1; }
+  .money { color:var(--money); }
+  .pos { color:var(--green); } .neg { color:var(--red); } .zero { color:var(--muted); }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:var(--slot); border-radius:20px; padding:3px 10px 3px 4px; font-weight:900; font-size:12px; }
+  .chip .dot { width:16px; height:16px; border-radius:50%; border:2px solid rgba(0,0,0,.18); }
+  .mono { font-weight:900; }
+  .hatch { background-image:repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 5px, rgba(255,255,255,0) 5px 10px) !important; }
+
+  .pips { display:inline-flex; gap:3px; }
+  .pips i { width:13px; height:13px; border-radius:4px; background:var(--slot2); display:block; }
+  .pips i.on { background:var(--ink); }
+  .tax3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .tx { border-radius:10px; padding:5px 4px 6px; text-align:center; background:var(--slot); box-shadow:0 3px 0 #c9bb98; color:var(--muted); }
+  .tx .t { font-family:"PGM Display"; font-size:15px; }
+  .tx .s { font-size:10.5px; font-weight:900; }
+  .tx.on { color:#fff; }
+  .tx.on.l0 { background:var(--green); box-shadow:0 3px 0 var(--green2); }
+  .tx.on.l1 { background:var(--teal); box-shadow:0 3px 0 var(--teal2); }
+  .tx.on.l2 { background:var(--red); box-shadow:0 3px 0 var(--red2); }
+  .lg { display:grid; grid-template-columns:14px 1fr auto; gap:7px; align-items:center; font-weight:900; font-size:13px; padding:4px 6px; border-radius:8px; }
+  .lg.me { background:#f1e3c4; }
+  .lg .sw { width:14px; height:14px; border-radius:4px; }
+  .lg .v { font-family:"PGM Display"; font-size:17px; }
+  .lg .of { font-size:11.5px; color:var(--muted); font-weight:900; }
+  .facts { display:grid; gap:4px; font-weight:900; font-size:12.5px; }
+  .facts .r { display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px dashed rgba(80,60,30,.2); padding-bottom:3px; }
+  .facts .r:last-child { border:0; }
+  .elect { margin-top:8px; background:#f3e3c2; border-radius:12px; padding:7px 12px; font-weight:900; font-size:12.5px; display:flex; gap:8px; align-items:center; }
+  .elect .b { background:var(--ink); color:#fff7e6; border-radius:7px; padding:2px 8px; font-size:11px; letter-spacing:1px; }
+  .opp { font-weight:800; font-size:12.5px; color:var(--muted); }
+  .pbar { height:26px; border-radius:9px; background:var(--slot); display:flex; overflow:hidden; box-shadow:inset 0 2px 0 rgba(0,0,0,.08); }
+  .pbar .s { position:relative; display:flex; height:100%; border-right:3px solid #fff8ea; }
+  .pbar .s:last-child { border-right:0; }
+  .pbar .left { height:100%; } .pbar .spent { height:100%; opacity:.35; }
+  .pbar .s .in { position:absolute; inset:0; display:flex; align-items:center; padding-left:8px; color:#fff; font-weight:900; font-size:12px; text-shadow:0 1px 0 rgba(0,0,0,.35); white-space:nowrap; }
+  .compact .lg { grid-template-columns:14px 1fr; align-items:start; row-gap:0; }
+  .compact .lg .sw { margin-top:3px; }
+  .compact .lg .v { grid-column:2; }
+  .row2 { display:grid; gap:12px; align-items:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bütçe paneli · A + B birleşimleri</h1>
+  <p>A'nın düzeni (vergi kademeleri, hazine, pay listesi, seçim şeridinin kartın yerini almaması) ile B'nin görselleri (hazine pastası, vergi kadranı) dört farklı biçimde birleştirildi. Hepsi sağ sütun genişliğinde (oyunda meclisin altı). Üstteki düğmelerle rolü, vergiyi, döngüdeki turu ve harcamayı değiştirip dene; 4. tur seçim turudur.</p>
+</header>
+
+<div class="controls">
+  <div class="ctl"><span class="cap">ROLÜN</span>
+    <button class="seg" data-k="role" data-v="pm">Başbakan</button><button class="seg" data-k="role" data-v="partner">Ortak</button><button class="seg" data-k="role" data-v="opp">Muhalefet</button></div>
+  <div class="ctl"><span class="cap">ORTAK SAYISI</span>
+    <button class="seg" data-k="n" data-v="1">Tek parti</button><button class="seg" data-k="n" data-v="2">2</button><button class="seg" data-k="n" data-v="3">3</button></div>
+  <div class="ctl"><span class="cap">VERGİ</span>
+    <button class="seg" data-k="tax" data-v="0">Düşük</button><button class="seg" data-k="tax" data-v="1">Normal</button><button class="seg" data-k="tax" data-v="2">Yüksek</button></div>
+  <div class="ctl"><span class="cap">DÖNGÜDE TUR</span>
+    <button class="seg" data-k="cycle" data-v="1">1</button><button class="seg" data-k="cycle" data-v="2">2</button><button class="seg" data-k="cycle" data-v="3">3</button><button class="seg" data-k="cycle" data-v="4">4 · seçim</button></div>
+  <div class="ctl"><span class="cap">HARCA</span>
+    <button class="seg act" id="spendMe">Ben 50 M</button><button class="seg act" id="spendOther">Ortak 50 M</button><button class="seg" id="reset">Sıfırla</button></div>
+</div>
+
+<div class="wrap">
+  <section class="concept">
+    <div class="about"><span class="code">AB1</span><h2>Pasta + pay listesi</h2>
+      <p>A'nın kartı aynen; pay çubuğunun yerine solda küçük hazine pastası, sağda pay listesi. Vergi üstte üç kademe.</p>
+      <ul><li>Pastanın ortasında hazine, dilimler partiler, harcanan kısım soluk.</li><li>Senin dilimin dışında siyah kemer.</li><li>En dengeli seçenek: yükseklik A ile aynı.</li></ul></div>
+    <div><div class="lbl-above">SAĞ SÜTUN</div><div class="col" id="AB1"></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="about"><span class="code">AB2</span><h2>Kadran başlık + pay çubuğu</h2>
+      <p>Vergi kademeleri yerine üstte yarım kadran: ibre yürürlükteki vergiyi gösterir, iki yanında gelir ve seçmen etkisi. Altında A'nın hazinesi ve pay çubuğu.</p>
+      <ul><li>Vergi "ne kadar sıkı" sorusu ibreyle anında okunur.</li><li>Pay çubuğu en az yer kaplayan pay göstergesi.</li><li>Döngü pulları kadranın altında: seçime yaklaştıkça etkinin büyüdüğü görülür.</li></ul></div>
+    <div><div class="lbl-above">SAĞ SÜTUN</div><div class="col" id="AB2"></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="about"><span class="code">AB3</span><h2>Hazine kemeri</h2>
+      <p>Pasta yarım daireye açılır: hazine bir kemer, kemerin dilimleri partiler, kemerin ortasında hazine rakamı. Kemerin altında vergi kademeleri ve pay listesi.</p>
+      <ul><li>Pasta kadar görsel, ama yarı yükseklikte.</li><li>Kemerin dış çizgisi tur sonu gelirini "dolacak kısım" olarak gösterir.</li><li>Muhalefette kemer gri, "payın yok" yazar.</li></ul></div>
+    <div><div class="lbl-above">SAĞ SÜTUN</div><div class="col" id="AB3"></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="about"><span class="code">AB4</span><h2>Vergi halkalı pasta</h2>
+      <p>Tek bir yuvarlak gösterge: iç pasta hazine payları, dış ince halka vergi kademesi (yeşil, sarı, kırmızı üç yay; yürürlükteki dolu, diğerleri soluk). Yanında kompakt bilgi listesi.</p>
+      <ul><li>En kompakt: vergi ve hazine tek göstergede.</li><li>Sağdaki liste: senin payın büyük, gelir, seçmen etkisi, döngü.</li><li>Seçim turunda halkanın ortasında küçük "SANDIK" etiketi.</li></ul></div>
+    <div><div class="lbl-above">SAĞ SÜTUN</div><div class="col" id="AB4"></div></div>
+  </section>
+</div>
+
+<script>
+const S = { role:"pm", n:2, tax:1, cycle:2, spentMe:84, spentOther:50 };
+const BASE = 340, REV = [80, 140, 200], TURN = [0.08, 0, -0.08], TITLES = ["Düşük", "Normal", "Yüksek"];
+const TAXHEX = ["#3f9a52", "#2f8f8a", "#c8453a"];
+const ALL = [{name:"Yeni Yol", hex:"#d9433b"}, {name:"Ova Partisi", hex:"#2d6fb8"}, {name:"Toprak", hex:"#7a9c2e"}, {name:"Mavi Parti", hex:"#8a4fb8"}];
+function fmt(v){ return (Math.round(v*10)/10).toString().replace(".", ",") + " M"; }
+function sgn(v){ if (Math.abs(v) < 1e-9) return "±0"; return (v>0?"+":"−") + Math.abs(v).toFixed(2).replace(".", ","); }
+function cls(v){ return Math.abs(v)<1e-9 ? "zero" : (v>0 ? "pos" : "neg"); }
+function pips(){ let h=""; for (let i=1;i<=4;i++) h += `<i class="${i<=S.cycle?"on":""}"></i>`; return `<span class="pips">${h}</span>`; }
+
+function model(){
+  const inGov = S.role !== "opp";
+  const shares = {1:[1], 2:[0.6,0.4], 3:[0.5,0.3,0.2]}[S.n];
+  let parties;
+  if (inGov) {
+    parties = shares.map((sh,i) => ({...ALL[i], share:sh, k: i===0 ? "pm" : "o"+i}));
+    const meIdx = S.role === "pm" || S.n === 1 ? 0 : 1;
+    parties[meIdx].k = "me";
+    parties.forEach((p,i) => p.spent = p.k==="me" ? S.spentMe : (i === (meIdx===0?1:0) ? S.spentOther : 0));
+  } else {
+    parties = shares.map((sh,i) => ({...ALL[i+1], share:sh, k:"g"+i, spent: i===0 ? S.spentOther : 0}));
+  }
+  parties.forEach(p => { p.full = BASE*p.share; p.spent = Math.min(p.spent, p.full); p.left = p.full - p.spent; });
+  // Benim dilimim önde
+  parties.sort((a,b) => (b.k==="me") - (a.k==="me"));
+  const treasury = BASE - parties.reduce((t,p) => t + p.spent, 0);
+  const effect = TURN[S.tax]*S.cycle, me = parties.find(p => p.k==="me");
+  return { inGov, parties, treasury, effect, me, myEffect: me ? effect*me.share : 0, election: S.cycle===4 };
+}
+function arc(cx, cy, r, a0, a1){
+  const p0=[cx+r*Math.cos(a0), cy+r*Math.sin(a0)], p1=[cx+r*Math.cos(a1), cy+r*Math.sin(a1)];
+  return `M ${p0[0].toFixed(2)} ${p0[1].toFixed(2)} A ${r} ${r} 0 ${(a1-a0)>Math.PI?1:0} 1 ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`;
+}
+// Dilimli halka: a0'dan başlayıp toplam "span" açıya yayılır.
+function slices(m, cx, cy, r, w, a0, span, opts={}){
+  let a = a0, svg = `<path d="${arc(cx,cy,r,a0,a0+span-0.0001)}" fill="none" stroke="#e6dcc3" stroke-width="${w}"/>`;
+  m.parties.forEach(p => {
+    const sp = p.share*span, gap = m.parties.length>1 ? 0.025 : 0;
+    const col = m.inGov ? p.hex : "#a59a86";
+    const lf = p.full>0 ? sp*p.left/p.full : 0;
+    if (lf > 0.01) svg += `<path d="${arc(cx,cy,r,a+gap,a+lf-(lf>=sp-0.001?gap:0))}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+    if (sp-lf > 0.01) svg += `<path d="${arc(cx,cy,r,a+lf,a+sp-gap)}" fill="none" stroke="${col}" stroke-opacity=".28" stroke-width="${w}"/>`;
+    if (p.k==="me" && opts.belt !== false) svg += `<path d="${arc(cx,cy,r+w/2+4,a+gap,a+sp-gap)}" fill="none" stroke="#1c1e21" stroke-width="4" stroke-linecap="round"/>`;
+    a += sp;
+  });
+  return svg;
+}
+function taxTiles(){
+  let h=""; for (let l=0;l<3;l++){ const e=TURN[l]*S.cycle;
+    h += `<div class="tx ${l===S.tax?"on l"+l:""}"><div class="t">${TITLES[l].toUpperCase()}</div><div class="s">+${REV[l]} M · ${e===0?"etkisiz":(e>0?"olumlu":"olumsuz")}</div></div>`; }
+  return `<div class="tax3">${h}</div>`;
+}
+function legend(m){
+  if (!m.inGov) return `<div class="opp">Muhalefettesin: hazineyi yalnız hükümet partileri harcar, payın yok.</div>` +
+    m.parties.map(p => `<div class="lg"><span class="sw" style="background:#a59a86"></span><span>${p.name}</span><span class="v">${fmt(p.left)}</span></div>`).join("");
+  return m.parties.map(p => `<div class="lg ${p.k==="me"?"me":""}"><span class="sw" style="background:${p.hex}"></span>
+    <span>${p.k==="me"?"PAYIN":p.name} · %${Math.round(p.share*100)}</span><span class="v">${fmt(p.left)} <span class="of">/ ${Math.round(p.full)}</span></span></div>`).join("");
+}
+function voter(m){
+  if (!m.inGov) return `<span class="zero">vergi sana yazılmaz</span>`;
+  return `<span class="num ${cls(m.myEffect)}" style="font-size:16px">${sgn(m.myEffect)}</span> puan / sıra`;
+}
+function electStrip(m){ return m.election ? `<div class="elect"><span class="b">SANDIK</span> Seçim bu turun sonunda · hazine olduğu gibi devreder</div>` : ""; }
+function header(title, tag){ return `<div class="sec"><h3>${title}</h3><span class="sp"></span><span class="tag">${tag}</span></div>`; }
+
+// ---------- AB1 ----------
+function rAB1(m){
+  const svg = slices(m, 70, 70, 50, 24, -Math.PI/2, Math.PI*2) +
+    `<text x="70" y="70" text-anchor="middle" font-family="PGM Display" font-size="22" fill="#2f8a4a">${Math.round(m.treasury)}</text>
+     <text x="70" y="85" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#7c705e" letter-spacing="1">HAZİNE</text>`;
+  document.getElementById("AB1").innerHTML = header("BÜTÇE", "VERGİ YASAYLA DEĞİŞİR") + taxTiles() + `
+    <div class="card" style="margin-top:10px">
+      <div class="row2" style="grid-template-columns:140px 1fr;gap:8px"><svg viewBox="0 0 140 140" width="140" height="140">${svg}</svg>
+        <div class="compact" style="display:grid;gap:3px">${legend(m)}</div></div>
+      <div class="facts" style="margin-top:8px">
+        <div class="r"><span>Tur sonu gelir</span><span class="num pos" style="font-size:16px">+${REV[S.tax]} M</span></div>
+        <div class="r"><span>Seçmene ${voter(m)}</span>${pips()}</div></div>
+    </div>` + electStrip(m);
+}
+
+// ---------- AB2 ----------
+function dial(cx, cy, r){
+  const a = [-150, -90, -30][S.tax]*Math.PI/180;
+  return `<path d="${arc(cx,cy,r,-Math.PI*5/6,-Math.PI*2/3-0.03)}" stroke="${TAXHEX[0]}" stroke-opacity="${S.tax===0?1:.35}" stroke-width="14" fill="none"/>
+    <path d="${arc(cx,cy,r,-Math.PI*2/3+0.03,-Math.PI/3-0.03)}" stroke="#e8b13a" stroke-opacity="${S.tax===1?1:.35}" stroke-width="14" fill="none"/>
+    <path d="${arc(cx,cy,r,-Math.PI/3+0.03,-Math.PI/6)}" stroke="${TAXHEX[2]}" stroke-opacity="${S.tax===2?1:.35}" stroke-width="14" fill="none"/>
+    <line x1="${cx}" y1="${cy}" x2="${(cx+(r-9)*Math.cos(a)).toFixed(1)}" y2="${(cy+(r-9)*Math.sin(a)).toFixed(1)}" stroke="#1c1e21" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="8" fill="#1c1e21"/>`;
+}
+function rAB2(m){
+  let bar = "";
+  m.parties.forEach(p => { const lf = p.full>0 ? p.left/p.full*100 : 0, col = m.inGov ? p.hex : "#a59a86";
+    bar += `<div class="s" style="width:${p.share*100}%"><div class="left" style="width:${lf}%;background:${col}"></div><div class="spent hatch" style="width:${100-lf}%;background:${col}"></div>
+      <div class="in">${p.k==="me" ? "PAYIN "+fmt(p.left) : fmt(p.left)}</div></div>`; });
+  document.getElementById("AB2").innerHTML = header("BÜTÇE", "VERGİ") + `
+    <div class="card"><div class="row2" style="grid-template-columns:1fr 130px 1fr;gap:6px">
+      <div style="text-align:left"><div class="cap">TUR SONU</div><div class="num pos" style="font-size:22px">+${REV[S.tax]} M</div></div>
+      <svg viewBox="0 0 130 80" width="130" height="80">${dial(65, 70, 52)}</svg>
+      <div style="text-align:right"><div class="cap">SEÇMENE</div><div style="font-weight:900;font-size:12px">${voter(m)}</div></div></div>
+      <div style="display:flex;justify-content:center;gap:10px;align-items:center;margin-top:2px"><span class="num" style="font-size:18px">${TITLES[S.tax].toUpperCase()}</span>${pips()}</div></div>
+    <div class="card" style="margin-top:10px">
+      <div style="display:flex;align-items:flex-end"><div><div class="cap">DEVLET HAZİNESİ</div><div class="num money" style="font-size:34px">${fmt(m.treasury)}</div></div></div>
+      <div class="pbar" style="margin-top:8px">${bar}</div>
+      <div style="display:grid;gap:2px;margin-top:6px">${legend(m)}</div></div>` + electStrip(m);
+}
+
+// ---------- AB3 ----------
+function rAB3(m){
+  const cx=150, cy=118, r=96, w=30;
+  const rev = REV[S.tax]/(BASE+REV[S.tax]);
+  let svg = slices(m, cx, cy, r, w, Math.PI, Math.PI, {belt:false});
+  // dolacak gelir: dış ince çizgi
+  svg += `<path d="${arc(cx,cy,r+w/2+7,Math.PI,Math.PI*2-0.0001)}" fill="none" stroke="#d9ceb4" stroke-width="5" stroke-linecap="round"/>`;
+  svg += `<path d="${arc(cx,cy,r+w/2+7,Math.PI*2-Math.PI*rev,Math.PI*2-0.0001)}" fill="none" stroke="#3f9a52" stroke-width="5" stroke-linecap="round"/>`;
+  let a = Math.PI; m.parties.forEach(p => { const sp=p.share*Math.PI; if (p.k==="me") svg += `<path d="${arc(cx,cy,r-w/2-6,a+0.03,a+sp-0.03)}" fill="none" stroke="#1c1e21" stroke-width="4" stroke-linecap="round"/>`; a+=sp; });
+  svg += `<text x="${cx}" y="${cy-30}" text-anchor="middle" font-family="PGM Display" font-size="30" fill="#2f8a4a">${fmt(m.treasury)}</text>
+    <text x="${cx}" y="${cy-12}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="11" fill="#7c705e" letter-spacing="1.5">DEVLET HAZİNESİ</text>
+    <text x="${cx}" y="${cy+12}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="11" fill="#3f9a52">tur sonu +${REV[S.tax]}</text>`;
+  document.getElementById("AB3").innerHTML = header("BÜTÇE", "BU DÖNEM") + `
+    <div class="card"><svg viewBox="0 0 300 136" width="100%">${svg}</svg>
+      <div style="display:grid;gap:2px;margin-top:2px">${legend(m)}</div></div>
+    <div style="margin-top:10px">${taxTiles()}</div>
+    <div class="facts" style="margin-top:8px;padding:0 4px"><div class="r"><span>Seçmene ${voter(m)}</span>${pips()}</div></div>` + electStrip(m);
+}
+
+// ---------- AB4 ----------
+function rAB4(m){
+  const cx=80, cy=80;
+  let svg = slices(m, cx, cy, 46, 22, -Math.PI/2, Math.PI*2, {belt:false});
+  // dış vergi halkası: üç yay
+  const segs = [[-Math.PI*0.5, Math.PI/6], [Math.PI/6, Math.PI*5/6], [Math.PI*5/6, Math.PI*1.5]];
+  segs.forEach((s,l) => { svg += `<path d="${arc(cx,cy,70,s[0]+0.06,s[1]-0.06)}" fill="none" stroke="${l===1?"#e8b13a":TAXHEX[l]}" stroke-opacity="${l===S.tax?1:.22}" stroke-width="${l===S.tax?12:8}" stroke-linecap="round"/>`; });
+  svg += `<text x="${cx}" y="${cy+2}" text-anchor="middle" font-family="PGM Display" font-size="21" fill="#2f8a4a">${Math.round(m.treasury)}</text>
+    <text x="${cx}" y="${cy+16}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="8.5" fill="#7c705e" letter-spacing="1">${m.election?"SANDIK":"HAZİNE"}</text>`;
+  const me = m.me;
+  document.getElementById("AB4").innerHTML = header("BÜTÇE", "VERGİ · HAZİNE") + `
+    <div class="card"><div class="row2" style="grid-template-columns:160px 1fr">
+      <svg viewBox="0 0 160 160" width="160" height="160">${svg}</svg>
+      <div style="display:grid;gap:6px">
+        <div><div class="cap">VERGİ</div><div class="num" style="font-size:22px;color:${TAXHEX[S.tax]}">${TITLES[S.tax].toUpperCase()}</div></div>
+        ${me ? `<div><div class="cap" style="color:${me.hex}">PAYIN · %${Math.round(me.share*100)}</div><div class="num money" style="font-size:28px">${fmt(me.left)}</div><div class="of" style="font-weight:900;font-size:11.5px;color:var(--muted)">dönem başı ${fmt(me.full)}</div></div>`
+             : `<div class="opp">Muhalefettesin, payın yok.</div>`}
+        <div class="facts"><div class="r"><span>Tur sonu</span><span class="num pos" style="font-size:15px">+${REV[S.tax]} M</span></div>
+          <div class="r"><span>${voter(m)}</span></div><div class="r">${pips()}</div></div>
+      </div></div>
+      <div style="display:grid;gap:2px;margin-top:6px">${legend(m).replace(/<div class="lg me">[\s\S]*?<\/div>/, "")}</div></div>` + electStrip(m);
+}
+
+function render(){
+  document.querySelectorAll(".seg[data-k]").forEach(b => b.classList.toggle("on", String(S[b.dataset.k]) === b.dataset.v));
+  const m = model(); rAB1(m); rAB2(m); rAB3(m); rAB4(m);
+}
+document.querySelectorAll(".seg[data-k]").forEach(b => b.onclick = () => { S[b.dataset.k] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; render(); });
+document.getElementById("spendMe").onclick = () => { S.spentMe = Math.min(BASE, S.spentMe + 50); render(); };
+document.getElementById("spendOther").onclick = () => { S.spentOther = Math.min(BASE, S.spentOther + 50); render(); };
+document.getElementById("reset").onclick = () => { S.spentMe = 0; S.spentOther = 0; render(); };
+render();
+</script>
+</body>
+</html>

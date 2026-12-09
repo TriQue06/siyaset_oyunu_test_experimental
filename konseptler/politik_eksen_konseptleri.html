@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Politik Eksen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--slot:#eadfc4;--line:#e3d5b0;--lip:#c9b689;
+  --edge:#b79a68;--teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;--ink:#2d2a26;--muted:#7a7166;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed}
+.page{max-width:1280px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 44px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.45 "Nunito";color:#d8efe2;margin:10px 0 22px;max-width:1080px}
+.lead b{color:#ffe1a0}
+.rules{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 30px}
+.rule{display:flex;align-items:center;gap:8px;background:rgba(255,246,224,.1);border-radius:12px;padding:8px 12px;font:800 14px/1 "Nunito";color:#fff6e0}
+.rule svg.g{width:22px;height:22px;border-radius:50%;padding:3px;fill:#fff}
+.rule .ar{font:400 20px/1 "Lilita One";color:#ffe1a0}
+.concept{margin:0 0 60px}
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.chead .n{font:400 22px/1 "Lilita One";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 30px/1 "Lilita One";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1080px;margin-bottom:16px}
+.cdesc b{color:#ffe1a0}
+.row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+.board{border-radius:20px;padding:18px;background:linear-gradient(var(--board),var(--board2));
+  box-shadow:inset 0 0 0 4px var(--board),inset 0 0 0 6px var(--teal),0 10px 0 var(--edge),0 22px 30px rgba(0,0,0,.45)}
+.ttl{font:400 24px/1 "Lilita One";color:var(--ink);display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ttl small{font:800 12px/1 "Nunito";color:var(--muted)}
+.ctl{display:flex;gap:10px;align-items:center;margin:0 0 20px;flex-wrap:wrap}
+.ctl button{font:400 16px/1 "Lilita One";background:var(--board);color:var(--teal);border:0;border-radius:12px;padding:10px 16px;box-shadow:0 4px 0 #b79a68;cursor:pointer}
+.ctl span{font:800 14px/1 "Nunito";color:#d8efe2}
+svg text{font-family:"Nunito";font-weight:900}
+.legend{display:flex;flex-direction:column;gap:7px;width:250px}
+.lg{display:flex;align-items:center;gap:9px;background:var(--card);border-radius:12px;padding:7px 10px;box-shadow:inset 0 0 0 1.5px var(--line),0 3px 0 var(--lip)}
+.lg .b{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 2px 0 rgba(0,0,0,.2)}
+.lg .b svg{width:16px;height:16px;fill:#fff}
+.lg .nm{font:400 15px/1 "Lilita One";flex:1}
+.lg .nm small{display:block;font:800 10.5px/1.2 "Nunito";color:var(--muted);margin-top:2px}
+.lg .mv{font:800 12px/1 "Nunito";color:var(--muted);text-align:right}
+.mini{width:330px}
+.chip{display:inline-flex;align-items:center;gap:5px;font:800 11px/1 "Nunito";background:var(--slot);border-radius:8px;padding:5px 8px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Politik eksen · konseptler</h1>
+  <p class="lead">Her parti, seçmen gruplarına hitabına göre iki eksenli bir haritada yer alır ve oyun boyunca kayar. <b>Dikey</b>: Muhafazakâr (üst) – İlerici (alt). <b>Yatay</b>: ekonomik sol (İşçi) – sağ (İşveren). Diğer gruplar ek yön verir. "Turu ilerlet" ile partilerin kaymasını izleyebilirsin.</p>
+  <div class="rules" id="rules"></div>
+  <div class="ctl"><button onclick="step()">Turu ilerlet</button><button onclick="reset()">Başa dön</button><span id="tur">1. tur</span></div>
+
+  <section class="concept">
+    <div class="chead"><span class="n">A</span><h2>Masa haritası</h2></div>
+    <p class="cdesc">Kareli kâğıt gibi bir pano; dört bölge yumuşak renklerle ayrılır ve köşelerde bölge adları (Muhafazakâr Sol, Muhafazakâr Sağ, İlerici Sol, İlerici Sağ) yazar. Eksen uçlarında grup pulları. Partiler logolarıyla durur; arkalarında son turlardaki konumlarından solan noktalı bir iz kalır. Sağda partiler ve bu turki kaymaları ("↑ muhafazakâr" gibi).</p>
+    <div class="row"><div class="board"><div class="ttl">Politik eksen <small>seçmen hitabına göre</small></div><svg id="A" width="560" height="560"></svg></div><div class="legend" id="lgA"></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">B</span><h2>Pusula</h2></div>
+    <p class="cdesc">Yuvarlak bir pusula: merkez halkalar uzaklığı gösterir, dört ana yön grup simgeleriyle işaretli, ara yönlerde küçük çekim okları (Öğrenci ↙, Emekli ←, Bölgeselci ↓, Milliyetçi ↑). Partiler halkalarda kayar; seçili partinin pulu büyür ve ona doğru çekim okları belirir.</p>
+    <div class="row"><div class="board"><div class="ttl">Siyasi pusula</div><svg id="B" width="560" height="560"></svg></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">C</span><h2>Sağ sütunda küçük kart</h2></div>
+    <p class="cdesc">Hükümet sekmesinde, onay göstergesinin altında küçük bir kart: ızgara, eksen uçlarında küçük grup simgeleri, partiler küçük pullar. Kendi partin altın halkalı. Karta dokununca A'daki büyük harita açılır.</p>
+    <div class="row"><div class="board mini"><div class="ttl" style="font-size:17px">POLİTİK EKSEN <span class="chip">dokun: büyüt</span></div><svg id="C" width="294" height="294"></svg></div></div>
+  </section>
+</div>
+<script>
+const GI = {
+ isci:["#E85D75","M756-120 537-339l84-84 219 219-84 84Zm-552 0-84-84 276-276-68-68-28 28-51-51v82l-28 28-121-121 28-28h82l-50-50 142-142q20-20 43-29t47-9q24 0 47 9t43 29l-92 92 50 50-28 28 68 68 90-90q-4-11-6.5-23t-2.5-24q0-59 40.5-99.5T701-841q15 0 28.5 3t27.5 9l-99 99 72 72 99-99q7 14 9.5 27.5T841-701q0 59-40.5 99.5T701-561q-12 0-24-2t-23-7L204-120Z","İşçi"],
+ isveren:["#3D8BDB","M336-120q-91 0-153.5-62.5T120-336q0-38 13-74t37-65l142-171-97-194h530l-97 194 142 171q24 29 37 65t13 74q0 91-63 153.5T624-120H336Zm144-200q-33 0-56.5-23.5T400-400q0-33 23.5-56.5T480-480q33 0 56.5 23.5T560-400q0 33-23.5 56.5T480-320Z","İşveren"],
+ genc:["#F2B632","M480-120 200-272v-240L40-600l440-240 440 240v320h-80v-276l-80 44v240L480-120Zm0-332 274-148-274-148-274 148 274 148Z","Öğrenci"],
+ emekli:["#8B70D6","m320-40-64-48 104-139v-213q0-31 5-67.5t15-67.5l-60 33v142h-80v-188l176-100q25-14 43.5-21.5T494-717q25 0 45.5 21.5T587-628q32 54 58 81t56 41q11-8 19-11t19-3q25 0 43 18t18 42v420h-40v-420q0-8-6-14t-14-6q-8 0-14 6t-6 14v50h-40v-19q-54-23-84-51.5T543-557q-11 28-17.5 68.5T521-412l79 112v260h-80v-200l-71-102-9 142L320-40Zm220-700q-33 0-56.5-23.5T460-820q0-33 23.5-56.5T540-900q33 0 56.5 23.5T620-820q0 33-23.5 56.5T540-740Z","Emekli"],
+ dindar:["#2EAA79","M40-120v-491q-18-11-29-28.5T0-680q0-23 24-56t56-64q32 31 56 64t24 56q0 23-11 40.5T120-611v171h80v-80q0-25 16-48t46-30q-11-17-16.5-37t-5.5-41q0-40 19-74t51-56l170-114 170 114q32 22 51 56t19 74q0 21-5.5 41T698-598q30 7 46 30t16 48v80h80v-171q-18-11-29-28.5T800-680q0-23 24-56t56-64q32 31 56 64t24 56q0 23-11 40.5T920-611v491H520v-160q0-17-11.5-28.5T480-320q-17 0-28.5 11.5T440-280v160H40Z","Muhafazakâr"],
+ ilerici:["#E65AB7","M100-240v-480l360 240-360 240Zm400 0v-480l360 240-360 240Z","İlerici"],
+ ozerkci:["#16A6A1","M400-160h160v-160H400v160ZM160-400h160v-160H160v160Zm240 0h160v-160H400v160Zm240 0h160v-160H640v160Zm0-240h160v-160H640v160ZM320-80v-240H80v-320h480v-240h320v560H640v240H320Z","Bölgeselci"],
+ milliyetci:["#E87532","M200-120v-680h360l16 80h224v400H520l-16-80H280v280h-80Z","Milliyetçi"]
+};
+// Grup yönleri (x: sağ +, y: muhafazakâr +).
+const DIR = {isci:[-1,0],isveren:[1,0],dindar:[0,1],ilerici:[0,-1],genc:[-.6,-.6],emekli:[-.7,0],ozerkci:[0,-.6],milliyetci:[0,.6]};
+const LOGO = {p01:"M480-28 346-160H160v-186L28-480l132-134v-186h186l134-132 134 132h186v186l132 134-132 134v186H614L480-28Z",
+ p05:"m390-80-68-120H190l-90-160 68-120-68-120 90-160h132l68-120h180l68 120h132l90 160-68 120 68 120-90 160H638L570-80H390Z",
+ p07:"M121-121q-41-41-41-99t41-99q41-41 99-41 18 0 35 4.5t32 12.5l153-153v-110q-44-13-72-49.5T340-740q0-58 41-99t99-41q58 0 99 41t41 99q0 48-28 84.5T520-606v110l154 153q15-8 31.5-12.5T740-360q58 0 99 41t41 99q0 58-41 99t-99 41q-58 0-99-41t-41-99q0-18 4.5-35t12.5-32L480-424 343-287q8 15 12.5 32t4.5 35q0 58-41 99t-99 41q-58 0-99-41Z",
+ p12:"M440-80v-73l-64 54-52-61 116-98v-152l-132 76-27 149-79-14 15-83-64 37-40-69 64-37-79-29 27-75 143 51 132-76-132-76-143 52-27-76 79-28-64-37 40-69 64 37-15-83 79-14 27 149 132 76v-152l-116-98 52-61 64 54v-74h80v74l64-54 52 61-116 98v152l131-76 27-149 79 14-15 83 64-37 40 69-64 37 79 28-27 76-143-52-131 76 131 76 143-51 27 75-79 29 64 37-40 69-64-37 15 83-79 14-27-149-131-76v152l116 98-52 61-64-54v73h-80Z"};
+// Partiler: grup hitapları (tur tur değişir).
+const START = [
+ {n:"Yeni Yol",c:"#e0283a",i:"p01",me:true,g:{isci:30,isveren:10,genc:25,emekli:12,dindar:8,ilerici:26,ozerkci:14,milliyetci:6}},
+ {n:"BRP",c:"#f2b632",i:"p05",g:{isci:8,isveren:28,genc:10,emekli:14,dindar:26,ilerici:6,ozerkci:5,milliyetci:24}},
+ {n:"VOP",c:"#7b5bd6",i:"p12",g:{isci:12,isveren:22,genc:18,emekli:8,dindar:9,ilerici:22,ozerkci:20,milliyetci:6}},
+ {n:"OMP",c:"#2fa866",i:"p07",g:{isci:24,isveren:6,genc:6,emekli:26,dindar:24,ilerici:5,ozerkci:6,milliyetci:20}}
+];
+let parties, turn;
+function pos(g){let x=0,y=0,s=0;for(const k in g){s+=g[k];x+=g[k]*DIR[k][0];y+=g[k]*DIR[k][1]}
+  // Ülke ortalaması merkez: herkesin eşit hitabı (0,0) değil, sola kayıklık çıkarılır.
+  let ax=0,ay=0;for(const k in DIR){ax+=DIR[k][0];ay+=DIR[k][1]}ax/=8;ay/=8;
+  return [Math.max(-1,Math.min(1,(x/s-ax)*2.4)),Math.max(-1,Math.min(1,(y/s-ay)*2.4))]}
+function reset(){parties=START.map(p=>({...p,g:{...p.g},trail:[pos(p.g)]}));turn=1;draw()}
+function step(){turn++;
+  const moves=[["isci",6],["dindar",5],["ilerici",6],["milliyetci",5],["genc",6],["isveren",6],["ozerkci",5],["emekli",6]];
+  parties.forEach((p,i)=>{const [k,v]=moves[(turn*3+i*2)%moves.length];p.g[k]+=v;p.last=k;p.trail.push(pos(p.g));if(p.trail.length>6)p.trail.shift()});draw()}
+const gIcon=(k,x,y,r)=>`<g transform="translate(${x},${y})"><circle r="${r}" fill="${GI[k][0]}"/><circle r="${r}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/><svg x="${-r*.62}" y="${-r*.62}" width="${r*1.24}" height="${r*1.24}" viewBox="0 -960 960 960"><path fill="#fff" d="${GI[k][1]}"/></svg></g>`;
+const pawn=(p,x,y,r)=>`<g transform="translate(${x},${y})" style="transition:transform .6s">
+  ${p.me?`<circle r="${r+5}" fill="none" stroke="#f2b632" stroke-width="3.5"/>`:''}
+  <circle cy="3" r="${r}" fill="color-mix(in srgb,${p.c} 55%,#000)"/><circle r="${r}" fill="${p.c}"/>
+  <svg x="${-r*.6}" y="${-r*.6}" width="${r*1.2}" height="${r*1.2}" viewBox="0 -960 960 960"><path fill="#fff" d="${LOGO[p.i]}"/></svg></g>`;
+function drawA(){
+  const W=560,M=60,S=W-2*M,cx=W/2,cy=W/2,P=(v)=>[cx+v[0]*S/2,cy-v[1]*S/2];
+  let s=`<defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="rgba(31,110,112,.09)" stroke-width="1"/></pattern></defs>`;
+  const q=[["#e8f3e8",M,M,"MUHAFAZAKÂR SOL"],["#e6eef8",cx,M,"MUHAFAZAKÂR SAĞ"],["#fbe9ee",M,cy,"İLERİCİ SOL"],["#f3eafa",cx,cy,"İLERİCİ SAĞ"]];
+  q.forEach(([c,x,y])=>s+=`<rect x="${x}" y="${y}" width="${S/2}" height="${S/2}" fill="${c}"/>`);
+  s+=`<rect x="${M}" y="${M}" width="${S}" height="${S}" fill="url(#grid)" rx="6"/><rect x="${M}" y="${M}" width="${S}" height="${S}" fill="none" stroke="#1f6e70" stroke-width="3" rx="6"/>`;
+  q.forEach(([c,x,y,t],i)=>s+=`<text x="${i%2?x+S/2-10:x+10}" y="${i<2?y+20:y+S/2-10}" text-anchor="${i%2?'end':'start'}" font-size="11" fill="rgba(45,42,38,.45)" letter-spacing="1.5">${t}</text>`);
+  s+=`<line x1="${cx}" y1="${M}" x2="${cx}" y2="${M+S}" stroke="#1f6e70" stroke-width="2" stroke-dasharray="6 5" opacity=".5"/><line x1="${M}" y1="${cy}" x2="${M+S}" y2="${cy}" stroke="#1f6e70" stroke-width="2" stroke-dasharray="6 5" opacity=".5"/>`;
+  s+=gIcon("dindar",cx,M-28,20)+gIcon("ilerici",cx,M+S+28,20)+gIcon("isci",M-28,cy,20)+gIcon("isveren",M+S+28,cy,20);
+  parties.forEach(p=>{const pts=p.trail.map(P);for(let i=0;i<pts.length-1;i++)s+=`<line x1="${pts[i][0]}" y1="${pts[i][1]}" x2="${pts[i+1][0]}" y2="${pts[i+1][1]}" stroke="${p.c}" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round" opacity="${.25+.6*i/pts.length}"/>`;
+    pts.slice(0,-1).forEach((pt,i)=>s+=`<circle cx="${pt[0]}" cy="${pt[1]}" r="4" fill="${p.c}" opacity="${.2+.5*i/pts.length}"/>`)});
+  parties.forEach(p=>{const pt=P(p.trail[p.trail.length-1]);s+=pawn(p,pt[0],pt[1],17)});
+  document.getElementById('A').innerHTML=s;
+  document.getElementById('lgA').innerHTML=parties.map(p=>{const t=p.trail,a=t[t.length-2]||t[0],b=t[t.length-1];const dx=b[0]-a[0],dy=b[1]-a[1];
+    const mv=Math.abs(dx)+Math.abs(dy)<.01?'—':(Math.abs(dy)>Math.abs(dx)?(dy>0?'↑ muhafazakâr':'↓ ilerici'):(dx>0?'→ sağ':'← sol'));
+    return `<div class="lg"><span class="b" style="background:${p.c}"><svg viewBox="0 -960 960 960"><path d="${LOGO[p.i]}"/></svg></span><div class="nm">${p.n}<small>${b[1]>0?'Muhafazakâr':'İlerici'} ${b[0]>0?'sağ':'sol'}</small></div><div class="mv">${mv}</div></div>`}).join('');
+}
+function drawB(){
+  const W=560,cx=W/2,cy=W/2,R=220,P=(v)=>[cx+v[0]*R*.9,cy-v[1]*R*.9];
+  let s=`<defs><radialGradient id="bg"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#efe2c0"/></radialGradient></defs>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="${R+8}" fill="#c99a4b"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#bg)"/>`;
+  [.33,.66,1].forEach(k=>s+=`<circle cx="${cx}" cy="${cy}" r="${R*k*.9}" fill="none" stroke="rgba(31,110,112,.25)" stroke-width="2" ${k<1?'stroke-dasharray="4 6"':''}/>`);
+  for(let a=0;a<360;a+=15){const r1=R-(a%45?8:16),t=a*Math.PI/180;s+=`<line x1="${cx+Math.cos(t)*R}" y1="${cy+Math.sin(t)*R}" x2="${cx+Math.cos(t)*r1}" y2="${cy+Math.sin(t)*r1}" stroke="#8f6a2e" stroke-width="2"/>`}
+  s+=`<line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy+R}" stroke="#1f6e70" stroke-width="2.5" opacity=".6"/><line x1="${cx-R}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="#1f6e70" stroke-width="2.5" opacity=".6"/>`;
+  s+=gIcon("dindar",cx,cy-R-6,22)+gIcon("ilerici",cx,cy+R+6,22)+gIcon("isci",cx-R-6,cy,22)+gIcon("isveren",cx+R+6,cy,22);
+  // ara çekim okları
+  [["genc",-.6,-.6],["emekli",-.7,-.12],["ozerkci",.12,-.68],["milliyetci",.12,.68]].forEach(([k,x,y])=>{const px=cx+x*R*.62,py=cy-y*R*.62;
+    const d=DIR[k],L=26,ex=px+d[0]*L/Math.hypot(...d),ey=py-d[1]*L/Math.hypot(...d);
+    s+=gIcon(k,px,py,12)+`<line x1="${px}" y1="${py}" x2="${ex}" y2="${ey}" stroke="${GI[k][0]}" stroke-width="3" marker-end="url(#ah)" opacity=".85"/>`});
+  s=`<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a7166"/></marker></defs>`+s;
+  parties.forEach(p=>{const pt=P(p.trail[p.trail.length-1]);s+=pawn(p,pt[0],pt[1],p.me?21:16)});
+  document.getElementById('B').innerHTML=s;
+}
+function drawC(){
+  const W=294,M=26,S=W-2*M,cx=W/2,cy=W/2,P=(v)=>[cx+v[0]*S/2,cy-v[1]*S/2];
+  let s=`<rect x="${M}" y="${M}" width="${S}" height="${S}" rx="10" fill="#fffaf0" stroke="#e3d5b0" stroke-width="2"/>`;
+  for(let i=1;i<6;i++){s+=`<line x1="${M+S*i/6}" y1="${M}" x2="${M+S*i/6}" y2="${M+S}" stroke="rgba(31,110,112,.08)"/><line x1="${M}" y1="${M+S*i/6}" x2="${M+S}" y2="${M+S*i/6}" stroke="rgba(31,110,112,.08)"/>`}
+  s+=`<line x1="${cx}" y1="${M}" x2="${cx}" y2="${M+S}" stroke="#1f6e70" stroke-width="1.5" opacity=".5"/><line x1="${M}" y1="${cy}" x2="${M+S}" y2="${cy}" stroke="#1f6e70" stroke-width="1.5" opacity=".5"/>`;
+  s+=gIcon("dindar",cx,M-12,11)+gIcon("ilerici",cx,M+S+12,11)+gIcon("isci",M-12,cy,11)+gIcon("isveren",M+S+12,cy,11);
+  parties.forEach(p=>{const pt=P(p.trail[p.trail.length-1]);s+=pawn(p,pt[0],pt[1],10)});
+  document.getElementById('C').innerHTML=s;
+}
+function draw(){document.getElementById('tur').textContent=turn+'. tur';drawA();drawB();drawC()}
+document.getElementById('rules').innerHTML=[["isci","←"],["isveren","→"],["dindar","↑"],["ilerici","↓"],["genc","↙"],["emekli","←"],["ozerkci","↓"],["milliyetci","↑"]].map(([k,a])=>
+  `<span class="rule"><svg class="g" style="background:${GI[k][0]}" viewBox="0 -960 960 960"><path d="${GI[k][1]}"/></svg>${GI[k][2]} <span class="ar">${a}</span></span>`).join('');
+reset();
+</script>
+</body>
+</html>

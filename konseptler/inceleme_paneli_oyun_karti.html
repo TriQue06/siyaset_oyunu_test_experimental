@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oyun Kartı Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--slot:#eadfc4;--line:#e3d5b0;--lip:#c9b689;
+  --edge:#b79a68;--edge2:#8f744a;--teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;
+  --ink:#2d2a26;--muted:#7a7166;--muted2:#9a9082;--green:#1f8a4c;--red:#c42b2b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed}
+.page{max-width:1400px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 44px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.4 "Nunito";color:#d8efe2;margin:10px 0 28px;max-width:900px}
+.concept{margin:0 0 56px}
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.chead .num{font:400 22px/1 "Lilita One";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 32px/1 "Lilita One";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1000px;margin-bottom:18px}
+.pair{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.slot{display:flex;flex-direction:column;gap:8px}
+.slot .cap{font:800 13px/1 "Nunito";color:#bfe0cf;letter-spacing:.06em;text-transform:uppercase}
+
+/* sağ sütun panosu (oyundaki 410 x 660) */
+.panel{position:relative;width:410px;height:660px;border-radius:18px;padding:20px 22px 22px;
+  background:radial-gradient(circle at 20px 20px,var(--teal) 3px,transparent 3.5px) 0 0/100% 100% no-repeat,linear-gradient(var(--board),var(--board2));
+  box-shadow:inset 0 0 0 6px var(--board),inset 0 0 0 9px var(--teal),inset 0 0 0 11px var(--board),inset 0 0 0 12px var(--teal),0 8px 0 var(--edge),0 10px 0 var(--edge2),0 18px 28px rgba(0,0,0,.45);
+  display:flex;flex-direction:column}
+@media (max-width:460px){.panel{width:100%}}
+.tabs{display:flex;gap:8px;height:40px;flex:none}
+.tab{flex:1;border-radius:12px 12px 6px 6px;font:400 16px/40px "Lilita One";text-align:center;color:#5d6b6b;background:#e3d5b0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08),0 3px 0 var(--lip)}
+.tab.on{background:var(--mus);color:#4a3203;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 4px 0 var(--mus2),0 6px 8px rgba(0,0,0,.2)}
+.body{flex:1;overflow-y:auto;margin-top:14px;padding:2px 4px 8px 2px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.body::-webkit-scrollbar{width:6px}.body::-webkit-scrollbar-thumb{background:var(--edge);border-radius:3px}
+
+/* ortak parçalar */
+.pawn{flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 62%);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 color-mix(in srgb,var(--c) 55%,#000),0 5px 7px rgba(0,0,0,.22)}
+.pawn svg{width:58%;height:58%;fill:#fff;margin-top:-6%}
+.pawn.txt{font:400 1em/1 "Lilita One";text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.sech{display:flex;align-items:center;gap:8px;font:400 17px/1 "Lilita One";color:var(--teal);margin:18px 0 10px}
+.sech::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--mus);box-shadow:0 2px 0 var(--mus2);flex:none}
+.sech small{margin-left:auto;font:800 12px/1 "Nunito";color:var(--muted2)}
+.cardx{background:var(--card);border-radius:14px;box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip),0 6px 10px rgba(0,0,0,.08);padding:12px}
+.chip{display:inline-flex;align-items:center;gap:5px;font:400 13px/1 "Lilita One";border-radius:8px;padding:5px 8px;color:#fff;background:var(--c);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.chip.soft{color:color-mix(in srgb,var(--c) 70%,#000);background:color-mix(in srgb,var(--c) 18%,#fffaf0);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,#fffaf0)}
+.muted{font:700 13px/1.35 "Nunito";color:var(--muted)}
+.big{font:400 26px/1 "Lilita One"}
+.num{font:400 24px/1 "Lilita One"}
+.lbl{font:800 11px/1 "Nunito";color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+
+/* ========== A · DOSYA KARTI ========== */
+.A .hero{display:flex;gap:12px;align-items:center}
+.A .hero .t{font:400 28px/1 "Lilita One"}
+.A .hero .s{font:700 14px/1.2 "Nunito";color:var(--muted);margin-top:4px}
+.A .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.A .stat{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--lip);padding:9px 6px 8px;text-align:center}
+.A .stat .num{font-size:22px}
+.A .stat .lbl{margin-top:5px}
+.A .tug{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;gap:8px;margin-bottom:10px}
+.A .tug .names{grid-column:1/4;display:flex;justify-content:space-between;font:800 12px/1 "Nunito";color:var(--muted);margin-bottom:-4px;padding:0 38px}
+.A .tugbar{height:16px;border-radius:9px;display:flex;overflow:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.1),0 2px 0 var(--lip)}
+.A .tugbar span{display:flex;align-items:center;font:400 12px/1 "Lilita One";color:#fff;padding:0 6px;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.A .tugbar span:last-child{justify-content:flex-end}
+.A .prow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.A .prow .nm{font:400 15px/1 "Lilita One";display:flex;justify-content:space-between}
+.A .prow .nm b{font:800 13px/1 "Nunito";color:var(--muted)}
+.A .bar{height:9px;border-radius:5px;background:var(--slot);margin-top:5px;box-shadow:inset 0 2px 0 rgba(0,0,0,.07)}
+.A .bar i{display:block;height:100%;border-radius:5px;background:repeating-linear-gradient(90deg,var(--c) 0 12px,color-mix(in srgb,var(--c) 80%,#fff) 12px 14px)}
+.A .seat{font:400 18px/1 "Lilita One";color:var(--c);min-width:24px;text-align:right;text-shadow:0 2px 0 color-mix(in srgb,var(--c) 40%,#000)}
+.A .kv{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:2px dashed var(--line);font:700 14px/1 "Nunito";color:var(--muted)}
+.A .kv:last-child{border:0}
+.A .kv b{font:400 15px/1 "Lilita One";color:var(--ink)}
+.A .track{display:flex;gap:6px}
+.A .track i{width:20px;height:20px;border-radius:50%;background:var(--slot);box-shadow:inset 0 2px 0 rgba(0,0,0,.1)}
+.A .track i.on{background:radial-gradient(circle at 35% 30%,#7fd3c9,var(--teal) 65%);box-shadow:0 2px 0 var(--teal2)}
+.A .ev{display:grid;grid-template-columns:14px 1fr;gap:10px;position:relative;padding-bottom:12px}
+.A .ev::before{content:"";position:absolute;left:6px;top:14px;bottom:0;width:2px;background:var(--line)}
+.A .ev:last-child::before{display:none}
+.A .ev i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#000);margin-top:2px}
+.A .ev .w{font:800 11px/1 "Nunito";color:var(--muted2);text-transform:uppercase;letter-spacing:.05em}
+.A .ev .x{font:700 13px/1.35 "Nunito";color:var(--ink);margin-top:3px}
+.A .id{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.A .id .lbl{text-align:right}
+.A .id .v{font:400 16px/1 "Lilita One"}
+.A .perk{margin-top:10px;font:700 13px/1.4 "Nunito";color:var(--green);background:color-mix(in srgb,var(--green) 9%,#fffaf0);border-radius:10px;padding:8px 10px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--green) 22%,#fffaf0)}
+.A .grow{display:grid;grid-template-columns:26px 92px 1fr 40px;gap:8px;align-items:center;margin-bottom:9px}
+.A .grow .gn{font:800 13px/1 "Nunito"}
+.A .grow .gp{font:400 15px/1 "Lilita One";text-align:right}
+.A .lv{height:12px;border-radius:6px;background:var(--slot);display:flex;overflow:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.07)}
+.A .lv i{display:block;height:100%}
+.A .legend{display:flex;gap:12px;justify-content:flex-end;font:800 11px/1 "Nunito";color:var(--muted);margin:-4px 0 10px}
+.A .legend span{display:flex;align-items:center;gap:4px}
+.A .legend i{width:10px;height:10px;border-radius:3px;background:#777}
+.btn{display:block;width:100%;border:0;border-radius:12px;font:400 17px/1 "Lilita One";color:#fff;padding:12px;background:var(--c);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 5px 0 color-mix(in srgb,var(--c) 55%,#000),0 8px 10px rgba(0,0,0,.2);text-shadow:0 2px 0 rgba(0,0,0,.2);margin-top:10px;cursor:pointer}
+.btn.ghost{color:var(--ink);text-shadow:none;background:#eadfc4;box-shadow:inset 0 -3px 0 rgba(0,0,0,.06),0 4px 0 var(--lip)}
+
+/* ========== B · SEKMELİ DOSYA ========== */
+.B .hero{border-radius:14px;padding:14px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));box-shadow:0 5px 0 color-mix(in srgb,var(--c) 55%,#000),0 8px 12px rgba(0,0,0,.18)}
+.B .hero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 10px,transparent 10px 20px)}
+.B .hero .row{display:flex;gap:12px;align-items:center;position:relative;z-index:1}
+.B .hero .t{font:400 27px/1 "Lilita One";text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.B .hero .s{font:800 13px/1.2 "Nunito";opacity:.92;margin-top:4px}
+.B .hero .pawn{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 rgba(0,0,0,.25),0 0 0 3px rgba(255,255,255,.5)}
+.B .seg{display:flex;background:var(--slot);border-radius:12px;padding:4px;gap:4px;margin:14px 0 4px;box-shadow:inset 0 2px 0 rgba(0,0,0,.08)}
+.B .seg span{flex:1;text-align:center;font:400 14px/30px "Lilita One";color:var(--muted);border-radius:9px}
+.B .seg span.on{background:var(--teal);color:#fff;box-shadow:0 3px 0 var(--teal2)}
+.B .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.B .kpi{background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--lip)}
+.B .kpi .num{font-size:24px;margin-top:4px}
+.B .gauge{display:flex;gap:4px;margin-top:8px}
+.B .gauge i{flex:1;height:10px;border-radius:5px;background:var(--slot)}
+.B .gauge i.on{background:var(--c)}
+.B .top3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.B .tg{background:var(--card);border-radius:12px;padding:10px 6px;text-align:center;box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--lip)}
+.B .tg .pawn{margin:0 auto 6px}
+.B .tg .num{font-size:22px;color:var(--c);text-shadow:0 2px 0 color-mix(in srgb,var(--c) 40%,#000)}
+.B .tg .gn{font:800 12px/1 "Nunito";color:var(--muted);margin-top:4px}
+.B .lead{display:flex;align-items:center;gap:10px}
+.B .lead .t{font:400 17px/1 "Lilita One"}
+.B .pollbar{display:flex;height:22px;border-radius:11px;overflow:hidden;margin-top:10px;box-shadow:0 3px 0 var(--lip)}
+.B .pollbar span{display:grid;place-items:center;font:400 12px/1 "Lilita One";color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.B .note{font:700 13px/1.4 "Nunito";color:var(--muted);margin-top:8px}
+.B .cta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.B .prof{display:flex;gap:12px;align-items:center}
+.B .quote{font:700 13px/1.4 "Nunito";color:var(--muted);font-style:italic;margin-top:8px}
+
+/* ========== C · OYUN KARTI ========== */
+.C .banner{margin:-6px -8px 0;border-radius:14px 14px 0 0;height:118px;position:relative;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 75%,#fff),var(--c));box-shadow:inset 0 -6px 0 color-mix(in srgb,var(--c) 70%,#000)}
+.C .banner::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 80% -20%,rgba(255,255,255,.35),transparent 55%)}
+.C .banner .pawn{position:absolute;left:18px;bottom:-30px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),0 4px 0 color-mix(in srgb,var(--c) 50%,#000),0 0 0 5px var(--board),0 8px 12px rgba(0,0,0,.25)}
+.C .banner .t{position:absolute;left:120px;right:14px;bottom:42px;font:400 28px/1 "Lilita One";color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.22)}
+.C .banner .s{position:absolute;left:120px;right:14px;bottom:20px;font:800 13px/1 "Nunito";color:#fff;opacity:.95}
+.C .under{display:flex;justify-content:flex-end;gap:6px;margin:8px 0 0;min-height:30px;flex-wrap:wrap}
+.C .tokens{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px}
+.C .tok{text-align:center}
+.C .ring{width:62px;height:62px;margin:0 auto;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--c) calc(var(--p)*1%),var(--slot) 0);box-shadow:0 3px 0 var(--lip)}
+.C .ring .pawn{width:46px;height:46px}
+.C .tok .num{font-size:17px;margin-top:6px}
+.C .tok .gn{font:800 11px/1 "Nunito";color:var(--muted);margin-top:3px}
+.C .pairs{display:grid;gap:6px}
+.C .pr{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;overflow:hidden;box-shadow:0 3px 0 var(--lip)}
+.C .pr span{font:400 13px/26px "Lilita One";color:#fff;padding:0 8px;text-shadow:0 1px 0 rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
+.C .pr span:last-child{text-align:right}
+.C .meter{display:flex;align-items:center;gap:10px}
+.C .meter .dial{width:84px;height:46px;border-radius:84px 84px 0 0;position:relative;overflow:hidden;
+  background:conic-gradient(from 270deg at 50% 100%,#c42b2b 0 36deg,#f2b632 36deg 72deg,#e5d16a 72deg 108deg,#7ac25a 108deg 144deg,#1f8a4c 144deg 180deg,transparent 180deg)}
+.C .meter .dial::after{content:"";position:absolute;left:50%;bottom:0;width:3px;height:40px;background:var(--ink);border-radius:2px;transform-origin:bottom;transform:translateX(-50%) rotate(var(--a))}
+.C .meter .dial::before{content:"";position:absolute;left:18px;right:18px;bottom:-24px;height:48px;border-radius:50%;background:var(--card);z-index:1}
+.C .rowc{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:2px dashed var(--line)}
+.C .rowc:last-child{border:0}
+.C .rowc .nm{flex:1;font:400 15px/1 "Lilita One"}
+.C .rowc .v{font:400 15px/1 "Lilita One"}
+.C .stack{display:flex;margin-top:4px}
+.C .stack .pawn{margin-left:-10px}
+.C .stack .pawn:first-child{margin-left:0}
+
+/* ---- oyun kartı v2: sandık ---- */
+.C .sandik .hd{display:grid;grid-template-columns:30px 1fr 70px 78px;gap:8px;font:800 11px/1 "Nunito";color:var(--muted);letter-spacing:.05em;text-transform:uppercase;padding:0 0 6px;border-bottom:2px solid var(--line)}
+.C .sandik .hd span:nth-child(3),.C .sandik .hd span:nth-child(4){text-align:right}
+.C .srow{display:grid;grid-template-columns:30px 1fr 70px 78px;gap:8px;align-items:center;padding:8px 0;border-bottom:2px dashed var(--line)}
+.C .srow:last-child{border:0;padding-bottom:2px}
+.C .srow .nm{font:400 15px/1 "Lilita One"}
+.C .srow .bars{margin-top:5px;position:relative;height:10px;border-radius:5px;background:var(--slot);box-shadow:inset 0 2px 0 rgba(0,0,0,.07)}
+.C .srow .bars .old{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 35%,#fffaf0) 0 4px,color-mix(in srgb,var(--c) 15%,#fffaf0) 4px 8px)}
+.C .srow .bars .now{position:absolute;left:0;top:2px;bottom:2px;border-radius:4px;background:var(--c);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.C .srow .last{text-align:right;font:800 13px/1.2 "Nunito";color:var(--muted)}
+.C .srow .now2{text-align:right;font:400 17px/1 "Lilita One";color:var(--c);text-shadow:0 2px 0 color-mix(in srgb,var(--c) 35%,#000)}
+.C .seats{display:flex;justify-content:flex-end;gap:2px;margin-top:4px;min-height:11px}
+.C .seats i{width:11px;height:11px;border-radius:50%;background:#fffaf0;box-shadow:inset 0 0 0 2.5px var(--c),0 1.5px 0 #8f6c40}
+.C .seats.ghost i{opacity:.45}
+.C .delta{display:inline-block;font:400 11px/1 "Lilita One";border-radius:6px;padding:3px 5px;margin-left:4px;vertical-align:2px;color:#fff;text-shadow:none}
+.C .delta.up{background:#1f8a4c;box-shadow:0 2px 0 #145c33}
+.C .delta.dn{background:#c42b2b;box-shadow:0 2px 0 #8a1d1d}
+.C .delta.eq{background:#9a9082;box-shadow:0 2px 0 #6f675c}
+.C .acc{display:flex;align-items:center;gap:6px;margin-top:10px;font:700 12px/1.3 "Nunito";color:var(--muted)}
+.C .acc i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--mus);box-shadow:0 2px 0 var(--mus2)}
+.C .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.C .box2{border-radius:12px;padding:10px 10px 9px;text-align:center;background:var(--card);box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--lip)}
+.C .box2.hot{background:color-mix(in srgb,var(--c) 10%,#fffaf0);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,#fffaf0),0 3px 0 color-mix(in srgb,var(--c) 45%,#c9b689)}
+.C .box2 .big{font-size:30px;margin-top:6px}
+.C .box2 .sub{font:800 13px/1 "Nunito";color:var(--muted);margin-top:5px}
+.C .natbar{display:flex;height:24px;border-radius:12px;overflow:hidden;margin-top:12px;box-shadow:0 3px 0 var(--lip)}
+.C .natbar span{display:grid;place-items:center;font:400 12px/1 "Lilita One";color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
+.C .natbar span.me{box-shadow:inset 0 0 0 3px var(--mus)}
+.C .natkey{display:flex;justify-content:space-between;margin-top:6px;font:800 11px/1 "Nunito";color:var(--muted)}
+.full .panel{height:auto}
+.full .panel .body{overflow:visible}
+.pros{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.pros span{font:800 13px/1 "Nunito";color:#0f3524;background:#d8efe2;border-radius:999px;padding:7px 12px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Sağ inceleme paneli · oyun kartı</h1>
+  <p class="lead">Seçilen 3. konseptin seçim sonuçları ve anketle yenilenmiş hali. Panoların ölçüsü oyundaki sağ sütunla aynı (1920 genişlikte 410 x 660). Bütün sayılar örnek. Yalnız oyunun kendi simgeleri kullanıldı.</p>
+  <div id="root"></div>
+</div>
+<script>
+const ICONS = {"isci": "M756-120 537-339l84-84 219 219-84 84Zm-552 0-84-84 276-276-68-68-28 28-51-51v82l-28 28-121-121 28-28h82l-50-50 142-142q20-20 43-29t47-9q24 0 47 9t43 29l-92 92 50 50-28 28 68 68 90-90q-4-11-6.5-23t-2.5-24q0-59 40.5-99.5T701-841q15 0 28.5 3t27.5 9l-99 99 72 72 99-99q7 14 9.5 27.5T841-701q0 59-40.5 99.5T701-561q-12 0-24-2t-23-7L204-120Z", "isveren": "M336-120q-91 0-153.5-62.5T120-336q0-38 13-74t37-65l142-171-97-194h530l-97 194 142 171q24 29 37 65t13 74q0 91-63 153.5T624-120H336Zm144-200q-33 0-56.5-23.5T400-400q0-33 23.5-56.5T480-480q33 0 56.5 23.5T560-400q0 33-23.5 56.5T480-320Zm-95-360h190l40-80H345l40 80Zm-49 480h288q57 0 96.5-39.5T760-336q0-24-8.5-46.5T728-423L581-600H380L232-424q-15 18-23.5 41t-8.5 47q0 57 39.5 96.5T336-200Z", "genc": "M480-120 200-272v-240L40-600l440-240 440 240v320h-80v-276l-80 44v240L480-120Zm0-332 274-148-274-148-274 148 274 148Zm0 241 200-108v-151L480-360 280-470v151l200 108Zm0-241Zm0 90Zm0 0Z", "emekli": "m320-40-64-48 104-139v-213q0-31 5-67.5t15-67.5l-60 33v142h-80v-188l176-100q25-14 43.5-21.5T494-717q25 0 45.5 21.5T587-628q32 54 58 81t56 41q11-8 19-11t19-3q25 0 43 18t18 42v420h-40v-420q0-8-6-14t-14-6q-8 0-14 6t-6 14v50h-40v-19q-54-23-84-51.5T543-557q-11 28-17.5 68.5T521-412l79 112v260h-80v-200l-71-102-9 142L320-40Zm220-700q-33 0-56.5-23.5T460-820q0-33 23.5-56.5T540-900q33 0 56.5 23.5T620-820q0 33-23.5 56.5T540-740Z", "dindar": "M40-120v-491q-18-11-29-28.5T0-680q0-23 24-56t56-64q32 31 56 64t24 56q0 23-11 40.5T120-611v171h80v-80q0-25 16-48t46-30q-11-17-16.5-37t-5.5-41q0-40 19-74t51-56l170-114 170 114q32 22 51 56t19 74q0 21-5.5 41T698-598q30 7 46 30t16 48v80h80v-171q-18-11-29-28.5T800-680q0-23 24-56t56-64q32 31 56 64t24 56q0 23-11 40.5T920-611v491H520v-160q0-17-11.5-28.5T480-320q-17 0-28.5 11.5T440-280v160H40Zm356-480h168q32 0 54-22t22-54q0-20-9-36.5T606-740l-126-84-126 84q-16 11-25 27.5t-9 36.5q0 32 22 54t54 22ZM120-200h240v-80q0-50 35-85t85-35q50 0 85 35t35 85v80h240v-160H680v-160H280v160H120v160Zm360-320Zm0-80Zm0 2Z", "ilerici": "M100-240v-480l360 240-360 240Zm400 0v-480l360 240-360 240ZM180-480Zm400 0Zm-400 90 136-90-136-90v180Zm400 0 136-90-136-90v180Z", "ozerkci": "M400-160h160v-160H400v160ZM160-400h160v-160H160v160Zm240 0h160v-160H400v160Zm240 0h160v-160H640v160Zm0-240h160v-160H640v160ZM320-80v-240H80v-320h480v-240h320v560H640v240H320Z", "milliyetci": "M200-120v-680h360l16 80h224v400H520l-16-80H280v280h-80Zm300-440Zm86 160h134v-240H510l-16-80H280v240h290l16 80Z", "p01": "M480-28 346-160H160v-186L28-480l132-134v-186h186l134-132 134 132h186v186l132 134-132 134v186H614L480-28Zm141.5-310.5Q680-397 680-480t-58.5-141.5Q563-680 480-680t-141.5 58.5Q280-563 280-480t58.5 141.5Q397-280 480-280t141.5-58.5ZM395-395q-35-35-35-85t35-85q35-35 85-35t85 35q35 35 35 85t-35 85q-35 35-85 35t-85-35Zm85 255 100-100h140v-140l100-100-100-100v-140H580L480-820 380-720H240v140L140-480l100 100v140h140l100 100Zm0-340Z", "p03": "M480-80q-26 0-47-12.5T400-126q-33 0-56.5-23.5T320-206v-142q-59-39-94.5-103T190-590q0-121 84.5-205.5T480-880q121 0 205.5 84.5T770-590q0 77-35.5 140T640-348v142q0 33-23.5 56.5T560-126q-12 21-33 33.5T480-80Zm-80-126h160v-36H400v36Zm0-76h160v-38H400v38Zm-8-118h58v-108l-88-88 42-42 76 76 76-76 42 42-88 88v108h58q54-26 88-76.5T690-590q0-88-61-149t-149-61q-88 0-149 61t-61 149q0 63 34 113.5t88 76.5Zm88-162Zm0-38Z", "p07": "M121-121q-41-41-41-99t41-99q41-41 99-41 18 0 35 4.5t32 12.5l153-153v-110q-44-13-72-49.5T340-740q0-58 41-99t99-41q58 0 99 41t41 99q0 48-28 84.5T520-606v110l154 153q15-8 31.5-12.5T740-360q58 0 99 41t41 99q0 58-41 99t-99 41q-58 0-99-41t-41-99q0-18 4.5-35t12.5-32L480-424 343-287q8 15 12.5 32t4.5 35q0 58-41 99t-99 41q-58 0-99-41Zm661.5-56.5Q800-195 800-220t-17.5-42.5Q765-280 740-280t-42.5 17.5Q680-245 680-220t17.5 42.5Q715-160 740-160t42.5-17.5Zm-260-520Q540-715 540-740t-17.5-42.5Q505-800 480-800t-42.5 17.5Q420-765 420-740t17.5 42.5Q455-680 480-680t42.5-17.5Zm-260 520Q280-195 280-220t-17.5-42.5Q245-280 220-280t-42.5 17.5Q160-245 160-220t17.5 42.5Q195-160 220-160t42.5-17.5Z", "p12": "M440-80v-73l-64 54-52-61 116-98v-152l-132 76-27 149-79-14 15-83-64 37-40-69 64-37-79-29 27-75 143 51 132-76-132-76-143 52-27-76 79-28-64-37 40-69 64 37-15-83 79-14 27 149 132 76v-152l-116-98 52-61 64 54v-74h80v74l64-54 52 61-116 98v152l131-76 27-149 79 14-15 83 64-37 40 69-64 37 79 28-27 76-143-52-131 76 131 76 143-51 27 75-79 29 64 37-40 69-64-37 15 83-79 14-27-149-131-76v152l116 98-52 61-64-54v73h-80Z", "p05": "m390-80-68-120H190l-90-160 68-120-68-120 90-160h132l68-120h180l68 120h132l90 160-68 120 68 120-90 160H638L570-80H390Zm248-440h86l44-80-44-80h-86l-45 80 45 80ZM438-400h84l45-80-45-80h-84l-45 80 45 80Zm0-240h84l46-81-45-79h-86l-45 79 46 81ZM237-520h85l45-80-45-80h-85l-45 80 45 80Zm0 240h85l45-80-45-80h-86l-44 80 45 80Zm200 120h86l45-79-46-81h-84l-46 81 45 79Zm201-120h85l45-80-45-80h-85l-45 80 45 80Z"};
+const G = {
+  isci:{t:"İşçi",c:"#E85D75"}, isveren:{t:"İşveren",c:"#3D8BDB"}, genc:{t:"Öğrenci",c:"#F2B632"}, emekli:{t:"Emekli",c:"#8B70D6"},
+  dindar:{t:"Muhafazakâr",c:"#2EAA79"}, ilerici:{t:"İlerici",c:"#E65AB7"}, ozerkci:{t:"Bölgeselci",c:"#16A6A1"}, milliyetci:{t:"Milliyetçi",c:"#E87532"}
+};
+const PAIRS = [["isci","isveren"],["genc","emekli"],["dindar","ilerici"],["ozerkci","milliyetci"]];
+const PROFILE = {isci:46,isveren:54,genc:29,emekli:71,dindar:25,ilerici:75,ozerkci:66,milliyetci:34};
+const PARTIES = [
+  {n:"SUP",c:"#2bb5a8",i:"p03",pct:34,seats:2,leader:"Esra Gümüşyay"},
+  {n:"NDP",c:"#ef5a5a",i:"p07",pct:28,seats:1,leader:"Devlet Bakırcı"},
+  {n:"EKP",c:"#7b5bd6",i:"p12",pct:22,seats:1,leader:"Osman Irmak"},
+  {n:"Yeni Yol",c:"#e0283a",i:"p01",pct:16,seats:0,leader:"Barış",me:true}
+];
+const ME = PARTIES[3];
+const EVENTS = [
+  {w:"2001 1. yarı",c:"#e0283a",x:"Yeni Yol burada miting yaptı; işçilere hitap etti."},
+  {w:"2000 2. yarı",c:"#2bb5a8",x:"SUP teşkilatını 2. seviyeye çıkardı."},
+  {w:"2000 1. yarı",c:"#c42b2b",x:"Sel felaketi: hükümet yardım götürdü."}
+];
+// parti: gruba bağlı seçmen payı ve seviyeleri [1., 2., 3.]
+const SUPPORT = {isci:[9,6,3],isveren:[4,2,1],genc:[7,4,1],emekli:[5,3,2],dindar:[3,1,0],ilerici:[10,8,5],ozerkci:[6,3,1],milliyetci:[2,1,0]};
+
+const icon = (k)=>`<svg viewBox="0 -960 960 960"><path d="${ICONS[k]||""}"/></svg>`;
+const pawn = (c,k,s)=>`<span class="pawn" style="--c:${c};width:${s}px;height:${s}px">${icon(k)}</span>`;
+const tpawn = (c,txt,s)=>`<span class="pawn txt" style="--c:${c};width:${s}px;height:${s}px;font-size:${s*.4}px">${txt}</span>`;
+const gp = (g,s)=>pawn(G[g].c,g,s);
+const tabs = `<div class="tabs"><div class="tab">HÜKÜMET</div><div class="tab">LOG</div><div class="tab on">SEÇİLİ</div></div>`;
+const frame = (cls,inner)=>`<div class="panel ${cls}">${tabs}<div class="body">${inner}</div></div>`;
+const sum = a=>a.reduce((x,y)=>x+y,0);
+
+
+// son seçim (ilde) — anket PARTIES içinde
+const LAST = {"SUP":[31,2],"NDP":[30,1],"EKP":[24,1],"Yeni Yol":[15,0]};
+// ülke geneli
+const NAT_LAST = [{n:"SUP",c:"#2bb5a8",pct:26.0},{n:"NDP",c:"#ef5a5a",pct:25.2},{n:"EKP",c:"#7b5bd6",pct:24.8},{n:"Yeni Yol",c:"#e0283a",pct:24.0,me:true}];
+const NAT_NOW  = [{n:"Yeni Yol",c:"#e0283a",pct:26.1,me:true},{n:"SUP",c:"#2bb5a8",pct:25.4},{n:"EKP",c:"#7b5bd6",pct:24.6},{n:"NDP",c:"#ef5a5a",pct:23.9}];
+const seatDots = (n,c,ghost)=>`<div class="seats${ghost?" ghost":""}" style="--c:${c}">${Array.from({length:n},()=>"<i></i>").join("")}</div>`;
+const delta = (d)=>{const r=Math.round(d*10)/10; const cls=r>0?"up":(r<0?"dn":"eq"); const s=(r>0?"+":(r<0?"−":"±"))+String(Math.abs(r)).replace(".",","); return `<span class="delta ${cls}">${s}</span>`;};
+
+/* ---------- A ---------- */
+function A_il(){
+  let h = `<div class="hero">${tpawn("#1f6e70","4",54)}<div><div class="t">Kızılhisar</div><div class="s">4 milletvekili · kıyı ili · en güçlü: SUP</div></div></div>
+  <div class="stats"><div class="stat"><div class="num" style="color:var(--teal)">1/2</div><div class="lbl">teşkilatın</div></div>
+  <div class="stat"><div class="num" style="color:#c97a12">uzak</div><div class="lbl">seçmen sana</div></div>
+  <div class="stat"><div class="num" style="color:var(--red)">%16</div><div class="lbl">anketin</div></div></div>`;
+  h += `<div class="sech">Seçmen profili <small>her çift %100</small></div><div class="cardx">`;
+  for (const [a,b] of PAIRS){
+    h += `<div class="tug"><div class="names"><span>${G[a].t}</span><span>${G[b].t}</span></div>${gp(a,30)}
+      <div class="tugbar"><span style="width:${PROFILE[a]}%;background:${G[a].c}">%${PROFILE[a]}</span><span style="width:${PROFILE[b]}%;background:${G[b].c}">%${PROFILE[b]}</span></div>${gp(b,30)}</div>`;
+  }
+  h += `</div><div class="sech">Anket <small>şimdi seçim olsa · yaklaşık</small></div><div class="cardx">`;
+  for (const p of PARTIES){
+    h += `<div class="prow">${pawn(p.c,p.i,28)}<div><div class="nm">${p.n}<b>%${p.pct}</b></div><div class="bar"><i style="--c:${p.c};width:${p.pct/34*100}%"></i></div></div><div class="seat" style="--c:${p.c}">${p.seats}</div></div>`;
+  }
+  h += `</div><div class="sech">Sen bu ilde</div><div class="cardx">
+    <div class="kv">Teşkilat<span class="track"><i class="on"></i><i></i></span></div>
+    <div class="kv">Yerel güç<b style="color:#c97a12">zayıf</b></div>
+    <div class="kv">Miting provokasyonu<b style="color:var(--red)">orta risk</b></div>
+    <div class="kv">Mitingte hitap<b>1 grup</b></div></div>
+    <div class="sech">Son olaylar</div>`;
+  for (const e of EVENTS) h += `<div class="ev"><i style="--c:${e.c}"></i><div><div class="w">${e.w}</div><div class="x">${e.x}</div></div></div>`;
+  return frame("A",h);
+}
+function A_parti(){
+  let h = `<div class="hero"><span style="position:relative;width:66px;height:58px;flex:none">${pawn(ME.c,ME.i,54)}<span style="position:absolute;right:-4px;bottom:-2px">${tpawn("#e0283a","AS",30)}</span></span>
+    <div><div class="t">Yeni Yol</div><div class="s">Genel başkan Aras Sisçiçek · sen</div></div></div>
+  <div class="stats" style="grid-template-columns:repeat(4,1fr)"><div class="stat"><div class="num">120</div><div class="lbl">vekil</div></div>
+  <div class="stat"><div class="num">%24</div><div class="lbl">oy</div></div>
+  <div class="stat"><div class="num" style="color:#c97a12">35</div><div class="lbl">puan</div></div>
+  <div class="stat"><div class="num" style="color:var(--green);font-size:17px;line-height:22px">güçlü</div><div class="lbl">kamuoyu</div></div></div>
+  <div style="margin-top:10px"><span class="chip soft" style="--c:#7a7166">Muhalefet</span> <span class="chip soft" style="--c:#2a7fd4">İttifak: Halk Cephesi</span></div>
+  <div class="sech">Genel başkan</div><div class="cardx"><div class="id">
+    <span class="lbl">Meslek</span><span class="v">Gazeteci</span>
+    <span class="lbl">Kişilik</span><span class="v">Sert</span>
+    <span class="lbl">Memleket</span><span class="v">Cevizkent</span></div>
+    <div class="perk">Kaset ve karalamaların daha sert vurur; mitinglerin biraz daha etkili.</div></div>
+  <div class="sech">Seçmen grupları <small>sana bağlı seçmen</small></div>
+  <div class="legend"><span><i style="background:#2d2a26"></i>sadık</span><span><i style="background:#8a8378"></i>bağlı</span><span><i style="background:#d6cdb9"></i>yeni</span></div>`;
+  for (const g in G){
+    const [l1,l2,l3] = SUPPORT[g], tot = l1+l2+l3, c = G[g].c;
+    h += `<div class="grow">${gp(g,26)}<span class="gn">${G[g].t}</span><div class="lv">
+      <i style="width:${l3/25*100}%;background:color-mix(in srgb,${c} 55%,#000)"></i><i style="width:${l2/25*100}%;background:${c}"></i><i style="width:${l1/25*100}%;background:color-mix(in srgb,${c} 45%,#fff)"></i></div><span class="gp">%${tot}</span></div>`;
+  }
+  h += `<div class="sech">Parti</div><button class="btn" style="--c:#1f6e70">KONGREYE GİT · $ 20 M</button><button class="btn ghost">Partiyi feshet</button>`;
+  return frame("A",h);
+}
+
+/* ---------- B ---------- */
+function B_il(){
+  const top = Object.keys(PROFILE).sort((a,b)=>PROFILE[b]-PROFILE[a]).slice(0,3);
+  let h = `<div class="hero" style="--c:#2bb5a8"><div class="row">${tpawn("#1f6e70","4",50)}<div><div class="t">Kızılhisar</div><div class="s">4 vekil · en güçlü parti SUP</div></div></div></div>
+  <div class="seg"><span class="on">Özet</span><span>Seçmen</span><span>Anket</span><span>Geçmiş</span></div>
+  <div class="sech">Senin durumun</div><div class="kpis">
+    <div class="kpi" style="--c:var(--teal)"><div class="lbl">teşkilat</div><div class="num" style="color:var(--teal)">1. seviye</div><div class="gauge"><i class="on"></i><i></i></div></div>
+    <div class="kpi" style="--c:#e0283a"><div class="lbl">anketin</div><div class="num" style="color:#e0283a">%16 · 0 vekil</div><div class="gauge"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="kpi"><div class="lbl">seçmen sana</div><div class="num" style="color:#c97a12">uzak</div></div>
+    <div class="kpi"><div class="lbl">miting riski</div><div class="num" style="color:var(--red)">orta</div></div></div>
+  <div class="sech">İlin ağırlığı <small>en kalabalık 3 grup</small></div><div class="top3">`;
+  for (const g of top) h += `<div class="tg" style="--c:${G[g].c}">${gp(g,40)}<div class="num">%${PROFILE[g]}</div><div class="gn">${G[g].t}</div></div>`;
+  h += `</div><div class="sech">Şimdi seçim olsa</div><div class="pollbar">`;
+  for (const p of PARTIES) h += `<span style="width:${p.pct}%;background:${p.c}">${p.n}</span>`;
+  h += `</div><div class="note">SUP 2, NDP 1, EKP 1 vekil · tahmin yaklaşık (2. seviye teşkilat isabetli yapar)</div>
+  <div class="sech">Bu ilde</div><div class="cta"><button class="btn" style="--c:#2569cf;margin:0">TEŞKİLAT</button><button class="btn" style="--c:#d93636;margin:0">MİTİNG</button></div>`;
+  return frame("B",h);
+}
+function B_parti(){
+  let h = `<div class="hero" style="--c:${ME.c}"><div class="row">${pawn(ME.c,ME.i,50)}<div><div class="t">Yeni Yol</div><div class="s">Muhalefet · İttifak: Halk Cephesi</div></div></div></div>
+  <div class="seg"><span class="on">Özet</span><span>Seçmen</span><span>Lider</span><span>Parti</span></div>
+  <div class="kpis" style="margin-top:12px">
+    <div class="kpi"><div class="lbl">vekil</div><div class="num">120</div></div>
+    <div class="kpi"><div class="lbl">son seçim oyu</div><div class="num">%24,0</div></div>
+    <div class="kpi"><div class="lbl">puan</div><div class="num" style="color:#c97a12">35</div></div>
+    <div class="kpi"><div class="lbl">kamuoyu</div><div class="num" style="color:var(--green)">güçlü</div></div></div>
+  <div class="sech">Genel başkan</div><div class="cardx"><div class="prof">${tpawn("#e0283a","AS",52)}<div><div style="font:400 19px/1 'Lilita One'">Aras Sisçiçek</div>
+    <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap"><span class="chip" style="--c:#c9930f">Gazeteci</span><span class="chip" style="--c:#7b5bd6">Sert</span><span class="chip soft" style="--c:#1f6e70">Cevizkent</span></div></div></div>
+    <div class="quote">“Yıllarca manşet attı; kimin dosyası nerede bilir.”</div></div>
+  <div class="sech">En güçlü olduğun gruplar</div><div class="top3">`;
+  for (const g of ["ilerici","isci","ozerkci"]) h += `<div class="tg" style="--c:${G[g].c}">${gp(g,40)}<div class="num">%${sum(SUPPORT[g])}</div><div class="gn">${G[g].t}</div></div>`;
+  h += `</div><div class="note">Ayrıntı ve seviyeler “Seçmen” sekmesinde.</div>`;
+  return frame("B",h);
+}
+
+/* ---------- C · v2 ---------- */
+function C_il(){
+  let h = `<div class="banner" style="--c:#2bb5a8">${tpawn("#1f6e70","4",86)}<div class="t">Kızılhisar</div><div class="s">4 milletvekili · kıyı ili</div></div>
+  <div class="under"><span class="chip" style="--c:#1f6e70">Teşkilatın 1/2</span><span class="chip" style="--c:#2bb5a8">Lider SUP</span></div>
+  <div class="sech" style="margin-top:10px">Sandık</div>
+  <div class="cardx sandik"><div class="hd"><span></span><span>Parti</span><span>Son seçim</span><span>Anket</span></div>`;
+  for (const p of PARTIES){
+    const [lp,ls] = LAST[p.n];
+    h += `<div class="srow" style="--c:${p.c}">${pawn(p.c,p.i,30)}
+      <div><div class="nm">${p.n}</div><div class="bars"><div class="old" style="width:${lp/40*100}%"></div><div class="now" style="width:${p.pct/40*100}%"></div></div></div>
+      <div class="last">%${lp}${seatDots(ls,p.c,true)}</div>
+      <div><div class="now2">%${p.pct}${delta(p.pct-lp)}</div>${seatDots(p.seats,p.c,false)}</div></div>`;
+  }
+  h += `</div>
+  <div class="sech">Seçmen grupları <small>ilin nüfusu</small></div><div class="tokens">`;
+  for (const g in G) h += `<div class="tok"><div class="ring" style="--c:${G[g].c};--p:${PROFILE[g]}">${gp(g,46)}</div><div class="num">%${PROFILE[g]}</div><div class="gn">${G[g].t}</div></div>`;
+  h += `</div><div class="sech">Bu ilde sen</div><div class="cardx"><div class="meter"><div class="dial" style="--a:-50deg"></div><div><div class="big" style="color:#c97a12">Zayıf</div><div class="muted">seçmen sana uzak · miting riski orta</div></div></div></div>
+  <div class="sech">Son olaylar</div><div class="cardx">`;
+  for (const e of EVENTS) h += `<div class="rowc"><span class="pawn" style="--c:${e.c};width:14px;height:14px"></span><span class="nm" style="font:700 13px/1.3 Nunito">${e.x}<div class="muted" style="font-size:11px;margin-top:2px">${e.w}</div></span></div>`;
+  h += `</div>`;
+  return frame("C",h);
+}
+function C_parti(empty){
+  const rankNow = NAT_NOW.findIndex(p=>p.me)+1, rankLast = [...NAT_LAST].sort((a,b)=>b.pct-a.pct).findIndex(p=>p.me)+1;
+  let h = `<div class="banner" style="--c:${ME.c}">${pawn(ME.c,ME.i,86)}<div class="t">Yeni Yol</div><div class="s">Aras Sisçiçek · Gazeteci · Sert</div></div>
+  <div class="under"><span class="chip" style="--c:#7a7166">Muhalefet</span><span class="chip" style="--c:#2a7fd4">Halk Cephesi</span><span class="chip" style="--c:#c9930f">35 puan</span></div>
+  <div class="sech" style="margin-top:10px">Sandık <small>ülke geneli</small></div>
+  <div class="duo" style="--c:${ME.c}">
+    <div class="box2"><div class="lbl">Son seçim</div><div class="big">%24,0</div><div class="sub">120 vekil · ${rankLast}. parti</div></div>
+    ${empty ? `<div class="box2"><div class="lbl">Son anket</div><div class="big" style="color:var(--muted2)">—</div><div class="sub">bu dönem anket yok</div></div>`
+      : `<div class="box2 hot"><div class="lbl">Son anket</div><div class="big" style="color:${ME.c}">%26,1</div><div class="sub">~131 vekil · ${rankNow}. parti ${delta(2.1)}</div></div>`}</div>
+
+  <div class="sech">Seçmen grupları <small>halka: sadık seçmen</small></div><div class="tokens">`;
+  for (const g in G){ const [l1,l2,l3]=SUPPORT[g], tt=l1+l2+l3; h += `<div class="tok"><div class="ring" style="--c:${G[g].c};--p:${tt?l3/tt*100:0}">${gp(g,46)}</div><div class="num">%${tt}</div><div class="gn">${G[g].t}</div></div>`; }
+  h += `</div>`;
+  return frame("C",h);
+}
+
+const C = [
+  {k:"C",name:"Oyun kartı · v2",desc:"Seçtiğin 3. konsept; il ve parti kartına SANDIK bölümü eklendi. İlde her parti için son seçim (çizgili çubuk, soluk vekil pulları) ve şimdiki anket (dolu çubuk, vekil pulları, değişim rozeti) yan yana. Partide ülke geneli son seçim ve SON ANKET iki kutuda: son anket oyuncunun en son yaptırdığı anketi gösterir; seçimden sonra sıfırlanır, yeni anket yaptırılana kadar boş kalır (aşağıda boş hali de var). Üstte oyundaki gibi kaydırmalı pano, altta kartların tamamı.",
+   il:C_il, parti:C_parti, pros:["son seçim ile anket aynı satırda","değişim rozetle görülüyor","vekil pulları haritadaki gibi"]}
+];
+document.getElementById("root").innerHTML = C.map((c,i)=>`<section class="concept"><div class="chead"><span class="num">3</span><h2>${c.name}</h2></div>
+  <p class="cdesc">${c.desc}</p><div class="pair"><div class="slot"><span class="cap">İl · oyundaki pano</span>${c.il()}</div><div class="slot"><span class="cap">Parti · oyundaki pano</span>${c.parti()}</div></div>
+  <div class="pair full" style="margin-top:34px"><div class="slot"><span class="cap">İl · kartın tamamı</span>${c.il()}</div><div class="slot"><span class="cap">Parti · kartın tamamı</span>${c.parti()}</div><div class="slot"><span class="cap">Parti · seçimden sonra (anket yok)</span>${c.parti(true)}</div></div>
+  <div class="pros">${c.pros.map(p=>`<span>${p}</span>`).join("")}</div></section>`).join("");
+</script>
+</body>
+</html>

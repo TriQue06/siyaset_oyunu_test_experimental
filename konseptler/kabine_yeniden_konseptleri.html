@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>PGM: Republic · Kabine baştan: yeni konseptler</title>
+<style>
+  @font-face { font-family:"PGM Display"; src:url("../pgm_republic/assets/fonts/PGMDisplay-Regular.ttf"); }
+  @font-face { font-family:"Nunito"; src:url("../pgm_republic/assets/fonts/Nunito.ttf"); font-weight:200 1000; }
+  :root { --cream:#f6efe0; --cream2:#efe4cc; --slot:#e6dcc3; --teal:#2f8f8a; --teal2:#1f625e; --ink:#1c1e21; --wood:#7a5233;
+    --gold:#e8b13a; --gold2:#b8862a; --muted:#7c705e; --red:#c8453a; --red2:#8e2b23; --paper:#fbf6ea; --green:#2a7d47;
+    --isci:#E85D75; --isveren:#3D8BDB; --genc:#F2B632; --emekli:#8B70D6; --dindar:#2EAA79; --ilerici:#E65AB7; --ozerkci:#16A6A1; --milliyetci:#E87532;
+    --p1:#d9433b; --p2:#2d6fb8; --p3:#7a9c2e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#16402e radial-gradient(circle at 30% 10%, #1f5a40, #123625); font-family:"Nunito","Segoe UI",sans-serif; color:var(--ink); }
+  h1,h2,h3,.disp { font-family:"PGM Display","Nunito",sans-serif; font-weight:400; letter-spacing:.5px; }
+  header { padding:24px 34px 4px; color:#fff7e6; }
+  header h1 { margin:0; font-size:34px; text-shadow:0 3px 0 #0b2418; }
+  header p { margin:6px 0 0; max-width:1180px; opacity:.9; font-weight:700; line-height:1.45; }
+  .why { margin:14px 34px 0; max-width:1180px; background:rgba(255,248,234,.08); border:2px dashed rgba(255,247,230,.3); border-radius:14px; padding:12px 16px; color:#fff7e6; font-weight:700; font-size:14px; line-height:1.5; }
+  .wrap { padding:22px 34px 60px; display:grid; gap:44px; }
+  .concept { display:grid; grid-template-columns:320px 1fr; gap:24px; align-items:start; }
+  .about { color:#fff7e6; }
+  .about .code { display:inline-block; background:var(--gold); color:#3a2a08; font-weight:900; border-radius:8px; padding:3px 10px; letter-spacing:1px; }
+  .about h2 { margin:10px 0 6px; font-size:25px; }
+  .about p { margin:0 0 8px; font-weight:700; opacity:.9; font-size:14px; line-height:1.45; }
+  .about ul { margin:0 0 8px; padding-left:18px; font-size:13.5px; opacity:.88; font-weight:700; line-height:1.5; }
+  .about .stat { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:13px; font-weight:800; background:rgba(0,0,0,.18); border-radius:10px; padding:8px 10px; margin-top:8px; }
+  .about .stat b { color:var(--gold); font-weight:900; }
+  .board { background:linear-gradient(var(--cream), var(--cream2)); border-radius:18px; padding:18px; box-shadow:0 8px 0 #b08a5a, 0 20px 26px rgba(0,0,0,.35); position:relative; }
+  .board:before { content:""; position:absolute; inset:5px; border:2px solid var(--teal); border-radius:14px; pointer-events:none; }
+  button { font-family:inherit; cursor:pointer; }
+  .btn { border:0; border-radius:12px; padding:10px 18px; font-weight:900; font-size:15px; color:#fff; background:var(--teal); box-shadow:0 4px 0 var(--teal2); }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 var(--teal2); }
+  .btn.gold { background:var(--gold); color:#3a2a08; box-shadow:0 4px 0 var(--gold2); }
+  .btn.ghost { background:var(--slot); color:var(--ink); box-shadow:0 4px 0 #c9bb98; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .title-row { display:flex; align-items:center; gap:14px; margin-bottom:14px; position:relative; z-index:1; }
+  .title-row h3 { margin:0; font-size:26px; color:var(--teal2); }
+  .title-row .sub { color:var(--muted); font-weight:900; font-size:13px; letter-spacing:1px; }
+  .title-row .sp { flex:1; }
+  .timer { font-weight:900; background:var(--ink); color:#fff7e6; border-radius:10px; padding:5px 12px; font-size:15px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; background:var(--slot); border-radius:20px; padding:4px 11px 4px 5px; font-weight:900; font-size:12.5px; }
+  .chip.ok { background:#d8ebd0; }
+  .chip .st { color:var(--muted); font-weight:800; }
+  .pawn { width:20px; height:20px; border-radius:50%; flex:none; background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 55%), var(--c); box-shadow:0 2px 0 rgba(0,0,0,.35), inset 0 0 0 2px rgba(0,0,0,.18); }
+  .gicon { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; color:#fff; font-family:"PGM Display"; font-size:17px; box-shadow:0 3px 0 rgba(0,0,0,.25); flex:none; }
+  .gtag { display:inline-flex; align-items:center; gap:5px; font-weight:900; font-size:13px; padding:3px 9px 3px 3px; border-radius:16px; background:#fff8ea; box-shadow:0 2px 0 #d8c9a6; }
+  .gtag .gicon { width:22px; height:22px; border-radius:7px; font-size:12px; box-shadow:none; }
+  .gtag.up { color:var(--green); } .gtag.down { color:var(--red); }
+  .note { margin-top:12px; font-size:13px; font-weight:800; color:var(--muted); position:relative; z-index:1; }
+  .seg { display:inline-flex; background:var(--slot); border-radius:10px; padding:3px; gap:3px; position:relative; z-index:1; }
+  .seg button { border:0; border-radius:8px; background:transparent; padding:5px 11px; font-weight:900; font-size:12.5px; color:var(--muted); }
+  .seg button.on { background:#fff8ea; color:var(--ink); box-shadow:0 2px 0 #c9bb98; }
+  .foot { display:flex; gap:10px; align-items:center; margin-top:14px; position:relative; z-index:1; }
+  .foot .sp { flex:1; }
+
+  /* ---------- K1: Gündem kartları ---------- */
+  .agenda { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; position:relative; z-index:1; }
+  .acard { background:var(--paper); border-radius:14px; padding:14px 14px 12px; box-shadow:0 5px 0 #d2c19a, 0 10px 16px rgba(0,0,0,.14); position:relative; cursor:pointer; transition:transform .15s; min-height:250px; display:flex; flex-direction:column; gap:8px; border:3px solid transparent; }
+  .acard:hover { transform:translateY(-4px); }
+  .acard.pick { border-color:var(--gold); transform:translateY(-6px); }
+  .acard .kick { font-weight:900; font-size:11px; letter-spacing:2px; color:var(--muted); }
+  .acard h4 { margin:0; font-family:"PGM Display"; font-weight:400; font-size:21px; line-height:1.1; }
+  .acard .fx { display:flex; flex-wrap:wrap; gap:6px; }
+  .acard .desc { font-size:12.5px; font-weight:700; color:var(--muted); line-height:1.4; flex:1; }
+  .acard .seals { display:flex; gap:6px; min-height:34px; align-items:center; }
+  .seal { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; color:#fff; font-family:"PGM Display"; font-size:13px; background:var(--c); box-shadow:0 3px 0 rgba(0,0,0,.3), inset 0 0 0 3px rgba(255,255,255,.35); transform:rotate(-12deg); animation:stampin .3s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes stampin { from { transform:rotate(-12deg) scale(2); opacity:0; } to { transform:rotate(-12deg) scale(1); opacity:1; } }
+  .acard .won { position:absolute; right:10px; top:10px; font-family:"PGM Display"; font-size:15px; color:var(--green); border:3px solid var(--green); border-radius:8px; padding:2px 8px; transform:rotate(8deg); background:#fff8ea; display:none; }
+  .acard.passed .won { display:block; }
+  .acard.lost { opacity:.5; }
+
+  /* ---------- K2: Hükümet programı ---------- */
+  .program { display:grid; grid-template-columns:1fr 300px; gap:18px; position:relative; z-index:1; }
+  .doc { background:var(--paper); border-radius:6px; padding:18px 20px; box-shadow:0 2px 0 #d7cbb0, 0 12px 20px rgba(0,0,0,.18); transform:rotate(-.4deg); position:relative; }
+  .doc:after { content:""; position:absolute; inset:8px; border:1.5px solid rgba(80,60,30,.25); border-radius:3px; pointer-events:none; }
+  .doc .kicker { text-align:center; font-weight:900; letter-spacing:3px; font-size:11px; color:var(--muted); }
+  .doc h4 { margin:2px 0 10px; text-align:center; font-family:"PGM Display"; font-weight:400; font-size:26px; }
+  .prow { display:grid; grid-template-columns:130px 1fr 130px; gap:10px; align-items:center; padding:9px 0; border-top:1px dashed rgba(80,60,30,.25); }
+  .prow .g { display:flex; align-items:center; gap:7px; font-weight:900; font-size:14px; }
+  .prow .g.r { flex-direction:row-reverse; text-align:right; }
+  .slots5 { display:grid; grid-template-columns:repeat(5, 1fr); gap:5px; }
+  .slots5 button { height:30px; border:0; border-radius:8px; background:#e9dfc6; box-shadow:inset 0 2px 0 rgba(0,0,0,.08); position:relative; }
+  .slots5 button.mid { background:#ddd2b6; }
+  .slots5 button.on:after { content:""; position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff6, transparent 55%), var(--ink); box-shadow:0 2px 0 rgba(0,0,0,.4); }
+  .slots5 button.partner:before { content:""; position:absolute; left:50%; top:-6px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:var(--p2); box-shadow:0 1px 0 rgba(0,0,0,.4); }
+  .side-panel { display:grid; gap:12px; align-content:start; }
+  .card-mini { background:#fff8ea; border-radius:12px; padding:10px 12px; box-shadow:0 3px 0 #d8c9a6; font-size:13px; font-weight:800; line-height:1.45; }
+  .card-mini h5 { margin:0 0 4px; font-family:"PGM Display"; font-weight:400; font-size:16px; }
+  .meter { height:12px; border-radius:6px; background:#e4d8bb; overflow:hidden; margin-top:5px; }
+  .meter i { display:block; height:100%; background:var(--teal); width:50%; transition:width .3s; }
+  .meter.warn i { background:var(--red); }
+
+  /* ---------- K3: Kriz masası ---------- */
+  .crisis { display:grid; grid-template-columns:330px 1fr; gap:18px; position:relative; z-index:1; }
+  .news { background:var(--paper); border-radius:6px; padding:14px 16px; box-shadow:0 2px 0 #d7cbb0, 0 12px 20px rgba(0,0,0,.18); transform:rotate(-1deg); }
+  .news .mast { font-family:"PGM Display"; font-size:13px; letter-spacing:3px; text-align:center; border-bottom:3px double var(--ink); padding-bottom:4px; }
+  .news h4 { font-family:"PGM Display"; font-weight:400; font-size:27px; margin:10px 0 6px; line-height:1.05; }
+  .news p { margin:0; font-size:13px; font-weight:700; color:#4a4438; line-height:1.45; }
+  .news .ill { height:88px; margin:10px 0; border-radius:6px; background:repeating-linear-gradient(90deg, #d9cfb6 0 2px, transparent 2px 10px), #ebe2cb; display:grid; place-items:center; }
+  .opts { display:grid; gap:10px; }
+  .opt { background:#fff8ea; border-radius:14px; padding:12px 14px; box-shadow:0 4px 0 #d8c9a6; display:grid; grid-template-columns:40px 1fr auto; gap:12px; align-items:center; cursor:pointer; border:3px solid transparent; }
+  .opt:hover { border-color:rgba(47,143,138,.4); }
+  .opt.pick { border-color:var(--gold); }
+  .opt .num { width:40px; height:40px; border-radius:12px; background:var(--teal); color:#fff; display:grid; place-items:center; font-family:"PGM Display"; font-size:20px; box-shadow:0 3px 0 var(--teal2); }
+  .opt h5 { margin:0 0 4px; font-size:16px; font-weight:900; }
+  .opt .fx { display:flex; gap:6px; flex-wrap:wrap; }
+  .opt .who { display:flex; gap:4px; min-width:50px; justify-content:flex-end; }
+  .opt.win { border-color:var(--green); background:#e8f3e2; }
+  .verdict { margin-top:12px; background:var(--ink); color:#fff7e6; border-radius:12px; padding:10px 14px; font-weight:800; font-size:14px; display:none; }
+  .verdict.on { display:block; }
+
+  /* ---------- K4: Bakan ellerinde ---------- */
+  .ministers { display:grid; grid-template-columns:repeat(5, 1fr); gap:12px; position:relative; z-index:1; }
+  .mcard { background:var(--paper); border-radius:12px; padding:10px; box-shadow:0 4px 0 #d2c19a; display:grid; gap:7px; justify-items:center; text-align:center; border-top:8px solid var(--c); }
+  .mcard .post { font-weight:900; font-size:12.5px; line-height:1.2; min-height:30px; }
+  .mcard .who { font-size:11.5px; font-weight:800; color:var(--muted); display:flex; align-items:center; gap:5px; }
+  .mcard .pawn { width:16px; height:16px; }
+  .lever { display:grid; grid-template-columns:1fr 1fr; gap:4px; width:100%; }
+  .lever button { border:0; border-radius:8px; padding:5px 2px; font-weight:900; font-size:11.5px; background:var(--slot); box-shadow:0 2px 0 #c9bb98; color:var(--muted); }
+  .lever button.on { color:#fff; }
+  .mcard.locked { opacity:.65; }
+  .mcard.locked .lever button { cursor:default; }
+
+  .compare { margin:0 34px; max-width:1300px; background:var(--paper); border-radius:14px; padding:16px 20px; box-shadow:0 6px 0 #b08a5a; }
+  .compare h2 { margin:0 0 10px; font-size:24px; }
+  .compare table { width:100%; border-collapse:collapse; font-size:13.5px; font-weight:800; }
+  .compare th, .compare td { text-align:left; padding:8px 10px; border-bottom:1px dashed rgba(80,60,30,.3); vertical-align:top; }
+  .compare th { font-size:12px; letter-spacing:1px; color:var(--muted); }
+  .compare td.code { font-family:"PGM Display"; font-size:16px; white-space:nowrap; }
+  .rec { margin:16px 34px 0; max-width:1300px; background:var(--gold); color:#3a2a08; border-radius:14px; padding:14px 18px; font-weight:800; font-size:14.5px; line-height:1.5; box-shadow:0 5px 0 var(--gold2); }
+  .rec b { font-family:"PGM Display"; font-weight:400; font-size:18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kabine toplantısı · baştan tasarım</h1>
+  <p>Bugünkü toplantı: her tur, hükümetteki her koltuk için 2 puan sekiz seçmen grubuna tek tek dağıtılıyor (tek başına iktidarda 20 puan, 35 saniye). Aşağıdaki dört konsept puan saymayı tamamen bırakıyor; amaç aynı kalıyor: hükümetin seçmen gruplarına bir yön vermesi ve koalisyon ortaklarının bu yönde anlaşıp anlaşamaması.</p>
+</header>
+<div class="why">Tasarım hedefleri: (1) tek başına iktidarda tur başına en fazla 1-2 tıklama, (2) koalisyonda gerilim ve sürpriz korunsun, (3) her tur aynı ekran gelip oyunu bölmesin, (4) kararın sonucu sayılarla değil olay olarak okunsun. Kartlar ve kutular tıklanabilir.</div>
+
+<div class="wrap">
+
+<!-- ================= K1 ================= -->
+<section class="concept">
+  <div class="about">
+    <span class="code">K1</span>
+    <h2>Gündem kartları</h2>
+    <p>Her tur masaya 3 somut gündem kartı açılır ("Asgari ücrete zam", "Emeklilik yaşı" ...). Her kartın kimi sevindirip kimi kızdıracağı üstünde yazar.</p>
+    <ul>
+      <li>Tek başına iktidar: bir karta mühür basar, biter.</li>
+      <li>Koalisyon: ortaklar gizlice mühür basar; mührün ağırlığı koltuk sayısı. En ağır kart geçer.</li>
+      <li>Ortaklar aynı kartı seçerse etki tam + "uyumlu kabine" bonusu; ayrı seçerlerse kaybeden ortak kendi tabanında küçük bir kayıp yaşar ("kabinede çatlak").</li>
+      <li>Kartlar, ülkenin durumundan (bütçe, kriz, son seçim) çekilir; tekrar etmez.</li>
+    </ul>
+    <div class="stat"><b>Tık / tur</b><span>1</span><b>Süre</b><span>15 sn</span><b>Koalisyon</b><span>gizli mühür, ağırlık = koltuk</span></div>
+  </div>
+  <div class="board">
+    <div class="title-row"><h3>KABİNE GÜNDEMİ</h3><span class="sub">14. TUR</span><span class="sp"></span>
+      <div class="seg" id="k1mode"><button class="on" data-m="solo">Tek başına</button><button data-m="coal">Koalisyon</button></div>
+      <span class="timer">0:15</span></div>
+    <div class="agenda" id="k1"></div>
+    <div class="foot"><span class="note" id="k1note">Bir karta tıkla: mührün basılır ve gündem kapanır.</span><span class="sp"></span><button class="btn ghost" id="k1reset">Yeniden</button></div>
+  </div>
+</section>
+
+<!-- ================= K2 ================= -->
+<section class="concept">
+  <div class="about">
+    <span class="code">K2</span>
+    <h2>Hükümet programı</h2>
+    <p>Toplantı her tur yapılmaz. Hükümet kurulurken bir kez <b>hükümet programı</b> yazılır: dört eksenin her birinde pul beş yuvadan birine konur (güçlü / hafif / tarafsız / hafif / güçlü).</p>
+    <ul>
+      <li>Program, hükümet görevdeyken her tur kendiliğinden işler; ekran açılmaz.</li>
+      <li>Güçlü yön çok kazandırır ama karşı grubu kızdırır; tarafsız hiçbir şey yapmaz.</li>
+      <li>Koalisyonda program, hükümet kurma pazarlığının parçası olur: ortaklar kendi pulunu koyar, ortalaması uygulanır. Uzak duran pullar "programda gerilim" sayacını doldurur.</li>
+      <li>Program, ileride bir hamleyle (Program revizyonu) değiştirilebilir; koalisyonda ortak onayı ister.</li>
+    </ul>
+    <div class="stat"><b>Tık / tur</b><span>0 (kurulurken 4)</span><b>Süre</b><span>hükümet kurma ekranı içinde</span><b>Koalisyon</b><span>pazarlık + gerilim sayacı</span></div>
+  </div>
+  <div class="board">
+    <div class="title-row"><h3>HÜKÜMET PROGRAMI</h3><span class="sub">KURULUŞ</span><span class="sp"></span>
+      <div class="seg" id="k2mode"><button class="on" data-m="solo">Tek başına</button><button data-m="coal">Koalisyon</button></div></div>
+    <div class="program">
+      <div class="doc"><div class="kicker">T.C. HÜKÜMETİ</div><h4>Hükümet Programı</h4><div id="k2rows"></div></div>
+      <div class="side-panel">
+        <div class="card-mini"><h5>Her tur işler</h5><div id="k2fx" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>
+        <div class="card-mini" id="k2tension"><h5>Programda gerilim</h5><span id="k2tt">Ortağın pulları (mavi) seninkine yakın.</span><div class="meter"><i id="k2m"></i></div></div>
+        <button class="btn gold">PROGRAMI İMZALA</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= K3 ================= -->
+<section class="concept">
+  <div class="about">
+    <span class="code">K3</span>
+    <h2>Kriz masası</h2>
+    <p>Kabine yalnız ülkede bir şey olunca toplanır: grev, deprem, döviz şoku, üniversite protestosu ... Ortalama 3-4 turda bir. Gazete manşeti gelir, 3 tepki seçeneği sunulur.</p>
+    <ul>
+      <li>Tek başına iktidar: seçeneklerden birine tıklar.</li>
+      <li>Koalisyon: ortaklar gizlice seçer. Koltukça ağır seçenek uygulanır; ayrı düşen ortağın tabanı "hükümet bizi dinlemedi" diye soğur.</li>
+      <li>Krize hiç tepki vermemek de bir seçenek; ama krizin vurduğu grup küser.</li>
+      <li>Muhalefet manşeti ve sonucu görür, kimin neyi seçtiğini görmez (koalisyon ortakları görür).</li>
+    </ul>
+    <div class="stat"><b>Tık / tur</b><span>çoğu tur 0, krizde 1</span><b>Süre</b><span>20 sn</span><b>Koalisyon</b><span>gizli tercih, ayrışan ortak kaybeder</span></div>
+  </div>
+  <div class="board">
+    <div class="title-row"><h3>KRİZ MASASI</h3><span class="sub">17. TUR · OLAĞANÜSTÜ TOPLANTI</span><span class="sp"></span>
+      <div class="seg" id="k3mode"><button class="on" data-m="solo">Tek başına</button><button data-m="coal">Koalisyon</button></div>
+      <span class="timer">0:20</span></div>
+    <div class="crisis">
+      <div class="news"><div class="mast">CUMHURİYET POSTASI</div><h4>Limanlarda grev üçüncü gününde</h4>
+        <div class="ill"><svg width="140" height="64" viewBox="0 0 140 64"><rect x="8" y="30" width="34" height="26" rx="3" fill="#b9ac8c"/><rect x="48" y="20" width="34" height="36" rx="3" fill="#a3967a"/><rect x="88" y="34" width="44" height="22" rx="3" fill="#b9ac8c"/><path d="M58 20 L58 6 L74 6" stroke="#6d6350" stroke-width="4" fill="none"/><circle cx="25" cy="22" r="6" fill="#E85D75"/><circle cx="105" cy="26" r="6" fill="#E85D75"/></svg></div>
+        <p>Liman işçileri ücret artışı istiyor. İhracatçılar zararın her gün büyüdüğünü söylüyor.</p></div>
+      <div>
+        <div class="opts" id="k3"></div>
+        <div class="verdict" id="k3v"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= K4 ================= -->
+<section class="concept">
+  <div class="about">
+    <span class="code">K4</span>
+    <h2>Bakanların elinde</h2>
+    <p>Kabine ekranı yok. Her eksen bir bakanlığa bağlı (Çalışma: işçi / işveren, Aile ve Sosyal: genç / emekli, Diyanet ve Kültür: dindar / ilerici, İçişleri: özerkçi / milliyetçi).</p>
+    <ul>
+      <li>Bakanlığı alan parti o eksenin yönünü kendisi belirler: hükümet panelinde bakanlık kartındaki kolu bir kez çevirir, sonraki turlarda öyle kalır.</li>
+      <li>Koalisyonda gerilim pazarlığa taşınır: hangi bakanlığı kim alırsa o yön onun olur.</li>
+      <li>Başbakan bir bakanın kolunu tersine çevirebilir ama o ortağın tabanında "başbakan müdahale etti" kaybı doğar.</li>
+    </ul>
+    <div class="stat"><b>Tık / tur</b><span>0 (değiştirmek istersen 1)</span><b>Süre</b><span>yok</span><b>Koalisyon</b><span>bakanlık = yetki</span></div>
+  </div>
+  <div class="board">
+    <div class="title-row"><h3>BAKANLAR KURULU</h3><span class="sub">HÜKÜMET PANELİ İÇİNDE</span><span class="sp"></span>
+      <div class="seg" id="k4mode"><button class="on" data-m="solo">Tek başına</button><button data-m="coal">Koalisyon</button></div></div>
+    <div class="ministers" id="k4"></div>
+    <div class="note" id="k4note">Kola tıkla: yön değişir ve sonraki turlarda öyle kalır.</div>
+  </div>
+</section>
+</div>
+
+<div class="compare">
+  <h2>Karşılaştırma</h2>
+  <table>
+    <tr><th></th><th>TEK BAŞINA İKTİDAR</th><th>KOALİSYON GERİLİMİ</th><th>OYUNU BÖLME</th><th>RİSK</th></tr>
+    <tr><td class="code">K1 Gündem</td><td>Her tur 1 tık</td><td>Yüksek: gizli mühür, kart çatışması</td><td>Her tur kısa bir ekran</td><td>Çok sayıda kart metni yazılmalı</td></tr>
+    <tr><td class="code">K2 Program</td><td>Bir kez 4 tık, sonra hiç</td><td>Orta: kuruluşta pazarlık</td><td>Hiç</td><td>Tur içi heyecan azalır</td></tr>
+    <tr><td class="code">K3 Kriz</td><td>3-4 turda bir 1 tık</td><td>Yüksek ve olaylı</td><td>Seyrek ama dikkat çekici</td><td>Kriz yokken hükümetin yön vermesi yok</td></tr>
+    <tr><td class="code">K4 Bakanlar</td><td>Gerekirse 1 tık</td><td>Düşük: yetki dağıtımda biter</td><td>Hiç</td><td>Gizli karar ve açılış animasyonu kalkar</td></tr>
+  </table>
+</div>
+<div class="rec"><b>Önerim: K2 + K3.</b> Hükümet programı hükümetin sürekli yönünü belirler ve her tur kendiliğinden işler; ekran açılmaz. Kriz masası ise birkaç turda bir gelir ve koalisyon sürprizini taşır. Tek başına iktidarda bu, kurulurken 4 tık ve arada bir kriz kararı demek. İstersen K1'in kartlarını kriz masasının seçenek havuzu olarak da kullanabiliriz.</div>
+
+<script>
+const G = { isci:["İşçi","İ","--isci"], isveren:["İşveren","İş","--isveren"], genc:["Genç","G","--genc"], emekli:["Emekli","E","--emekli"],
+  dindar:["Dindar","D","--dindar"], ilerici:["İlerici","İl","--ilerici"], ozerkci:["Özerkçi","Ö","--ozerkci"], milliyetci:["Milliyetçi","M","--milliyetci"] };
+const tag = (g, up) => `<span class="gtag ${up ? "up" : "down"}"><span class="gicon" style="background:var(${G[g][2]})">${G[g][1]}</span>${up ? "+" : "−"} ${G[g][0]}</span>`;
+const fx = list => list.map(([g, u]) => tag(g, u)).join("");
+const seg = (id, cb) => { const el = document.getElementById(id); el.querySelectorAll("button").forEach(b => b.onclick = () => { el.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); cb(b.dataset.m); }); };
+
+// ---------- K1 ----------
+const CARDS = [
+  { kick:"EMEK", t:"Asgari ücrete ara zam", d:"Enflasyon karşısında ücretliler rahatlar; işverenler maliyetin arttığını söyler.", fx:[["isci",1],["isveren",0]] },
+  { kick:"KUŞAK", t:"Gençlere ilk ev kredisi", d:"Konut almak isteyen gençlere düşük faiz. Emekli maaşları bu tur artmaz.", fx:[["genc",1],["emekli",0]] },
+  { kick:"YÖNETİM", t:"Yerel yönetimlere yetki devri", d:"Belediyeler kendi bütçesini yönetir. Merkezi devleti savunanlar tepkili.", fx:[["ozerkci",1],["milliyetci",0]] },
+];
+let k1mode = "solo";
+function k1() {
+  const box = document.getElementById("k1"); box.innerHTML = "";
+  CARDS.forEach((c, i) => {
+    const el = document.createElement("div"); el.className = "acard";
+    el.innerHTML = `<span class="won">GEÇTİ</span><div class="kick">${c.kick}</div><h4>${c.t}</h4><div class="fx">${fx(c.fx)}</div><div class="desc">${c.d}</div><div class="seals"></div>`;
+    el.onclick = () => k1pick(i); box.appendChild(el);
+  });
+  document.getElementById("k1note").textContent = k1mode == "solo" ? "Bir karta tıkla: mührün basılır ve gündem kapanır." : "Gizlice bir karta mühür bas. Ortağın (mavi, 3 koltuk) kararı toplantı bitince açılır; senin mührün 6 koltuk ağırlığında.";
+}
+function k1pick(i) {
+  const cards = [...document.querySelectorAll("#k1 .acard")];
+  if (cards.some(c => c.classList.contains("pick"))) return;
+  cards[i].classList.add("pick");
+  cards[i].querySelector(".seals").innerHTML = `<span class="seal" style="--c:var(--p1)">6</span>`;
+  const done = (win, msg) => { cards.forEach((c, j) => c.classList.add(j == win ? "passed" : "lost")); document.getElementById("k1note").textContent = msg; };
+  if (k1mode == "solo") { setTimeout(() => done(i, "Gündem kapandı. Kart bu turun sonunda işler; tutanak herkese gider."), 350); return; }
+  const partner = (i + 1) % 3;
+  setTimeout(() => {
+    cards[partner].querySelector(".seals").innerHTML += `<span class="seal" style="--c:var(--p2)">3</span>`;
+    setTimeout(() => done(i, "Ortak başka karta mühür bastı: 6'ya 3, senin kartın geçti. Ortağın kendi tabanında küçük kayıp yaşadı (kabinede çatlak)."), 500);
+  }, 600);
+}
+seg("k1mode", m => { k1mode = m; k1(); });
+document.getElementById("k1reset").onclick = k1; k1();
+
+// ---------- K2 ----------
+const AX = [["isci","isveren"],["genc","emekli"],["dindar","ilerici"],["ozerkci","milliyetci"]];
+let k2mode = "solo", k2pos = [1, 3, 2, 3], k2partner = [0, 2, 2, 4];
+function k2() {
+  const rows = document.getElementById("k2rows"); rows.innerHTML = "";
+  AX.forEach(([a, b], i) => {
+    const r = document.createElement("div"); r.className = "prow";
+    let s = ""; for (let k = 0; k < 5; k++) s += `<button class="${k == 2 ? "mid " : ""}${k == k2pos[i] ? "on " : ""}${k2mode == "coal" && k == k2partner[i] ? "partner" : ""}" data-k="${k}"></button>`;
+    r.innerHTML = `<div class="g"><span class="gicon" style="background:var(${G[a][2]})">${G[a][1]}</span>${G[a][0]}</div><div class="slots5">${s}</div><div class="g r"><span class="gicon" style="background:var(${G[b][2]})">${G[b][1]}</span>${G[b][0]}</div>`;
+    r.querySelectorAll("button").forEach(bt => bt.onclick = () => { k2pos[i] = +bt.dataset.k; k2(); });
+    rows.appendChild(r);
+  });
+  const out = [];
+  AX.forEach(([a, b], i) => { const p = k2mode == "coal" ? (k2pos[i] * 2 + k2partner[i]) / 3 : k2pos[i]; if (p < 1.6) out.push([a, 1], [b, 0]); else if (p > 2.4) out.push([b, 1], [a, 0]); });
+  document.getElementById("k2fx").innerHTML = out.length ? fx(out) : "<span>Program tarafsız: etkisi yok.</span>";
+  const ten = AX.reduce((s, _, i) => s + Math.abs(k2pos[i] - k2partner[i]), 0);
+  const t = document.getElementById("k2tension"); t.style.display = k2mode == "coal" ? "" : "none";
+  document.getElementById("k2m").style.width = Math.min(100, ten * 7) + "%";
+  t.querySelector(".meter").classList.toggle("warn", ten >= 8);
+  document.getElementById("k2tt").textContent = ten >= 8 ? "Ortağın pulları (mavi) çok uzakta: program her tur iki partinin tabanını da biraz soğutur." : "Ortağın pulları (mavi) seninkine yakın. Uygulanan, koltuğa göre ağırlıklı ortalama.";
+}
+seg("k2mode", m => { k2mode = m; k2(); }); k2();
+
+// ---------- K3 ----------
+const OPTS = [
+  { t:"Grevcilerle masaya otur, zammı ver", fx:[["isci",1],["isveren",0]] },
+  { t:"Grevi yasakla, limanları aç", fx:[["isveren",1],["milliyetci",1],["isci",0]] },
+  { t:"Sessiz kal, taraflar anlaşsın", fx:[["isci",0]] },
+];
+let k3mode = "solo";
+function k3() {
+  const box = document.getElementById("k3"); box.innerHTML = ""; document.getElementById("k3v").className = "verdict";
+  OPTS.forEach((o, i) => {
+    const el = document.createElement("div"); el.className = "opt";
+    el.innerHTML = `<span class="num">${i + 1}</span><div><h5>${o.t}</h5><div class="fx">${fx(o.fx)}</div></div><div class="who"></div>`;
+    el.onclick = () => k3pick(i); box.appendChild(el);
+  });
+}
+function k3pick(i) {
+  const opts = [...document.querySelectorAll("#k3 .opt")];
+  if (opts.some(o => o.classList.contains("pick"))) return;
+  opts[i].classList.add("pick"); opts[i].querySelector(".who").innerHTML = `<span class="pawn" style="--c:var(--p1)"></span>`;
+  const v = document.getElementById("k3v");
+  if (k3mode == "solo") { setTimeout(() => { opts[i].classList.add("win"); v.textContent = "Karar verildi. Manşet herkese gider: \"Hükümet " + ["grevcilerle anlaştı", "grevi yasakladı", "grev karşısında sessiz"][i] + "\"."; v.classList.add("on"); }, 400); return; }
+  const p = i == 1 ? 0 : 1;
+  setTimeout(() => {
+    opts[p].querySelector(".who").innerHTML += `<span class="pawn" style="--c:var(--p2)"></span>`;
+    setTimeout(() => { opts[i].classList.add("win"); v.textContent = p == i ? "İki parti aynı tepkiyi seçti: tam etki, uyumlu hükümet." : "Ortak farklı seçti. Koltuk ağırlığıyla senin önerin uygulandı; ortağın tabanı \"bizi dinlemediler\" diye soğudu."; v.classList.add("on"); }, 500);
+  }, 600);
+}
+seg("k3mode", m => { k3mode = m; k3(); }); k3();
+
+// ---------- K4 ----------
+const MIN = [["Çalışma Bakanlığı", 0], ["Aile ve Sosyal Hizmetler", 1], ["Diyanet ve Kültür", 2], ["İçişleri Bakanlığı", 3], ["Başbakan", -1]];
+let k4mode = "solo", k4dir = [0, 1, -1, 1];
+function k4() {
+  const box = document.getElementById("k4"); box.innerHTML = "";
+  MIN.forEach(([name, ax], i) => {
+    const mine = k4mode == "solo" || i == 0 || i == 3 || i == 4;
+    const el = document.createElement("div"); el.className = "mcard" + (mine ? "" : " locked");
+    el.style.setProperty("--c", mine ? "var(--p1)" : "var(--p2)");
+    let lever = "";
+    if (ax >= 0) {
+      const [a, b] = AX[ax];
+      lever = `<div class="lever"><button data-d="0" class="${k4dir[ax] == 0 ? "on" : ""}" style="${k4dir[ax] == 0 ? `background:var(${G[a][2]})` : ""}">${G[a][0]}</button><button data-d="1" class="${k4dir[ax] == 1 ? "on" : ""}" style="${k4dir[ax] == 1 ? `background:var(${G[b][2]})` : ""}">${G[b][0]}</button></div>`;
+    } else lever = `<div style="font-size:11.5px;font-weight:800;color:var(--muted)">Bir bakanın kolunu çevirebilir; o ortağın tabanı küser.</div>`;
+    el.innerHTML = `<div class="post">${name}</div><div class="who"><span class="pawn" style="--c:${mine ? "var(--p1)" : "var(--p2)"}"></span>${mine ? "Yeni Yol" : "Halkçı"}</div>${lever}`;
+    el.querySelectorAll(".lever button").forEach(b => b.onclick = () => {
+      if (!mine) { document.getElementById("k4note").textContent = "Bu bakanlık ortağında. Başbakan olarak müdahale edersen Halkçı tabanı küser."; return; }
+      k4dir[ax] = k4dir[ax] == +b.dataset.d ? -1 : +b.dataset.d; k4();
+      document.getElementById("k4note").textContent = k4dir[ax] == -1 ? "Kol ortada: bu eksende hükümet yön vermiyor." : "Yön değişti; sonraki turlarda öyle kalır.";
+    });
+    box.appendChild(el);
+  });
+}
+seg("k4mode", m => { k4mode = m; k4(); }); k4();
+</script>
+</body>
+</html>

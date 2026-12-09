@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hükümet Kurma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#f7eed8;--board2:#efe2c0;--card:#fffaf0;--slot:#eadfc4;--line:#e3d5b0;--lip:#c9b689;
+  --edge:#b79a68;--edge2:#8f744a;--teal:#1f6e70;--teal2:#16575a;--mus:#f2b632;--mus2:#b58312;
+  --ink:#2d2a26;--muted:#7a7166;--muted2:#9a9082;--green:#1f8a4c;--green2:#14603a;--red:#c42b2b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Nunito",sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(ellipse at 50% 30%,#2e7a55,#1d5a3d 55%,#0f3524) fixed}
+.page{max-width:1340px;margin:0 auto;padding:36px 16px 80px}
+h1{font:400 44px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.lead{font:700 17px/1.45 "Nunito";color:#d8efe2;margin:10px 0 30px;max-width:960px}
+.concept{margin:0 0 64px}
+.chead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.chead .n{font:400 22px/1 "Lilita One";color:#4a3203;background:var(--mus);border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 var(--mus2)}
+.chead h2{font:400 32px/1 "Lilita One";color:#fff6e0;text-shadow:0 2px 0 #0b3a28}
+.cdesc{font:700 16px/1.45 "Nunito";color:#d8efe2;max-width:1040px;margin-bottom:18px}
+.cap{font:800 13px/1 "Nunito";color:#bfe0cf;letter-spacing:.06em;text-transform:uppercase;margin:18px 0 8px}
+
+/* 1280x720 oyun ekranı, sayfa genişliğine ölçeklenir */
+.fit{position:relative;width:100%;overflow:hidden;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#2f7d57,#1f5f41 60%,#123f2b);display:flex;flex-direction:column;padding:18px 22px 18px}
+
+/* ortak parçalar */
+.top{display:flex;align-items:center;gap:14px;height:52px;flex:none}
+.top .ttl{font:400 34px/1 "Lilita One";color:#fff6e0;text-shadow:0 3px 0 #0b3a28}
+.steps{display:flex;gap:6px;margin-left:14px}
+.stp{font:400 15px/1 "Lilita One";padding:9px 14px;border-radius:12px;background:rgba(255,250,240,.16);color:#d8efe2}
+.stp.on{background:var(--mus);color:#4a3203;box-shadow:0 3px 0 var(--mus2)}
+.stp.done{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green2)}
+.top .sp{flex:1}
+.tries{display:flex;align-items:center;gap:6px;font:800 13px/1 "Nunito";color:#d8efe2}
+.tries i{width:14px;height:14px;border-radius:50%;background:var(--mus);box-shadow:0 2px 0 var(--mus2)}
+.tries i.off{background:rgba(255,250,240,.2);box-shadow:none}
+.timer{display:flex;align-items:center;gap:8px;font:400 22px/1 "Lilita One";color:#4a3203;background:var(--board);border-radius:14px;padding:8px 14px;box-shadow:0 4px 0 var(--edge)}
+.timer svg{width:20px;height:20px}
+.board{background:linear-gradient(var(--board),var(--board2));border-radius:18px;
+  box-shadow:inset 0 0 0 5px var(--board),inset 0 0 0 8px var(--teal),0 7px 0 var(--edge),0 9px 0 var(--edge2),0 16px 24px rgba(0,0,0,.35)}
+.cardx{background:var(--card);border-radius:14px;box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip)}
+.pawn{flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font:400 1em/1 "Lilita One";text-shadow:0 2px 0 rgba(0,0,0,.2);
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 62%);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 3px 0 color-mix(in srgb,var(--c) 55%,#000),0 5px 7px rgba(0,0,0,.22)}
+.sech{display:flex;align-items:center;gap:8px;font:400 18px/1 "Lilita One";color:var(--teal)}
+.sech::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--mus);box-shadow:0 2px 0 var(--mus2);flex:none}
+.sech small{margin-left:auto;font:800 12px/1 "Nunito";color:var(--muted2)}
+.lbl{font:800 11px/1 "Nunito";color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.muted{font:700 13px/1.35 "Nunito";color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;font:400 20px/1 "Lilita One";padding:0 22px;height:52px;cursor:pointer;user-select:none}
+.btn.go{background:var(--mus);color:#4a3203;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 5px 0 var(--mus2),0 8px 12px rgba(0,0,0,.25)}
+.btn.ok{background:var(--green);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 5px 0 var(--green2),0 8px 12px rgba(0,0,0,.25)}
+.btn.back{background:var(--board);color:var(--teal);box-shadow:0 5px 0 var(--edge),0 8px 12px rgba(0,0,0,.2)}
+.btn.sm{height:36px;font-size:15px;padding:0 14px;border-radius:10px}
+.tag{display:inline-flex;align-items:center;gap:5px;font:400 13px/1 "Lilita One";border-radius:8px;padding:5px 8px}
+.tag.fixed{background:var(--teal);color:#fff;box-shadow:0 2px 0 var(--teal2)}
+.tag.yes{background:var(--green);color:#fff;box-shadow:0 2px 0 var(--green2)}
+.tag.no{background:#f3d7d2;color:var(--red)}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== A · MECLİS MASASI ===== */
+.A .body{flex:1;display:grid;grid-template-columns:600px 1fr;gap:22px;margin-top:16px;min-height:0}
+.A .left{padding:20px 24px;display:flex;flex-direction:column}
+.A .hemi{margin-top:6px}
+.A .tally{display:flex;align-items:flex-end;gap:12px;justify-content:center;margin-top:-6px}
+.A .tally .big{font:400 54px/1 "Lilita One";color:var(--ink)}
+.A .tally .of{font:400 22px/1.6 "Lilita One";color:var(--muted2)}
+.A .verdict{display:flex;justify-content:center;margin-top:10px}
+.A .meter{position:relative;height:22px;border-radius:11px;background:var(--slot);box-shadow:inset 0 2px 0 rgba(0,0,0,.08);margin-top:16px;display:flex;overflow:hidden}
+.A .meter b{height:100%}
+.A .meter .mark{position:absolute;top:-6px;bottom:-6px;left:50%;width:3px;background:var(--ink);border-radius:2px}
+.A .meterlbl{display:flex;justify-content:space-between;margin-top:6px}
+.A .right{padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.A .prow{display:flex;align-items:center;gap:12px;padding:10px 12px}
+.A .prow.in{box-shadow:inset 0 0 0 3px var(--c),0 4px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.A .prow.out{opacity:.88}
+.A .prow .nm{font:400 19px/1 "Lilita One"}
+.A .prow .ld{font:700 12.5px/1.2 "Nunito";color:var(--muted);margin-top:4px}
+.A .prow .seat{margin-left:auto;text-align:right}
+.A .prow .seat .v{font:400 26px/1 "Lilita One"}
+.A .tog{width:96px;height:38px;border-radius:10px;font:400 15px/38px "Lilita One";text-align:center}
+.A .tog.add{background:var(--teal);color:#fff;box-shadow:0 3px 0 var(--teal2)}
+.A .tog.rem{background:var(--slot);color:var(--muted);box-shadow:0 3px 0 var(--lip)}
+.A .foot{display:flex;gap:14px;align-items:center;margin-top:16px;flex:none}
+.A .foot .hint{flex:1;font:700 14px/1.35 "Nunito";color:#d8efe2}
+/* A · kabine */
+.A2 .body{flex:1;display:grid;grid-template-columns:1fr 330px;gap:22px;margin-top:16px;min-height:0}
+.A2 .cab{padding:18px 22px;display:flex;flex-direction:column}
+.A2 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.A2 .post{padding:12px;display:flex;gap:12px;align-items:center;min-height:86px;position:relative}
+.A2 .post .pic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--teal);background:#e4efe9;box-shadow:inset 0 0 0 2px #c9ddd3;flex:none}
+.A2 .post .pic .ic{width:26px;height:26px}
+.A2 .post .t{font:400 16px/1.1 "Lilita One"}
+.A2 .post .pts{font:800 12px/1 "Nunito";color:var(--mus2);margin-top:5px}
+.A2 .post .pawn{position:absolute;right:-8px;top:-8px;width:34px;height:34px;font-size:15px}
+.A2 .post.head{grid-column:span 3;min-height:96px;background:linear-gradient(#fff4d6,#fdeec4);box-shadow:inset 0 0 0 3px var(--mus),0 4px 0 var(--mus2)}
+.A2 .post.head .pic{background:var(--mus);color:#4a3203;box-shadow:none;width:54px;height:54px}
+.A2 .post.head .t{font-size:24px}
+.A2 .post.head .who{margin-left:auto;display:flex;align-items:center;gap:10px;font:400 18px/1 "Lilita One"}
+.A2 .post.head .who .pawn{position:static;width:44px;height:44px;font-size:19px}
+.A2 .post.sel{box-shadow:inset 0 0 0 3px var(--teal),0 4px 0 var(--teal2)}
+.A2 .side{padding:18px 18px;display:flex;flex-direction:column;gap:12px}
+.A2 .pal{display:flex;flex-direction:column;gap:10px}
+.A2 .pp{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.A2 .pp.on{box-shadow:inset 0 0 0 3px var(--c),0 4px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.A2 .pp .nm{font:400 17px/1 "Lilita One"}
+.A2 .pp .bar{height:8px;border-radius:4px;background:var(--slot);margin-top:6px;overflow:hidden}
+.A2 .pp .bar b{display:block;height:100%;background:var(--c)}
+.A2 .pp .pt{margin-left:auto;font:400 22px/1 "Lilita One"}
+.A2 .note{font:700 13px/1.4 "Nunito";color:var(--muted);background:var(--slot);border-radius:10px;padding:10px 12px}
+
+/* ===== B · KABİNE MASASI (tek ekran) ===== */
+.B .body{flex:1;display:grid;grid-template-columns:300px 1fr 300px;gap:18px;margin-top:16px;min-height:0}
+.B .col{padding:18px;display:flex;flex-direction:column;gap:10px}
+.B .stack{flex:1;display:flex;gap:14px;margin-top:6px;min-height:0}
+.B .tube{position:relative;width:70px;border-radius:16px;background:var(--slot);box-shadow:inset 0 0 0 3px var(--line),inset 0 4px 0 rgba(0,0,0,.06);display:flex;flex-direction:column-reverse;padding:5px;gap:3px;overflow:hidden}
+.B .tube b{border-radius:10px;display:grid;place-items:center;color:#fff;font:400 15px/1 "Lilita One";text-shadow:0 1px 0 rgba(0,0,0,.25);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.B .tube .line{position:absolute;left:-4px;right:-4px;height:3px;background:var(--ink)}
+.B .tubeinfo{display:flex;flex-direction:column;justify-content:space-between;padding:4px 0}
+.B .tubeinfo .big{font:400 44px/1 "Lilita One"}
+.B .mini{display:flex;align-items:center;gap:10px;padding:9px 10px}
+.B .mini .nm{font:400 16px/1 "Lilita One"}
+.B .mini .s{margin-left:auto;font:400 20px/1 "Lilita One"}
+.B .mini .plus{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:400 22px/1 "Lilita One";background:var(--teal);color:#fff;box-shadow:0 3px 0 var(--teal2)}
+.B .mini.in .plus{background:var(--slot);color:var(--muted);box-shadow:0 3px 0 var(--lip)}
+.B .table{position:relative;padding:14px}
+.B .table svg{display:block;width:100%;height:100%}
+.B .foot{display:flex;gap:14px;align-items:center;margin-top:16px;flex:none}
+.B .foot .hint{flex:1;font:700 14px/1.35 "Nunito";color:#d8efe2}
+
+/* ===== C · PAZARLIK KARTLARI ===== */
+.C .body{flex:1;display:flex;flex-direction:column;gap:12px;margin-top:14px;min-height:0}
+.C .track{padding:14px 20px;display:flex;align-items:center;gap:18px}
+.C .dots{flex:1;position:relative;display:grid;grid-template-columns:repeat(60,1fr);gap:3px}
+.C .dots i{aspect-ratio:1;border-radius:50%;background:var(--slot)}
+.C .dots .half{position:absolute;top:-8px;bottom:-8px;left:calc(50% - 1.5px);width:3px;background:var(--ink);border-radius:2px}
+.C .dots .half span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 11px/1 "Nunito";color:var(--muted)}
+.C .track .big{font:400 40px/1 "Lilita One"}
+.C .hand{display:flex;gap:16px;justify-content:center;align-items:flex-end;height:196px}
+.C .pc{width:190px;height:184px;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;
+  background:var(--card);box-shadow:inset 0 0 0 2px var(--line),0 5px 0 var(--lip),0 10px 16px rgba(0,0,0,.25)}
+.C .pc .band{position:absolute;left:0;right:0;top:0;height:54px;border-radius:16px 16px 0 0;background:var(--c)}
+.C .pc .pawn{position:relative;z-index:1;width:62px;height:62px;font-size:26px;margin-top:20px;box-shadow:0 0 0 4px var(--card),0 5px 0 4px color-mix(in srgb,var(--c) 55%,#000)}
+.C .pc .nm{font:400 19px/1 "Lilita One";text-align:center}
+.C .pc .sv{font:400 30px/1 "Lilita One"}
+.C .pc .ld{font:700 12px/1 "Nunito";color:var(--muted)}
+.C .pc.in{transform:translateY(-14px);box-shadow:inset 0 0 0 4px var(--c),0 5px 0 color-mix(in srgb,var(--c) 60%,#000),0 16px 22px rgba(0,0,0,.3)}
+.C .pc.out{filter:saturate(.55)}
+.C .pc .corner{position:absolute;right:10px;top:10px}
+.C .lower{flex:1;display:grid;grid-template-columns:1fr 250px;gap:16px;min-height:0}
+.C .cab{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.C .slots{display:grid;grid-template-columns:repeat(9,1fr);gap:9px;flex:1}
+.C .sl{border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line),0 4px 0 var(--lip);display:flex;flex-direction:column;align-items:center;padding:10px 6px 8px;gap:6px;text-align:center;position:relative;overflow:hidden}
+.C .sl .strip{position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--c)}
+.C .sl .ic{width:26px;height:26px;color:var(--teal)}
+.C .sl .t{font:400 13px/1.1 "Lilita One";min-height:29px;display:flex;align-items:center}
+.C .sl .pawn{width:32px;height:32px;font-size:14px}
+.C .sl .p{font:800 11px/1 "Nunito";color:var(--mus2)}
+.C .sl.pm{background:linear-gradient(#fff4d6,#fdeec4);box-shadow:inset 0 0 0 3px var(--mus),0 4px 0 var(--mus2)}
+.C .sl.pm .ic{color:var(--mus2)}
+.C .act{padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Hükümet kurma ekranı · konseptler</h1>
+  <p class="lead">Üç farklı yerleşim; hepsi aynı örnek meclisle (300 sandalye, çoğunluk 151) ve oyundaki gerçek kurallarla çizildi: önce ortaklar seçilir, sonra 9 görev (Başbakanlık +10, Başbakan Yardımcılığı +5, yedi bakanlık +3) ortaklar arasında paylaştırılır. Görevli parti çıkarılamaz, üç teklif hakkı ve süre sayacı her ekranda görünür.</p>
+
+  <section class="concept">
+    <div class="chead"><span class="n">A</span><h2>Meclis masası</h2></div>
+    <p class="cdesc">İki adım, iki temiz ekran. Solda büyük meclis yayı: ortak partilerin sandalyeleri renkli, diğerleri sönük; altında çoğunluk çizgisine göre dolan çubuk. Sağda parti kartları, tek dokunuşla ekle/çıkar. İkinci adımda kabine kart ızgarası: başbakanlık en üstte geniş kart, bakanlıklar 3×3 ızgarada; sağdan bir parti seçip göreve dokunarak atanır, her ortağın puan payı canlı görünür.</p>
+    <div class="cap">Adım 1 · Ortaklar</div>
+    <div class="fit"><div class="stage A" id="a1"></div></div>
+    <div class="cap">Adım 2 · Kabine</div>
+    <div class="fit"><div class="stage A2" id="a2"></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">B</span><h2>Kabine masası · tek ekran</h2></div>
+    <p class="cdesc">Adım yok, her şey tek bakışta. Solda bir tüp: eklenen partiler blok blok üst üste biner ve 151 çizgisini geçince yeşile döner. Ortada yukarıdan görülen kabine masası: başbakan masanın başında, yardımcısı yanında, yedi bakanlık koltuğu çevrede; koltuk o partinin renginde pul taşır. Sağda meclisteki partiler ve "+" ile ekleme. Teklif düğmesi çoğunluk yoksa uyarı verir ama yine de gönderilebilir (kural aynı).</p>
+    <div class="fit"><div class="stage B" id="b1"></div></div>
+  </section>
+
+  <section class="concept">
+    <div class="chead"><span class="n">C</span><h2>Pazarlık kartları</h2></div>
+    <p class="cdesc">Partiler masaya açılmış büyük oyun kartları: ortak yapılan kart yukarı kalkar ve renkli çerçeve alır. Üstte 300 sandalyelik nokta şeridi, ortadaki çizgi çoğunluk. Altta dokuz görev yan yana dar kartlar halinde; her kartın alt şeridi atanan partinin rengi, dokundukça ortaklar arasında sırayla döner. Sağ altta özet ve teklif.</p>
+    <div class="fit"><div class="stage C" id="c1"></div></div>
+  </section>
+</div>
+
+<script>
+const P = [
+  {id:"a", name:"Yeni Yol", ab:"YY", leader:"Ayla Gökyelken", seats:112, c:"#e0283a", me:true},
+  {id:"b", name:"Mavi Hareket", ab:"MH", leader:"Kerem Duranlı", seats:68, c:"#2b8fd9"},
+  {id:"c", name:"Toprak Partisi", ab:"TP", leader:"Selin Akarsoy", seats:54, c:"#2bb5a8"},
+  {id:"d", name:"Emek Birliği", ab:"EB", leader:"Murat Çınarlı", seats:41, c:"#f08a24"},
+  {id:"e", name:"Ilım Cephesi", ab:"IC", leader:"Deniz Oyaklı", seats:25, c:"#7b5bd6"},
+];
+const TOTAL = 300, MAJ = 151;
+const byId = Object.fromEntries(P.map(p=>[p.id,p]));
+const ICON = {
+  pm:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  dpm:'<path d="M5 15l7-7 7 7"/><path d="M5 20l7-7 7 7"/>',
+  interior:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',
+  foreign:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  finance:'<circle cx="12" cy="12" r="9"/><path d="M15 9h-4a2 2 0 000 4h2a2 2 0 010 4H9M12 6v2M12 17v1"/>',
+  justice:'<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 6a3 3 0 006 0zM19 8l-3 6a3 3 0 006 0z"/>',
+  education:'<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',
+  health:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  defense:'<path d="M12 3l8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6z"/><path d="M12 7v10M8 11h8"/>',
+};
+const POSTS = [
+  {id:"pm", t:"Başbakanlık", p:10}, {id:"dpm", t:"Başbakan Yardımcılığı", p:5},
+  {id:"interior", t:"İçişleri", p:3}, {id:"foreign", t:"Dışişleri", p:3}, {id:"finance", t:"Maliye", p:3},
+  {id:"justice", t:"Adalet", p:3}, {id:"education", t:"Milli Eğitim", p:3}, {id:"health", t:"Sağlık", p:3},
+  {id:"defense", t:"Milli Savunma", p:3},
+];
+const ic = (k,cls="ic")=>`<svg class="${cls}" viewBox="0 0 24 24">${ICON[k]}</svg>`;
+const pawn = (p,s,fs)=>`<span class="pawn" style="--c:${p.c};width:${s}px;height:${s}px;font-size:${fs||s*.42}px">${p.ab}</span>`;
+const clock = '<svg viewBox="0 0 24 24" fill="none" stroke="#4a3203" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>';
+function topBar(step, steps=["Ortaklar","Kabine"]){
+  const pills = steps.length ? `<div class="steps">${steps.map((s,i)=>`<span class="stp ${i+1===step?"on":i+1<step?"done":""}">${i+1} · ${s}</span>`).join("")}</div>` : "";
+  return `<div class="top"><span class="ttl">Hükümeti Kur</span>${pills}<span class="sp"></span>
+    <span class="tries">Teklif hakkı <i></i><i></i><i class="off"></i></span>
+    <span class="timer">${clock}0:47</span></div>`;
+}
+// Meclis yayı (SVG): sandalyeler sıraya göre parti renginde, ortak değilse sönük.
+function hemi(partners, w=552, h=290){
+  const rows=9, seats=[]; let order=[...P].sort((a,b)=>(partners.includes(b.id)-partners.includes(a.id))||b.seats-a.seats);
+  const cx=w/2, cy=h-8, r0=h*.36, r1=h-20;
+  let slots=[]; let tot=0; const rr=[];
+  for(let i=0;i<rows;i++){rr.push(r0+(r1-r0)*i/(rows-1));tot+=rr[i];}
+  for(let i=0;i<rows;i++){const n=Math.round(TOTAL*rr[i]/tot);for(let k=0;k<n;k++){const a=Math.PI*(1-(k+.5)/n);slots.push({a,x:cx+Math.cos(a)*rr[i],y:cy-Math.sin(a)*rr[i]});}}
+  slots=slots.slice(0,TOTAL).sort((p,q)=>q.a-p.a);
+  let i=0, g=`<svg viewBox="0 0 ${w} ${h}" width="100%">`;
+  for(const p of order){const on=partners.includes(p.id);for(let k=0;k<p.seats&&i<slots.length;k++,i++){const s=slots[i];
+    g+= on?`<circle cx="${s.x}" cy="${s.y+1.6}" r="6.6" fill="#fffaf0"/><circle cx="${s.x}" cy="${s.y}" r="6.6" fill="#fffaf0"/><circle cx="${s.x}" cy="${s.y}" r="5.2" fill="${p.c}"/>`
+       :`<circle cx="${s.x}" cy="${s.y}" r="5.2" fill="${p.c}" opacity=".22"/>`;}}
+  g+=`<line x1="${cx}" y1="${cy-r1-14}" x2="${cx}" y2="${cy-r0+16}" stroke="#2d2a26" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+  return g+`</svg>`;
+}
+const sum = ids=>ids.reduce((s,id)=>s+byId[id].seats,0);
+
+// ---------- A1 ----------
+(function(){
+  const partners=["a","c"], s=sum(partners);
+  const rows=P.map(p=>{const on=partners.includes(p.id);
+    const btn=p.me?`<span class="tag fixed">Görevli</span>`:`<span class="tog ${on?"rem":"add"}">${on?"Çıkar":"Ortak yap"}</span>`;
+    return `<div class="cardx prow ${on?"in":"out"}" style="--c:${p.c}">${pawn(p,46)}<div><div class="nm">${p.name}</div><div class="ld">${p.leader}</div></div>
+      <div class="seat"><div class="v">${p.seats}</div><div class="lbl">sandalye</div></div>${btn}</div>`}).join("");
+  const meter=P.filter(p=>partners.includes(p.id)).map(p=>`<b style="width:${p.seats/TOTAL*100}%;background:${p.c}"></b>`).join("");
+  document.getElementById("a1").innerHTML = topBar(1)+`<div class="body">
+    <div class="board left"><div class="sech">Meclis<small>ortakların sandalyeleri renkli</small></div>
+      <div class="hemi">${hemi(partners)}</div>
+      <div class="tally"><span class="big">${s}</span><span class="of">/ ${TOTAL}</span></div>
+      <div class="verdict"><span class="tag yes">Çoğunluk var · ${s-MAJ+1} fazla</span></div>
+      <div class="meter">${meter}<span class="mark"></span></div>
+      <div class="meterlbl"><span class="lbl">0</span><span class="lbl">çoğunluk ${MAJ}</span><span class="lbl">${TOTAL}</span></div>
+    </div>
+    <div class="board right"><div class="sech">Partiler<small>dokun: ekle / çıkar</small></div>${rows}
+      <div class="muted" style="margin-top:auto">Görev verdiğin her ortak oylamada EVET demezse teklif düşer.</div></div>
+  </div>
+  <div class="foot"><span class="btn back">Vazgeç</span><span class="hint">2 ortak · ${s} sandalye</span><span class="btn go">Kabineye geç</span></div>`;
+})();
+
+// ---------- A2 ----------
+(function(){
+  const asg={pm:"a",dpm:"c",interior:"a",foreign:"c",finance:"a",justice:"a",education:"c",health:"c",defense:"a"};
+  const pts={}; POSTS.forEach(x=>pts[asg[x.id]]=(pts[asg[x.id]]||0)+x.p);
+  const head=POSTS[0], rest=POSTS.slice(1);
+  const card=(x,cls="")=>{const p=byId[asg[x.id]];return `<div class="cardx post ${cls}"><span class="pic">${ic(x.id)}</span><div><div class="t">${x.t}${x.id==="dpm"?"":x.id==="pm"?"":" Bak."}</div><div class="pts">+${x.p} puan</div></div>${pawn(p,34,15)}</div>`};
+  const pm=byId[asg.pm];
+  const grid=`<div class="cardx post head"><span class="pic">${ic("pm","ic")}</span><div><div class="t">Başbakanlık</div><div class="pts">+10 puan · ana iktidar partisi olur</div></div>
+     <div class="who">${pm.name}${pawn(pm,44,19)}</div></div>`+rest.map((x,i)=>card(x,i===3?"sel":"")).join("");
+  const pal=["a","c"].map((id,i)=>{const p=byId[id];return `<div class="cardx pp ${i===1?"on":""}" style="--c:${p.c}">${pawn(p,40)}<div style="flex:1"><div class="nm">${p.name}</div><div class="bar"><b style="width:${pts[id]/36*100}%"></b></div></div><span class="pt">${pts[id]}</span></div>`}).join("");
+  document.getElementById("a2").innerHTML = topBar(2)+`<div class="body">
+    <div class="board cab"><div class="sech">Kabine<small>9 görev · toplam 36 puan</small></div><div class="grid">${grid}</div></div>
+    <div class="board side"><div class="sech">Ortaklar<small>seç, sonra göreve dokun</small></div><div class="pal">${pal}</div>
+      <div class="note">Hükümet <b>166 / 300</b> sandalye. Teklifin düşmesi için HAYIR oylarının 150 sandalyeyi geçmesi gerekir.</div>
+      <span class="btn back sm" style="align-self:flex-start">+ Ortak ekle / çıkar</span></div>
+  </div>
+  <div class="A foot" style="display:flex;gap:14px;align-items:center;margin-top:16px"><span class="btn back">Geri</span><span class="hint" style="flex:1;font:700 14px/1.35 Nunito;color:#d8efe2">Seçili parti: Toprak Partisi · Adalet Bakanlığı'na dokun</span><span class="btn ok">Teklifi meclise sun</span></div>`;
+})();
+
+// ---------- B ----------
+(function(){
+  const partners=["a","b"], s=sum(partners);
+  const asg={pm:"a",dpm:"b",interior:"a",foreign:"b",finance:"a",justice:"b",education:"a",health:"b",defense:"a"};
+  // tüp
+  const H=420, blocks=P.filter(p=>partners.includes(p.id)).map(p=>`<b style="height:${p.seats/TOTAL*H}px;background:${p.c}">${p.seats}</b>`).join("");
+  const tube=`<div class="tube" style="height:${H+10}px">${blocks}<span class="line" style="bottom:${5+MAJ/TOTAL*H}px"></span></div>`;
+  const list=P.map(p=>{const on=partners.includes(p.id);return `<div class="cardx mini ${on?"in":""}" style="${on?`box-shadow:inset 0 0 0 3px ${p.c},0 4px 0 var(--lip)`:""}">${pawn(p,34)}<div><div class="nm">${p.name}</div><div class="muted" style="font-size:11.5px">${p.leader}</div></div><span class="s">${p.seats}</span>${p.me?`<span class="tag fixed" style="padding:5px 6px">Sen</span>`:`<span class="plus">${on?"−":"+"}</span>`}</div>`}).join("");
+  // masa
+  const W=560,Hh=470,cx=W/2,cy=Hh/2+10,rx=170,ry=110;
+  let g=`<svg viewBox="0 0 ${W} ${Hh}"><ellipse cx="${cx}" cy="${cy+10}" rx="${rx}" ry="${ry}" fill="#8f744a"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#b07a45"/><ellipse cx="${cx}" cy="${cy}" rx="${rx-14}" ry="${ry-14}" fill="#c48b52"/>
+    <text x="${cx}" y="${cy-6}" text-anchor="middle" font-family="Lilita One" font-size="26" fill="#fff6e0">KABİNE</text>
+    <text x="${cx}" y="${cy+20}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="13" fill="#fbe7c8">koltuğa dokun, parti sırayla değişir</text>`;
+  const seats=[["pm",-90,1.62],["dpm",-55,1.44],["interior",-20,1.4],["foreign",20,1.4],["finance",55,1.44],["justice",125,1.44],["education",160,1.4],["health",200,1.4],["defense",235,1.44]];
+  for(const [id,deg,k] of seats){const a=deg*Math.PI/180,x=cx+Math.cos(a)*rx*k,y=cy+Math.sin(a)*ry*k;const p=byId[asg[id]];const post=POSTS.find(q=>q.id===id);const big=id==="pm";const r=big?34:26;
+    g+=`<circle cx="${x}" cy="${y+4}" r="${r}" fill="${big?"#b58312":"#c9b689"}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${big?"#f2b632":"#fffaf0"}"/>
+      <circle cx="${x}" cy="${y+3}" r="${r-8}" fill="${p.c}" opacity=".55"/><circle cx="${x}" cy="${y}" r="${r-8}" fill="${p.c}"/>
+      <text x="${x}" y="${y+6}" text-anchor="middle" font-family="Lilita One" font-size="${big?18:14}" fill="#fff">${p.ab}</text>
+      <text x="${x}" y="${y+r+18}" text-anchor="middle" font-family="Lilita One" font-size="${big?16:13}" fill="#2d2a26">${post.t}</text>
+      <text x="${x}" y="${y+r+32}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="11" fill="#b58312">+${post.p}</text>`;}
+  g+=`</svg>`;
+  const pts={}; POSTS.forEach(x=>pts[asg[x.id]]=(pts[asg[x.id]]||0)+x.p);
+  document.getElementById("b1").innerHTML = topBar(0,[])+`<div class="body">
+    <div class="board col"><div class="sech">Çoğunluk</div><div class="stack">${tube}<div class="tubeinfo"><div><div class="big">${s}</div><div class="lbl">sandalye</div></div>
+      <div><span class="tag yes">151'i geçti</span></div><div class="muted">Çizgi: ${MAJ}<br>Toplam: ${TOTAL}</div></div></div></div>
+    <div class="board table">${g}</div>
+    <div class="board col"><div class="sech">Meclis</div>${list}
+      <div class="sech" style="margin-top:8px">Puan payı</div>
+      ${partners.map(id=>{const p=byId[id];return `<div style="display:flex;align-items:center;gap:8px">${pawn(p,26)}<div style="flex:1;height:10px;border-radius:5px;background:var(--slot);overflow:hidden"><b style="display:block;height:100%;width:${pts[id]/36*100}%;background:${p.c}"></b></div><span style="font:400 18px/1 Lilita One">${pts[id]}</span></div>`}).join("")}
+    </div>
+  </div>
+  <div class="foot"><span class="btn back">Vazgeç</span><span class="hint">Başbakanlık Yeni Yol'da: ana iktidar partisi sensin.</span><span class="btn ok">Teklifi meclise sun</span></div>`;
+})();
+
+// ---------- C ----------
+(function(){
+  const partners=["a","d","e"], s=sum(partners);
+  const asg={pm:"a",dpm:"d",interior:"a",foreign:"e",finance:"a",justice:"d",education:"e",health:"d",defense:"a"};
+  // 300 nokta: 5 sıra x 60
+  let dots=[]; for(const p of [...P].sort((a,b)=>(partners.includes(b.id)-partners.includes(a.id))||b.seats-a.seats)){for(let k=0;k<p.seats;k++)dots.push(partners.includes(p.id)?`<i style="background:${p.c}"></i>`:`<i></i>`);}
+  // sütun sırası: soldan sağa dolsun
+  const cols=60, rowsN=5, grid=new Array(300);
+  dots.forEach((d,i)=>{const c=Math.floor(i/rowsN), r=i%rowsN; grid[r*cols+c]=d;});
+  const hand=P.map(p=>{const on=partners.includes(p.id);return `<div class="pc ${on?"in":"out"}" style="--c:${p.c}"><span class="band"></span>
+     ${p.me?`<span class="corner tag fixed">Görevli</span>`:on?`<span class="corner tag yes">Ortak</span>`:""}
+     ${pawn(p,62,26)}<div class="nm">${p.name}</div><div class="sv">${p.seats}</div><div class="ld">${p.leader}</div></div>`}).join("");
+  const slots=POSTS.map(x=>{const p=byId[asg[x.id]];return `<div class="sl ${x.id==="pm"?"pm":""}" style="--c:${p.c}">${ic(x.id)}<div class="t">${x.t}</div>${pawn(p,32,14)}<div class="p">+${x.p}</div><span class="strip"></span></div>`}).join("");
+  const pts={}; POSTS.forEach(x=>pts[asg[x.id]]=(pts[asg[x.id]]||0)+x.p);
+  document.getElementById("c1").innerHTML = topBar(0,[])+`<div class="body">
+    <div class="board track"><div><div class="big">${s}</div><div class="lbl">/ ${TOTAL}</div></div>
+      <div class="dots">${grid.join("")}<span class="half"><span>çoğunluk ${MAJ}</span></span></div>
+      <span class="tag yes">Çoğunluk var</span></div>
+    <div class="hand">${hand}</div>
+    <div class="lower">
+      <div class="board cab"><div class="sech">Kabine<small>göreve dokun: ortaklar arasında sırayla döner</small></div><div class="slots">${slots}</div></div>
+      <div class="board act"><div class="sech">Paylar</div>
+        ${partners.map(id=>{const p=byId[id];return `<div style="display:flex;align-items:center;gap:8px">${pawn(p,26)}<span style="flex:1;font:400 15px/1 Lilita One">${p.name}</span><span style="font:400 20px/1 Lilita One">${pts[id]}</span></div>`}).join("")}
+        <span class="btn ok" style="height:46px;font-size:18px">Teklifi sun</span></div>
+    </div>
+  </div>`;
+})();
+
+// ölçekleme
+function fit(){document.querySelectorAll(".fit").forEach(f=>{const s=f.clientWidth/1280;f.style.height=720*s+"px";f.firstElementChild.style.transform=`scale(${s})`;});}
+addEventListener("resize",fit); fit(); document.fonts && document.fonts.ready.then(fit);
+</script>
+</body>
+</html>

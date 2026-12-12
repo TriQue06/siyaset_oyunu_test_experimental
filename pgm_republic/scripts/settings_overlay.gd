@@ -402,6 +402,14 @@ func close_menu() -> void:
 	open_settings_button.show()
 	_sync_pause()
 
+## 0.0.402: seçim gecesi gibi kaçırılmaması gereken bir an başlarken ayarlar ya
+## da duraklatma menüsü açıksa kapanır. Çevrim içi oyunda menü oyunu durdurmaz:
+## seçim gecesi menünün arkasında oynayıp bitiyor, oyuncu ESC'ye bastığında
+## oyuna dönüyor ve seçim gecesini hiç görmüyordu.
+func close_for_event() -> void:
+	if panel.visible or _pause.visible:
+		close_menu()
+
 func open() -> void:
 	open_menu()
 	_select_category("display")

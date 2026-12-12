@@ -1680,6 +1680,8 @@ func _on_election_completed() -> void:
 	# sonuçlarını hiç görmüyordu. Bayrak sayesinde önce sonuçlar oynuyor,
 	# GameScreen'e dönüldüğünde _ready() içindeki kontrol görevi devralıyor.
 	_leaving_for_results = true
+	# 0.0.402: ayarlar / duraklatma menüsü açıksa kapanır: brifing ve seçim gecesi görünsün.
+	SettingsOverlay.close_for_event()
 	# Ekran donar: kararma sürerken paneller yeni meclisi / hükümet görevini
 	# gösterse de görünmez (seçimden önce sonucu ele veriyordu).
 	if _event_fx != null and _event_fx.is_playing():
@@ -1698,6 +1700,7 @@ func _on_election_completed() -> void:
 ## kendi seçim gecesinde sayılır: yalnız başkanlık ekranı, brifing yok.
 func _on_runoff_completed() -> void:
 	_leaving_for_results = true
+	SettingsOverlay.close_for_event()
 	_close_pres_panel()
 	if _event_fx != null and _event_fx.is_playing():
 		await _event_fx.drained

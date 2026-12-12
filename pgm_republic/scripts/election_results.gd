@@ -132,6 +132,8 @@ var _cand_race: CandidateRace
 var _office: OfficeBoard
 
 func _ready() -> void:
+	# 0.0.402: seçim gecesi menünün arkasında oynamasın (geçiş sırasında açıldıysa da).
+	SettingsOverlay.close_for_event()
 	AudioManager.play_music("election")
 	_pres = CardManager.presidential_night
 	_has_parl = CardManager.election_night_mode != "runoff"

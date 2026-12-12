@@ -7,7 +7,8 @@
           Linux-Fedora/PGMRepublic.x86_64   (çalıştırma izniyle: çift tıkla açılır)
       Zip'i GitHub'da v<sürüm> sürümü (Release) olarak yükler, önceki tüm
       sürümleri siler (eski zip kalmaz), builds/version.json'ı ve sitedeki yedek
-      sürüm bilgisini yazar. APK üretilmez.
+      sürüm bilgisini yazar. APK üretilmez. Linux'ta (Fedora) çalıştırılınca
+      Linux build'i masaüstüne PGMRepublic.x86_64 olarak da koyar (eskisinin üstüne).
   python publish.py --build-dir ... --deploy   -> ayrıca siteyi Firebase'e yükler
 
 Zip depoya girmez (iki platform birlikte GitHub'ın 100 MB dosya sınırını aşar);
@@ -17,7 +18,9 @@ Gerekenler: gh (GitHub CLI, oturum açık).
 """
 import datetime
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -62,6 +65,24 @@ def add(z: zipfile.ZipFile, src: Path, arcname: str, mode: int) -> None:
         z.writestr(info, f.read(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 
 
+def desktop_dir() -> Path:
+    try:
+        d = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True).stdout.strip()
+    except FileNotFoundError:
+        d = ""
+    return Path(d) if d and Path(d).is_dir() else Path.home() / "Desktop"
+
+
+def copy_to_desktop(linux_build: Path) -> None:
+    """Fedora'da yayından sonra çift tıkla açılan Linux build'i masaüstüne koyar (eskisinin üstüne)."""
+    dest = desktop_dir() / "PGMRepublic.x86_64"
+    tmp = dest.with_name(dest.name + ".tmp")
+    shutil.copyfile(linux_build, tmp)
+    os.chmod(tmp, 0o755)
+    os.replace(tmp, dest)  # oyun açıkken de güvenle değiştirilir
+    print(f"Masaüstüne kondu: {dest}")
+
+
 def main() -> None:
     exe, lin = newest("exe"), newest("x86_64")
     if exe is None or lin is None:
@@ -101,6 +122,8 @@ def main() -> None:
     (BUILDS / "version.json").write_text(text, encoding="utf-8")
     SITE_FALLBACK.write_text(text, encoding="utf-8")
     print(f"Sürüm {version}: {ASSET} {size / 1048576:.0f} MB -> GitHub Release {tag}")
+    if sys.platform.startswith("linux"):
+        copy_to_desktop(lin[1])
     print("Sıradaki adım: builds/version.json'ı commit'le ve push'la.")
     if "--deploy" in sys.argv:
         subprocess.run("firebase deploy --only hosting", cwd=HERE, shell=True, check=True)

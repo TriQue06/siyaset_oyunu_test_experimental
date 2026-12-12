@@ -46,13 +46,21 @@ func color_owner(color: Color, except_peer: int = 0) -> int:
 
 ## Renk başkasındaysa kullanılamaz. İstisna: sahibi bot ise bot başka boş bir
 ## renge geçer (botlar oyuncularla aynı rengi alamaz, oyuncu önceliklidir).
+## 0.0.401: oyuncu bir renk alınca o renge YAKIN renkteki botlar da (ör. sarı /
+## sarı-turuncu, mavi / turkuaz; BOT_COLOR_MIN_DISTANCE altı) başka renge geçer;
+## eskiden yalnız birebir aynı renk sayılıyordu, oyuncu ve bot aynı renkte görünüyordu.
 func _claim_color(peer_id: int, color: Color) -> bool:
 	var owner := color_owner(color, peer_id)
-	if owner == -1:
-		return true
-	if not MultiplayerManager.is_bot(owner) or MultiplayerManager.is_bot(peer_id):
+	if owner != -1 and (not MultiplayerManager.is_bot(owner) or MultiplayerManager.is_bot(peer_id)):
 		return false
-	parties[owner]["bg_color"] = _free_color(color, owner)
+	if MultiplayerManager.is_bot(peer_id):
+		return true
+	for bot_id in parties.keys():
+		if int(bot_id) == peer_id or not MultiplayerManager.is_bot(int(bot_id)):
+			continue
+		var bot_color := Color(parties[bot_id].get("bg_color", Color.TRANSPARENT))
+		if bot_color.a > 0.0 and color_distance(bot_color, color) < BOT_COLOR_MIN_DISTANCE:
+			parties[bot_id]["bg_color"] = _free_color(color, int(bot_id))
 	return true
 
 ## Rengini oyuncuya kaptıran botun yeni rengi: alınan renge ve diğer bütün

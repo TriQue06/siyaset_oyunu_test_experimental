@@ -1,9 +1,9 @@
 {
-  "version": "0.0.400",
+  "version": "0.0.401",
   "date": "12.12.2026",
   "exe": {
     "url": "https://github.com/TriQue06/siyaset_oyunu_test_experimental/releases/latest/download/PGMRepublic.zip",
-    "size": 122318213,
+    "size": 122282397,
     "zip": true
   },
   "platforms": [

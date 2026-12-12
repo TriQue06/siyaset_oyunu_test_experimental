@@ -5,6 +5,7 @@
   const PARTY = ["#f2132a", "#2b4bab", "#f2741f", "#40c754", "#b435de", "#f2d31f", "#209fe3", "#a63260"];
 
   // --- En güncel sürüm: GitHub'daki builds/version.json (website/publish.py yazar).
+  // İndirme adresi (exe.url) GitHub Release'teki iki platformlu zip'i gösterir.
   // Dosya da oradan iner; GitHub'a ulaşılamazsa sitedeki yedek bilgi kullanılır.
   const RAW = "https://raw.githubusercontent.com/TriQue06/siyaset_oyunu_test_experimental/main/builds/";
   const mb = (bytes) => (bytes / 1048576).toFixed(0) + " MB";
